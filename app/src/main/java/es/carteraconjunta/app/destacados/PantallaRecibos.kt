@@ -7,12 +7,12 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -36,7 +36,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import es.carteraconjunta.app.AppConjunta
@@ -46,36 +45,38 @@ import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.Movimiento
 import es.carteraconjunta.app.ui.componentes.AvisoBreve
+import es.carteraconjunta.app.ui.componentes.BotonPequeno
 import es.carteraconjunta.app.ui.componentes.BotonTexto
 import es.carteraconjunta.app.ui.componentes.CabeceraInterior
 import es.carteraconjunta.app.ui.componentes.EntradaMenu
 import es.carteraconjunta.app.ui.componentes.Esqueleto
+import es.carteraconjunta.app.ui.componentes.EstadoVacio
 import es.carteraconjunta.app.ui.componentes.FilaLibro
 import es.carteraconjunta.app.ui.componentes.FilaMenu
-import es.carteraconjunta.app.ui.componentes.Frase
 import es.carteraconjunta.app.ui.componentes.Hueso
 import es.carteraconjunta.app.ui.componentes.HuesoDeFila
-import es.carteraconjunta.app.ui.componentes.Libro
-import es.carteraconjunta.app.ui.componentes.Raya
-import es.carteraconjunta.app.ui.componentes.Seccion
-import es.carteraconjunta.app.ui.componentes.EstadoVacio
 import es.carteraconjunta.app.ui.componentes.IconoCategoria
+import es.carteraconjunta.app.ui.componentes.Libro
+import es.carteraconjunta.app.ui.componentes.Pastilla
+import es.carteraconjunta.app.ui.componentes.Portada
+import es.carteraconjunta.app.ui.componentes.Seccion
 import es.carteraconjunta.app.ui.componentes.SelectorVista
 import es.carteraconjunta.app.ui.componentes.Tarjeta
 import es.carteraconjunta.app.ui.componentes.nombresVista
 import es.carteraconjunta.app.ui.componentes.vistaElegida
 import es.carteraconjunta.app.ui.graficos.Formato
+import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.analisis.EstadoRecibo
 import es.carteraconjunta.core.analisis.Recibo
 import es.carteraconjunta.core.analisis.Recibos
 import es.carteraconjunta.core.analisis.RecibosDeVista
 import es.carteraconjunta.core.analisis.SeccionRecibos
 import es.carteraconjunta.core.analisis.TipoRecibo
-import es.carteraconjunta.core.Persona
-import kotlinx.coroutines.flow.first
 import es.carteraconjunta.core.modelo.Cuenta
 import es.carteraconjunta.core.modelo.Titular
+import es.carteraconjunta.core.modelo.Vista
 import java.time.LocalDate
+import kotlinx.coroutines.flow.first
 
 /*
  * La pantalla «Recibos y suscripciones», dentro de Inicio: todo lo que se cobra solo en las cuentas de la vista
@@ -174,7 +175,7 @@ internal fun ContenidoRecibos(app: AppConjunta, alVolver: () -> Unit, modifier: 
                 listo.vacio -> EstadoVacio(stringResource(R.string.recibos_vacio_titulo), stringResource(R.string.recibos_vacio_texto))
                 else -> {
                     Column(verticalArrangement = Arrangement.spacedBy(Espacio.l)) {
-                        if (listo.activos.isNotEmpty()) ResumenRecibos(listo)
+                        if (listo.activos.isNotEmpty()) ResumenRecibos(listo, vista)
                         EnlaceCalendario { calendario = CALENDARIO_DESDE_RECIBOS }
                     }
                     // En una vista con varias cuentas, cada recibo dice de cuál se cobra.
@@ -217,22 +218,15 @@ private const val CALENDARIO_DESDE_RECIBOS = "recibos"
 @Composable
 private fun EnlaceCalendario(alAbrir: () -> Unit) {
     Tarjeta(relleno = 0.dp, separacion = 0.dp) {
-        Raya()
         FilaMenu(EntradaMenu(stringResource(R.string.calendario_ver), stringResource(R.string.recibos_calendario_detalle), alAbrir = alAbrir))
     }
 }
 
-/** Lo que suman los recibos que se cobran, en una frase: al mes y al año. Debajo, cuántos son y qué hay de nuevo. */
+/** Lo que suman los recibos que se cobran, al mes y al año. Debajo, cuántos son y qué hay de nuevo. */
 @Composable
-private fun ResumenRecibos(grupos: RecibosDeVista) {
-    Column(verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
-        Frase(
-            stringResource(
-                R.string.recibos_frase,
-                unos(FormatoAnalisis.eurosRedondos(grupos.alMes), grupos.aproximado),
-                unos(FormatoAnalisis.eurosRedondos(grupos.alAno), grupos.aproximado),
-            ),
-        )
+private fun ResumenRecibos(grupos: RecibosDeVista, vista: Vista) {
+    Portada(stringResource(R.string.recibos_portada), aproximado(FormatoAnalisis.eurosRedondos(grupos.alMes), grupos.aproximado), vista) {
+        Pastilla(stringResource(R.string.recibos_portada_al_ano, aproximado(FormatoAnalisis.eurosRedondos(grupos.alAno), grupos.aproximado)))
         Text(
             listOfNotNull(
                 pluralStringResource(R.plurals.recibos_cuantos, grupos.activos.size, grupos.activos.size),
@@ -240,7 +234,6 @@ private fun ResumenRecibos(grupos: RecibosDeVista) {
                 pluralStringResource(R.plurals.recibos_nuevos, grupos.nuevos, grupos.nuevos).takeIf { grupos.nuevos > 0 },
             ).joinToString(" · "),
             style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 }
@@ -263,7 +256,7 @@ private fun SeccionDeRecibos(seccion: SeccionRecibos, cuentas: Map<String, Cuent
 }
 
 /**
- * Un recibo en la lista: el nombre, cada cuánto y cuándo llega el siguiente (en ciruela si ya tocaba), y a la derecha lo
+ * Un recibo en la lista: el nombre, cada cuánto y cuándo llega el siguiente (en rosa si ya tocaba), y a la derecha lo
  * que se espera y, debajo, si sube, baja o es nuevo.
  */
 @Composable
@@ -340,9 +333,7 @@ private fun FilaApagada(recibo: Recibo, linea: String, alVolverAContar: (() -> U
     icono = { IconoCategoria(recibo.categoria) },
     debajo = alVolverAContar?.let { volver ->
         {
-            BotonTexto(volver, Modifier.offset(x = (-8).dp).heightIn(min = 48.dp)) {
-                Text(stringResource(R.string.recibos_volver_a_contar), fontWeight = FontWeight.SemiBold, textDecoration = TextDecoration.Underline)
-            }
+            BotonPequeno(stringResource(R.string.recibos_volver_a_contar), Modifier.padding(vertical = Espacio.xs), onClick = volver)
         }
     },
     alTocar = alTocar,

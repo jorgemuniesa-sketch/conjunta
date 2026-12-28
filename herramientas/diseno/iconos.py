@@ -1,13 +1,13 @@
-"""Genera los iconos de la app: trazo de 1,75 en una rejilla de 24, extremos y uniones redondos, 2 dp de margen.
+"""Genera los iconos de la app: trazo de 2 en una rejilla de 24, extremos y uniones redondos, 2 dp de margen.
 
 Uso, desde la raíz del repo: python3 herramientas/diseno/iconos.py app/src/main/res/drawable
-Para añadir un icono se añade su entrada a I y se vuelve a ejecutar; se revisa en la foto dis-iconos de
-CapturasRedisenoTest junto a los demás (ver docs/DISENO.md, Iconografía).
+Para añadir un icono se añade su entrada a I y se vuelve a ejecutar; se revisa en las fotos
+de CapturasBloquesTest (ver docs/DISENO.md, Iconos).
 """
 import sys
 from pathlib import Path
 
-TRAZO = 1.75
+TRAZO = 2
 
 
 def c(cx, cy, r):
@@ -26,7 +26,7 @@ def rr(x, y, w, h, r):
 I = {}
 
 I["inicio"] = (["M3.5,11L12,4l8.5,7", "M5.5,9.5V19a1,1 0 0,0 1,1h11a1,1 0 0,0 1,-1V9.5", "M10,20v-4.5a2,2 0 0,1 4,0V20"], [], "Inicio: la casa")
-I["movimientos"] = (["M8,19.5V4.5", "M4.5,8L8,4.5L11.5,8", "M16,4.5v15", "M12.5,16l3.5,3.5l3.5,-3.5"], [], "Movimientos: lo que entra y lo que sale")
+I["movimientos"] = (["M4,7.5h13m-3,-3l3,3l-3,3", "M20,16.5H7m3,-3l-3,3l3,3"], [], "Movimientos: lo que sale y lo que entra")
 I["cartera"] = ([c(12, 12, 8.5), "M12,3.5V12h8.5"], [], "Cartera: el reparto")
 I["ajustes"] = (["M4,6.5h9", "M17,6.5h3", c(15, 6.5, 2), "M4,12h3", "M11,12h9", c(9, 12, 2), "M4,17.5h7", "M15,17.5h5", c(13, 17.5, 2)], [], "Ajustes: los mandos")
 I["almohadilla"] = (["M9.5,4L7.5,20", "M16.5,4l-2,16", "M4.5,9h15", "M4,15h15"], [], "Almohadilla de una etiqueta")
@@ -114,7 +114,7 @@ I["cat_resto"] = ([rr(4, 4, 6.5, 6.5, 1.5), rr(13.5, 4, 6.5, 6.5, 1.5), rr(4, 13
 def xml(nombre, trazos, rellenos, comentario):
     partes = [
         '<?xml version="1.0" encoding="utf-8"?>',
-        f"<!-- {comentario}. Trazo de {TRAZO:g} en la rejilla de 24 de la app (ver docs/DISENO.md, Iconografía). -->",
+        f"<!-- {comentario}. Trazo de {TRAZO:g} en la rejilla de 24 de la app (ver docs/DISENO.md, Iconos). -->",
         '<vector xmlns:android="http://schemas.android.com/apk/res/android"',
         '    android:width="24dp"',
         '    android:height="24dp"',

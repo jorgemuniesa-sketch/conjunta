@@ -60,6 +60,7 @@ class DestacadosTest {
         planes: List<Plan> = emptyList(),
         mes: YearMonth = YearMonth.from(hoy),
         ocultos: Set<String> = emptySet(),
+        leidaHasta: (String) -> LocalDate? = { null },
     ): List<Destacado> {
         val analisis = Analisis.calcular(movs, cuentas, vista, mes, hoy)
         return Destacados.calcular(
@@ -67,6 +68,7 @@ class DestacadosTest {
             Totales.deLaVista(movs, cuentas, vista),
             Presupuestos.progreso(presupuestos, analisis.resumen, vista, hoy),
             ProximosCargos.calcular(movs, cuentas, vista, hoy, planes, ocultos),
+            leidaHasta,
         )
     }
 
@@ -309,6 +311,9 @@ class DestacadosTest {
         assertEquals(Destacado.IngresoRetrasado("NOMINA EMPRESA INVENTADA SL", "ana", Dinero(224_000), false, dia("2026-10-28")), retrasada)
         assertEquals(Gravedad.AVISO, retrasada.gravedad)
         assertTrue(destacados(historia(), dia("2026-10-30")).de<Destacado.IngresoRetrasado>().isEmpty())
+        // Si la cuenta no se ha leído pasado ese plazo, la nómina puede haber llegado y no saberse.
+        assertTrue(destacados(historia(), dia("2026-10-31"), leidaHasta = { dia("2026-10-29") }).de<Destacado.IngresoRetrasado>().isEmpty())
+        assertEquals(1, destacados(historia(), dia("2026-10-31"), leidaHasta = { dia("2026-10-31") }).de<Destacado.IngresoRetrasado>().size)
 
         // El traspaso que no llega a la conjunta se dice en su vista; en el total, donde están las dos patas, no.
         val traspasos = Casa.DE_JUNIO_A_SEPTIEMBRE.flatMap { mes ->

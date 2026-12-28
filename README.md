@@ -28,7 +28,8 @@ App de Android para seguir nuestro dinero conjunto: cartera de ETF, cuentas de I
 | Versión 3 · Cuarta tanda | Hecha (base de datos versión 8, mismas tablas): 32 categorías (ocio, viajes, coche, vivienda, luz, agua y gas, ropa, cuidado personal, deporte, educación, mascotas, regalos, comisiones, ayudas y ventas), unas 1.590 palabras clave y todo se clasifica solo; revisión completa de la app con tres fallos arreglados |
 | Versión 3 · Quinta tanda | Hecha (base de datos versión 8): el comercio de Trade Republic por sus notificaciones en el móvil, calendario a 60 días, vuestro colchón, gasto del día a día y presupuestos de Hogar a luz, agua y gas. Falta ver los textos reales de las notificaciones de Trade Republic |
 | Versión 3 · Estabilidad y rediseño | Hecho: el cierre al abrir un movimiento arreglado, registro local de cierres, recorrido de humo por toda la app y el rediseño «Pino y salvia» de todas las pantallas (guía en `docs/DISENO.md`). Falta verlo en los móviles |
-| Versión 4 · «Dos tintas» | La app rehecha desde cero por fuera (guía en `docs/DISENO.md`), emparejar y sincronizar con un solo botón por Bluetooth y por la wifi a la vez, tres pestañas y Ajustes más corto |
+| Versión 4 | La app rehecha desde cero por fuera (guía en `docs/DISENO.md`), emparejar y sincronizar con un solo botón por Bluetooth y por la wifi a la vez, tres pestañas y Ajustes más corto |
+| Versión 5 · «Bloques» | Diseño nuevo de toda la app (guía en `docs/DISENO.md`): Inicio abre con el dinero de todas las cuentas y el de cada una, un color por persona, icono y widgets nuevos. Y si una cuenta deja de leerse, se dice en vez de enseñar 0 € |
 
 ## Instalación y actualizaciones
 

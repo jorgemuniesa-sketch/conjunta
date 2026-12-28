@@ -1,23 +1,32 @@
 package es.carteraconjunta.app.movimientos
 
-import es.carteraconjunta.app.analisis.FormatoAnalisis
-import es.carteraconjunta.app.ui.componentes.Frase
-import es.carteraconjunta.app.ui.componentes.ParteDeTira
-import es.carteraconjunta.app.ui.componentes.Tira
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
 import es.carteraconjunta.app.R
+import es.carteraconjunta.app.analisis.FormatoAnalisis
+import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
+import es.carteraconjunta.app.ui.componentes.Frase
+import es.carteraconjunta.app.ui.componentes.ParteDeTira
 import es.carteraconjunta.app.ui.componentes.Tarjeta
+import es.carteraconjunta.app.ui.componentes.TextoImporte
+import es.carteraconjunta.app.ui.componentes.Tira
+import es.carteraconjunta.app.ui.componentes.VisualCategoria
 import es.carteraconjunta.app.ui.graficos.BarrasMensuales
 import es.carteraconjunta.app.ui.graficos.Formato
 import es.carteraconjunta.app.ui.graficos.LeyendaIngresosGastos
@@ -33,36 +42,48 @@ import java.time.YearMonth
  */
 
 /**
- * El mes de la lista en una frase (lo gastado y lo que ha entrado) y, debajo, en qué se ha ido, en una tira. Tocarla abre el
- * análisis, donde está el desglose, los topes y los gráficos. Sin ningún movimiento, [vacio] es el mes del que se dice.
+ * El mes de la lista: lo gastado y lo que ha entrado y, debajo, en qué se ha ido, cada categoría de su color. Tocarlo abre el
+ * análisis, donde está el desglose, los topes y los gráficos. Sin ningún movimiento, [vacio] es lo que se dice y [accion]
+ * lo que se puede hacer.
  */
 @Composable
-internal fun ResumenCompacto(t: TotalesMes, vacio: String? = null, alAbrir: () -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(Espacio.l)) {
-        Frase(
-            when {
-                vacio != null -> stringResource(R.string.lista_frase_sin_movimientos, vacio)
-                t.gastos.centimos == 0L && t.ingresos.centimos == 0L -> stringResource(R.string.lista_frase_nada)
-                t.gastos.centimos == 0L -> stringResource(R.string.lista_frase_solo_entra, FormatoAnalisis.eurosRedondos(t.ingresos))
-                t.ingresos.centimos == 0L -> stringResource(R.string.lista_frase_solo_sale, FormatoAnalisis.eurosRedondos(t.gastos))
-                else -> stringResource(R.string.lista_frase, FormatoAnalisis.eurosRedondos(t.gastos), FormatoAnalisis.eurosRedondos(t.ingresos))
-            },
-            estilo = MaterialTheme.typography.headlineMedium,
-        )
+internal fun ResumenCompacto(t: TotalesMes, vacio: String? = null, accion: Pair<String, () -> Unit>? = null, alAbrir: () -> Unit) {
+    Tarjeta(separacion = Espacio.l) {
+        if (vacio != null) {
+            Column(verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
+                Frase(vacio, estilo = MaterialTheme.typography.headlineMedium)
+                if (accion != null) BotonDeFrase(accion.first, accion.second)
+            }
+            return@Tarjeta
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Espacio.m)) {
+            CifraDelResumen(stringResource(R.string.lista_gastos), FormatoAnalisis.eurosRedondos(t.gastos), Modifier.weight(1f))
+            CifraDelResumen(stringResource(R.string.mes_entra), FormatoAnalisis.eurosRedondos(t.ingresos), Modifier.weight(1f), if (t.ingresos.centimos > 0) Conjunta.colores.positivo else Color.Unspecified)
+        }
         Tira(partesDeTira(t, stringResource(R.string.movimientos_resto)), alTocar = alAbrir, accion = stringResource(R.string.movimientos_analisis))
     }
 }
 
+@Composable
+private fun CifraDelResumen(etiqueta: String, valor: String, modifier: Modifier, color: Color = Color.Unspecified) {
+    Column(modifier.semantics(mergeDescendants = true) {}) {
+        Text(etiqueta, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        TextoImporte(valor, estilo = MaterialTheme.typography.displaySmall, color = color)
+    }
+}
+
 /** Las categorías que más pesan en el mes, como mucho [CATEGORIAS_EN_LA_TIRA], y lo demás junto. */
+@Composable
+@ReadOnlyComposable
 private fun partesDeTira(t: TotalesMes, resto: String): List<ParteDeTira> {
     val ordenadas = t.gastosPorCategoria.filterValues { it.centimos > 0 }.entries.sortedByDescending { it.value }
     val total = ordenadas.map { it.value }.suma()
     if (total.centimos <= 0) return emptyList()
-    fun parte(nombre: String, importe: Dinero) = ParteDeTira(nombre, FormatoAnalisis.eurosRedondos(importe), FormatoAnalisis.fraccion(importe, total))
+    fun parte(nombre: String, importe: Dinero, color: Color) = ParteDeTira(nombre, FormatoAnalisis.eurosRedondos(importe), FormatoAnalisis.fraccion(importe, total), color)
     // Una sola que se quedaría sola en «lo demás» sale con su nombre.
     val cabeza = if (ordenadas.size <= CATEGORIAS_EN_LA_TIRA + 1) ordenadas else ordenadas.take(CATEGORIAS_EN_LA_TIRA)
     val cola = ordenadas.drop(cabeza.size).map { it.value }.suma()
-    return cabeza.map { parte(it.key.nombre, it.value) } + listOfNotNull(parte(resto, cola).takeIf { cola.centimos > 0 })
+    return cabeza.map { parte(it.key.nombre, it.value, VisualCategoria.bloque(it.key)) } + listOfNotNull(parte(resto, cola, Conjunta.colores.hueco).takeIf { cola.centimos > 0 })
 }
 
 private const val CATEGORIAS_EN_LA_TIRA = 3

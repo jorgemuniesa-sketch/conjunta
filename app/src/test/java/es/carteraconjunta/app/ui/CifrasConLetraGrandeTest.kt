@@ -86,9 +86,8 @@ class CifrasConLetraGrandeTest {
         var miradas = 0
         for ((vista, nombre) in VISTAS) {
             pantalla.runOnIdle { app.preferencias.elegirVista(vista) }
-            // La frase del mes es la de cada vista: cuando está, lo demás también (Inicio sale entero de una vez).
-            val suya = Regex(if (vista == Vista.TOTAL) "Lleváis gastados .* este mes" else if (vista == Vista.CONJUNTA) "De la cuenta conjunta .* este mes" else "$nombre .* este mes")
-            pantalla.waitUntil(timeoutMillis = ESPERA_MS) { suya.containsMatchIn(pantalla.textos()) }
+            // La portada dice de quién es el dinero: cuando está, lo demás también (Inicio sale entero de una vez).
+            esperar(if (vista == Vista.TOTAL) "Dinero en las cuentas" else if (vista == Vista.CONJUNTA) "Dinero en la conjunta" else "Dinero de $nombre")
             miradas += mirar("Inicio · $nombre", cortadas)
         }
         // Que de verdad se han mirado cifras: las de Inicio entero en cuatro vistas son muchas.
@@ -102,7 +101,7 @@ class CifrasConLetraGrandeTest {
         var miradas = 0
         for ((vista, nombre) in VISTAS) {
             pantalla.runOnIdle { app.preferencias.elegirVista(vista) }
-            esperar(if (vista == Vista.TOTAL) "Entre los dos tenéis" else if (vista == Vista.CONJUNTA) "conjunta" else nombre)
+            esperar(if (vista == Vista.TOTAL) "Todo lo que tenéis" else if (vista == Vista.CONJUNTA) "Todo lo de la conjunta" else "Todo lo de $nombre")
             esperar("En qué está hoy")
             if (vista == Vista.CONJUNTA) {
                 // Sin cartera no hay tipos que elegir: va por cuenta.
@@ -135,7 +134,7 @@ class CifrasConLetraGrandeTest {
     @Test
     fun ningunaCifraDeLaPantallaDeUnEtfSeCorta() {
         conLetraGrande { PantallaPrincipal(app) }
-        esperar("Lo que hay")
+        esperar("Dinero en las cuentas")
         val cortadas = mutableListOf<String>()
         var miradas = 0
         for (etf in listOf("MSCI World Acc", "S&P 500 Acc")) {

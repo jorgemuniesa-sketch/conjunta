@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- El panel claro que lleva las filas de un widget de color. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@color/escritorio_panel" />
+    <corners android:radius="14dp" />
+</shape>

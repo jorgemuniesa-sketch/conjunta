@@ -53,7 +53,7 @@ class CapturasInterioresTest : CapturasBase() {
     fun cuentas() {
         datos()
         escena(contenido = { Grande { PantallaCuentasInterior(app, "Inicio", alVolver = {}) } }) {
-            esperar("en 3 cuentas", subcadena = true)
+            esperar("En 3 cuentas")
             foto("int-cuentas-130", alta = true)
         }
         escena(contenido = { Grande { PantallaCuentasInterior(app, "Inicio", alVolver = {}, cuentaInicial = DatosCapturas.CASA) } }) {

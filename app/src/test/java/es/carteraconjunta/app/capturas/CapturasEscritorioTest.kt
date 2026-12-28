@@ -95,6 +95,7 @@ class CapturasEscritorioTest : CapturasBase() {
                 Pieza(ContenidoWidget.Vacio(TipoWidget.ESTE_MES, MotivoVacio.SIN_ESTRENAR), 170f, 180f),
                 Pieza(ContenidoWidget.Vacio(TipoWidget.CARTERA, MotivoVacio.SIN_CARTERA), 170f, 180f),
             ),
+            "Con los bancos sin leer" to listOf(Pieza(ContenidoWidget.Vacio(TipoWidget.ESTE_MES, MotivoVacio.SIN_LEER), 170f, 180f)),
         )
         escena({ Escritorio(filas) }) { foto("escritorio-tapados", alta = true) }
     }

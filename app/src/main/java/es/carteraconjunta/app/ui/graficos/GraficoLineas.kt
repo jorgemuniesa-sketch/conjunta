@@ -17,6 +17,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
@@ -25,9 +26,11 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -44,8 +47,7 @@ import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.Movimiento
 import es.carteraconjunta.app.ui.componentes.LocalImportesOcultos
 import es.carteraconjunta.app.ui.componentes.aSangre
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
+import es.carteraconjunta.app.ui.componentes.colorTarjeta
 import es.carteraconjunta.core.Dinero
 import java.time.LocalDate
 import kotlin.math.abs
@@ -61,7 +63,7 @@ data class Linea(
 )
 
 /**
- * Gráfico de evolución, de borde a borde de la pantalla: líneas con su área lisa sobre un eje de tinta, importes cortos a la
+ * Gráfico de evolución, de borde a borde de su tarjeta: líneas gruesas con su área desvanecida, importes cortos a la
  * derecha y una guía vertical en el día elegido ([seleccion]). Tocar o arrastrar elige el día más cercano. Aparece dibujándose de izquierda a derecha.
  * Con los importes ocultos ([LocalImportesOcultos]) la rejilla va sin cifras: se ve la forma, no cuánto.
  *
@@ -72,9 +74,8 @@ data class Linea(
  * día elegido (o cerca de ella, que con un año de días nadie acierta con el mismo) lo suelta en vez de elegir otro. [alArrastrar] dice cuándo empieza (true) y termina (false) un arrastre: para dejar quieto lo que hay encima
  * del gráfico mientras el dedo se mueve.
  *
- * [marcas] son los días (índices de [fechas]) que llevan un punto pequeño sobre la primera línea: los días con
- * aportaciones en la línea de la cartera, para ver qué subida es dinero nuevo y cuál es mercado. Van con el color de la
- * línea y un aro del papel, se dibujan con ella y no cambian nada al tocar ni al arrastrar.
+ * [marcas] son los días (índices de [fechas]) que llevan un punto pequeño abajo: los días con aportaciones a la
+ * cartera, para ver qué subida es dinero nuevo y cuál es mercado. No cambian nada al tocar ni al arrastrar.
  *
  * Para TalkBack es un control que se ajusta: dice su [descripcion] y, al subirlo o bajarlo, pasa de día y lee la fecha (o lo
  * que diga [leerDia]) y lo que marcaba la primera línea.
@@ -101,9 +102,8 @@ fun GraficoLineas(
     val rejilla = Conjunta.colores.trazo
     val guia = MaterialTheme.colorScheme.onSurfaceVariant
     val referencia = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f)
-    val eje = Conjunta.colores.raya
-    // El aro del punto, del papel.
-    val fondo = MaterialTheme.colorScheme.background
+    // El aro del punto, del fondo de la tarjeta.
+    val fondo = colorTarjeta()
     val progreso = remember(fechas, lineas) { Animatable(0f) }
     LaunchedEffect(progreso) { progreso.animateTo(1f, tween(Movimiento.GRAFICO, easing = Movimiento.Llegada)) }
 
@@ -214,16 +214,12 @@ fun GraficoLineas(
 
         clipRect(right = anchoPlano * progreso.value + 2.dp.toPx()) {
             lineas.forEach { linea -> dibujarLinea(linea, ::x, ::y, abajo) }
-            val principal = lineas.firstOrNull()
-            if (principal != null) {
-                marcas.forEach { i ->
-                    val v = principal.valores.getOrNull(i) ?: return@forEach
-                    if (i in posiciones.indices) marca(Offset(x(i), y(v)), principal.color, fondo)
-                }
-            }
         }
-
-        drawLine(eje, Offset(0f, abajo), Offset(size.width, abajo), strokeWidth = 1.5.dp.toPx())
+        // Los días con aportaciones, un punto abajo del todo: encima de la línea la dejaban a trozos.
+        val principal = lineas.firstOrNull()
+        if (principal != null && progreso.value >= 1f) {
+            marcas.forEach { i -> if (i in posiciones.indices) drawCircle(principal.color, RADIO_MARCA.toPx(), Offset(x(i), abajo - RADIO_MARCA.toPx())) }
+        }
 
         val elegido = seleccion?.takeIf { it in posiciones.indices }
         if (elegido != null) {
@@ -239,7 +235,7 @@ fun GraficoLineas(
 
 private fun DrawScope.dibujarLinea(linea: Linea, x: (Int) -> Float, y: (Long) -> Float, abajo: Float) {
     if (linea.valores.isEmpty()) return
-    val camino = curva(linea.valores.indices.map { Offset(x(it), y(linea.valores[it])) })
+    val camino = curvaSuave(linea.valores.indices.map { Offset(x(it), y(linea.valores[it])) })
     if (linea.conArea && linea.valores.size > 1) {
         val area = Path().apply {
             addPath(camino)
@@ -247,14 +243,15 @@ private fun DrawScope.dibujarLinea(linea: Linea, x: (Int) -> Float, y: (Long) ->
             lineTo(x(0), abajo)
             close()
         }
-        drawPath(area, linea.color.copy(alpha = linea.color.alpha * 0.12f))
+        val arriba = linea.valores.indices.minOf { y(linea.valores[it]) }
+        drawPath(area, Brush.verticalGradient(listOf(linea.color.copy(alpha = 0.32f), linea.color.copy(alpha = 0f)), startY = arriba, endY = abajo))
     }
     drawPath(
         camino,
         linea.color,
         style = Stroke(
             width = grosorDeLinea(linea.discontinua).toPx(),
-            cap = StrokeCap.Butt,
+            cap = StrokeCap.Round,
             join = StrokeJoin.Round,
             pathEffect = if (linea.discontinua) trazos() else null,
         ),
@@ -262,42 +259,12 @@ private fun DrawScope.dibujarLinea(linea: Linea, x: (Int) -> Float, y: (Long) ->
 }
 
 /** Lo que mide de grueso una línea y cómo van los trazos de la discontinua: lo mismo en el gráfico que en su leyenda. */
-internal fun grosorDeLinea(discontinua: Boolean): Dp = if (discontinua) 2.dp else 2.5.dp
+internal fun grosorDeLinea(discontinua: Boolean): Dp = if (discontinua) 2.5.dp else 4.dp
 
-internal fun DrawScope.trazos(): PathEffect = PathEffect.dashPathEffect(floatArrayOf(2.dp.toPx(), 4.dp.toPx()))
-
-/**
- * Un camino suave por [puntos]: cada tramo es una curva que pasa por el punto medio entre dos días y se apoya en el día,
- * así que la línea no se sale nunca por encima ni por debajo de lo que de verdad hubo.
- */
-internal fun curva(puntos: List<Offset>): Path {
-    val camino = Path()
-    if (puntos.isEmpty()) return camino
-    camino.moveTo(puntos[0].x, puntos[0].y)
-    if (puntos.size < 3) {
-        puntos.drop(1).forEach { camino.lineTo(it.x, it.y) }
-        return camino
-    }
-    for (i in 1 until puntos.lastIndex) {
-        val medio = Offset((puntos[i].x + puntos[i + 1].x) / 2f, (puntos[i].y + puntos[i + 1].y) / 2f)
-        camino.quadraticTo(puntos[i].x, puntos[i].y, medio.x, medio.y)
-    }
-    camino.lineTo(puntos.last().x, puntos.last().y)
-    return camino
-}
+internal fun DrawScope.trazos(): PathEffect = PathEffect.dashPathEffect(floatArrayOf(0.1f, 7.dp.toPx()))
 
 /** El punto del día elegido. El del primer día, que cae en el canto de la pantalla, se mete lo justo para verse entero. */
-private fun DrawScope.punto(dia: Offset, color: Color, fondo: Color) {
-    val centro = Offset(dia.x.coerceAtLeast(7.dp.toPx()), dia.y)
-    drawCircle(fondo, radius = 7.dp.toPx(), center = centro)
-    drawCircle(color, radius = 5.dp.toPx(), center = centro)
-}
-
-/** El punto pequeño de un día con aportación: el color de la línea con un aro del papel, para que se despegue de ella. */
-private fun DrawScope.marca(centro: Offset, color: Color, fondo: Color) {
-    drawCircle(fondo, radius = RADIO_MARCA.toPx() + 1.25.dp.toPx(), center = centro)
-    drawCircle(color, radius = RADIO_MARCA.toPx(), center = centro)
-}
+private fun DrawScope.punto(dia: Offset, color: Color, fondo: Color) = puntoDeHoy(Offset(dia.x.coerceAtLeast(12.dp.toPx()), dia.y), color, fondo)
 
 /** A cuánto de la guía del día elegido vale tocar para soltarlo: lo que ocupa la yema de un dedo. */
 private val CERCA_DE_LA_GUIA = 20.dp

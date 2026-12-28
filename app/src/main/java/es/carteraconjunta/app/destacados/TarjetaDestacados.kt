@@ -18,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import es.carteraconjunta.app.AppConjunta
@@ -26,25 +27,25 @@ import es.carteraconjunta.app.movimientos.DestinoMovimientos
 import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.componentes.Entrar
-import es.carteraconjunta.app.ui.componentes.IconoCirculo
+import es.carteraconjunta.app.ui.componentes.FichaIcono
+import es.carteraconjunta.app.ui.componentes.SEPARACION_ICONO
 import es.carteraconjunta.app.ui.componentes.Seccion
 import es.carteraconjunta.app.ui.componentes.VisualCategoria
 import es.carteraconjunta.app.ui.componentes.enPantalla
-import es.carteraconjunta.app.ui.componentes.lineaDeLibro
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.Fechas
 import es.carteraconjunta.core.analisis.CifraDelMes
 import es.carteraconjunta.core.analisis.Destacado
 import es.carteraconjunta.core.analisis.Destacados
 import es.carteraconjunta.core.analisis.Gravedad
+import es.carteraconjunta.core.inicio.TarjetaInicio
 import es.carteraconjunta.core.modelo.Categoria
 import es.carteraconjunta.core.modelo.Cuenta
-import es.carteraconjunta.core.inicio.TarjetaInicio
 import java.time.YearMonth
 
 /**
  * La tarjeta «Destacado» con lo ya calculado de una vista: como mucho [Destacados.MAXIMO] hechos, cada uno con su
- * icono del color de su gravedad, su frase y sus cifras. Un destacado de gasto, de ingresos o de inversión se toca (con
+ * icono del color de lo que cuenta, su frase y sus cifras. Un destacado de gasto, de ingresos o de inversión se toca (con
  * su chevron) y lleva a esos movimientos en Movimientos ([destinoDe]) con [alAbrir]; los demás solo se leen. Sin nada
  * que destacar, no pinta nada.
  */
@@ -88,7 +89,6 @@ private fun FilaDestacado(destacado: Destacado, cuentas: Map<String, Cuenta>, al
     Row(
         Modifier
             .fillMaxWidth()
-            .lineaDeLibro(columna = false)
             .then(
                 if (alTocar == null) {
                     Modifier
@@ -101,9 +101,10 @@ private fun FilaDestacado(destacado: Destacado, cuentas: Map<String, Cuenta>, al
             .semantics(mergeDescendants = true) {},
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        // El color no es la única pista: la descripción del icono dice de qué clase de noticia se trata.
-        IconoCirculo(iconoDe(destacado), colorDe(destacado.gravedad), descripcion = stringResource(nombreDe(destacado.gravedad)))
-        Column(Modifier.weight(1f).padding(start = 10.dp, end = Espacio.s), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+        // La descripción del icono dice de qué clase de noticia se trata.
+        val gravedad = stringResource(nombreDe(destacado.gravedad))
+        FichaIcono(iconoDe(destacado), bloqueDe(destacado), Modifier.semantics { contentDescription = gravedad })
+        Column(Modifier.weight(1f).padding(start = SEPARACION_ICONO, end = Espacio.s), verticalArrangement = Arrangement.spacedBy(1.dp)) {
             Text(texto.titulo, style = MaterialTheme.typography.titleSmall)
             if (texto.detalle != null) {
                 Text(texto.detalle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -281,14 +282,25 @@ internal fun iconoDe(destacado: Destacado): Int = when (destacado) {
     is Destacado.Invertido -> R.drawable.ic_cat_inversion
 }
 
-/** El color de cada gravedad: ciruela lo que hay que mirar, tinta lo bueno y gris lo que solo es un dato. */
+/** El bloque de la ficha: el de su categoría si la tiene; si no, el de lo que es: algo que mirar, algo bueno o un dato. */
 @Composable
 @ReadOnlyComposable
-internal fun colorDe(gravedad: Gravedad): Color = when (gravedad) {
-    Gravedad.ALERTA -> Conjunta.colores.atencion
-    Gravedad.AVISO -> Conjunta.colores.atencion
-    Gravedad.BUENO -> MaterialTheme.colorScheme.onSurface
-    Gravedad.NEUTRO -> MaterialTheme.colorScheme.onSurfaceVariant
+internal fun bloqueDe(destacado: Destacado): Color {
+    val categoria = when (destacado) {
+        is Destacado.PresupuestoSuperado -> destacado.categoria
+        is Destacado.PresupuestoEnRiesgo -> destacado.categoria
+        is Destacado.CategoriaDesviada -> destacado.categoria
+        is Destacado.ReciboMasCaro -> destacado.categoria
+        is Destacado.ReciboSube -> destacado.categoria
+        is Destacado.GastoGrande -> destacado.categoria
+        else -> null
+    }
+    val c = Conjunta.colores
+    return categoria?.let(VisualCategoria::bloque) ?: when (destacado.gravedad) {
+        Gravedad.ALERTA, Gravedad.AVISO -> c.serie(4)
+        Gravedad.BUENO -> c.menta
+        Gravedad.NEUTRO -> c.serie(6)
+    }
 }
 
 private fun nombreDe(gravedad: Gravedad): Int = when (gravedad) {

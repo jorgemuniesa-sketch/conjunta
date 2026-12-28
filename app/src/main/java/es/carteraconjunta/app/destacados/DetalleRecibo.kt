@@ -6,6 +6,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -23,6 +24,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -33,6 +35,8 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -41,19 +45,21 @@ import es.carteraconjunta.app.R
 import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.Movimiento
-import es.carteraconjunta.app.ui.componentes.BotonContorno
+import es.carteraconjunta.app.ui.Noche
 import es.carteraconjunta.app.ui.componentes.BandaAviso
+import es.carteraconjunta.app.ui.componentes.BloqueDeColor
+import es.carteraconjunta.app.ui.componentes.BotonContorno
 import es.carteraconjunta.app.ui.componentes.BotonTexto
 import es.carteraconjunta.app.ui.componentes.Dato
 import es.carteraconjunta.app.ui.componentes.FilaLibro
-import es.carteraconjunta.app.ui.componentes.Frase
 import es.carteraconjunta.app.ui.componentes.Gravedad
 import es.carteraconjunta.app.ui.componentes.PantallaInterior
-import es.carteraconjunta.app.ui.componentes.Raya
+import es.carteraconjunta.app.ui.componentes.Pastilla
 import es.carteraconjunta.app.ui.componentes.Seccion
-import es.carteraconjunta.app.ui.componentes.Separador
 import es.carteraconjunta.app.ui.componentes.Tarjeta
-import es.carteraconjunta.app.ui.componentes.lineaDeLibro
+import es.carteraconjunta.app.ui.componentes.TextoImporte
+import es.carteraconjunta.app.ui.componentes.VisualCategoria
+import es.carteraconjunta.app.ui.componentes.colorTarjeta
 import es.carteraconjunta.app.ui.graficos.Escalas
 import es.carteraconjunta.app.ui.graficos.Formato
 import es.carteraconjunta.core.Dinero
@@ -98,7 +104,6 @@ internal fun DetalleRecibo(
         recibo.cambio?.let { Cambio(recibo) }
         Cargos(recibo, hoy)
         Tarjeta(relleno = 0.dp, separacion = 0.dp) {
-            Raya()
             Dato(stringResource(R.string.recibos_tipo), nombreDeTipo(recibo.tipo))
             cuenta?.let { Dato(stringResource(R.string.recibos_cuenta), listOfNotNull(nombreDeCuenta(it), titular).distinct().joinToString(" · ")) }
             recibo.segunElBanco?.let { Dato(stringResource(R.string.recibos_segun_el_banco), it) }
@@ -107,7 +112,7 @@ internal fun DetalleRecibo(
     }
 }
 
-/** Lo que hay que saber antes que nada: que parece cancelado o va con retraso (en ciruela), que es nuevo o que no cuenta. */
+/** Lo que hay que saber antes que nada: que parece cancelado o va con retraso (en rosa), que es nuevo o que no cuenta. */
 @Composable
 private fun Estado(recibo: Recibo, oculto: Boolean, hoy: LocalDate) {
     val (texto, gravedad) = when {
@@ -122,27 +127,34 @@ private fun Estado(recibo: Recibo, oculto: Boolean, hoy: LocalDate) {
     BandaAviso(texto, gravedad = gravedad)
 }
 
-/** Lo que cuesta, en una frase (cada vez, y lo que sale al mes o al año), y cuándo llega el próximo. */
+/** Lo que cuesta cada vez, del color de lo que es, lo que sale al mes o al año y cuándo llega el próximo. */
 @Composable
 private fun Importes(recibo: Recibo, hoy: LocalDate) {
-    val cadaVez = unos(recibo.importe.formatear(), recibo.variable)
-    val alMes = unos(recibo.alMes.formatear(), recibo.variable)
-    val alAno = unos(recibo.alAno.formatear(), recibo.variable)
-    Column(verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
-        Frase(
-            when (recibo.cadaMeses) {
-                1 -> stringResource(R.string.recibos_frase_mes, cadaVez, alAno)
-                12 -> stringResource(R.string.recibos_frase_ano, cadaVez, alMes)
-                else -> stringResource(R.string.recibos_frase_meses, cadaVez, recibo.cadaMeses, alMes, alAno)
-            },
-        )
+    val alMes = stringResource(R.string.recibos_al_mes_corto, aproximado(recibo.alMes.formatear(), recibo.variable))
+    val alAno = stringResource(R.string.recibos_portada_al_ano, aproximado(recibo.alAno.formatear(), recibo.variable))
+    BloqueDeColor(VisualCategoria.bloque(recibo.categoria)) {
+        Column(Modifier.semantics(mergeDescendants = true) { heading() }) {
+            Text(
+                when (recibo.cadaMeses) {
+                    1 -> stringResource(R.string.recibos_cada_mes)
+                    12 -> stringResource(R.string.proximos_cada_ano)
+                    else -> pluralStringResource(R.plurals.proximos_cada_meses, recibo.cadaMeses, recibo.cadaMeses)
+                }.replaceFirstChar { it.uppercaseChar() },
+                style = MaterialTheme.typography.titleSmall,
+                color = Noche.copy(alpha = 0.76f),
+            )
+            TextoImporte(aproximado(recibo.importe.formatear(), recibo.variable), Modifier.padding(top = 2.dp), estilo = MaterialTheme.typography.displayLarge, proporcion = 0.52f)
+        }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(Espacio.s), verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
+            if (recibo.cadaMeses != 1) Pastilla(alMes)
+            if (recibo.cadaMeses != 12) Pastilla(alAno)
+        }
         if (recibo.activo && !recibo.retrasado) {
             Text(
                 stringResource(R.string.recibos_proximo_cargo) + ": " + Formato.dia(recibo.siguiente).replaceFirstChar { it.lowercaseChar() }.let {
                     if (recibo.siguiente.year == hoy.year) it else it + " de " + recibo.siguiente.year
                 },
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }
@@ -184,7 +196,6 @@ private fun Cargos(recibo: Recibo, hoy: LocalDate) {
             Column(Modifier.padding(horizontal = Espacio.margen).padding(top = Espacio.m)) {
                 BarrasDeCargos(cobros.takeLast(BARRAS), recibo.cadaMeses, Conjunta.colores.acento)
             }
-            Separador(Modifier.padding(top = Espacio.m))
         }
         // Los del gráfico ya están dibujados: a la vista, los últimos.
         var todos by rememberSaveable { mutableStateOf(cobros.size <= COBROS_A_LA_VISTA + 1) }
@@ -196,7 +207,7 @@ private fun Cargos(recibo: Recibo, hoy: LocalDate) {
             )
         }
         if (!todos) {
-            BotonTexto(onClick = { todos = true }, modifier = Modifier.fillMaxWidth().lineaDeLibro(columna = false).heightIn(min = 52.dp)) {
+            BotonTexto(onClick = { todos = true }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
                 Text(stringResource(R.string.recibos_ver_cargos, cobros.size))
             }
         }
@@ -204,7 +215,7 @@ private fun Cargos(recibo: Recibo, hoy: LocalDate) {
 }
 
 /**
- * Una barra por cargo, en la tinta de la vista, con la rejilla y los importes a la derecha como en los demás gráficos.
+ * Una barra por cargo, en el color de la vista, con la rejilla y los importes a la derecha como en los demás gráficos.
  * Tocar una barra la elige y dice encima su importe (la fecha está debajo); de entrada, la del último.
  */
 @Composable
@@ -223,7 +234,7 @@ private fun BarrasDeCargos(cobros: List<CobroRecibo>, cadaMeses: Int, color: Col
     val etiquetaElegida = remember(importeElegido, estiloElegido) { medidor.measure(importeElegido, estiloElegido.copy(fontWeight = FontWeight.SemiBold)) }
     val margenEje = remember(etiquetas) { (etiquetas.maxOfOrNull { it.size.width } ?: 0).toFloat() }
     val rejilla = Conjunta.colores.trazo
-    val papel = MaterialTheme.colorScheme.background
+    val papel = colorTarjeta()
     val progreso = remember(cobros) { Animatable(0f) }
     LaunchedEffect(progreso) { progreso.animateTo(1f, tween(Movimiento.GRAFICO, easing = Movimiento.Llegada)) }
     val haptico = LocalHapticFeedback.current
@@ -271,7 +282,7 @@ private fun BarrasDeCargos(cobros: List<CobroRecibo>, cadaMeses: Int, color: Col
             val centro = hueco * i + hueco / 2f
             val alto = (cero - y(valores[i])) * progreso.value
             if (alto > 0.5f) {
-                drawRect(color.copy(alpha = if (i == elegida) 1f else 0.3f), Offset(centro - ancho / 2f, cero - alto), Size(ancho, alto))
+                drawRoundRect(color.copy(alpha = if (i == elegida) 1f else 0.35f), Offset(centro - ancho / 2f, cero - alto), Size(ancho, alto), CornerRadius(ancho / 2))
             }
             if ((cobros.lastIndex - i) % salto == 0 || i == elegida) {
                 val m = if (i == elegida) nombresElegidos[i] else nombres[i]

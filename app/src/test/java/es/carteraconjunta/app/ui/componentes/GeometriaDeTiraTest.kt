@@ -1,7 +1,6 @@
 package es.carteraconjunta.app.ui.componentes
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -28,20 +27,5 @@ class GeometriaDeTiraTest {
     fun `sin nada que repartir no se rompe`() {
         val trozos = GeometriaDeTira.trozos(listOf(0f, 0f), ancho = 102f, separacion = 2f, minimo = 3f)
         assertEquals(50f, trozos[0].second, 0.01f)
-    }
-
-    @Test
-    fun `cada nombre va bajo su trozo y el del ultimo se corre lo justo para caber`() {
-        // El tercero empieza en 380, pero su nombre mide 60 y el margen acaba en 384.
-        val sitios = GeometriaDeTira.sitios(listOf(0, 240, 380), listOf(50, 50, 60), listOf(0.6f, 0.35f, 0.05f), desde = 20, hasta = 384, separacion = 10)
-        assertEquals(listOf(20, 240, 324), sitios)
-    }
-
-    @Test
-    fun `si no caben todos se queda sin nombre el mas pequeno`() {
-        val sitios = GeometriaDeTira.sitios(listOf(0, 100, 180), listOf(80, 80, 80), listOf(0.5f, 0.1f, 0.4f), desde = 10, hasta = 200, separacion = 10)
-        assertEquals(10, sitios[0])
-        assertNull(sitios[1])
-        assertEquals(120, sitios[2])
     }
 }

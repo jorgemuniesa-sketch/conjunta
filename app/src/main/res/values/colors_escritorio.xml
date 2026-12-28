@@ -1,18 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Los widgets de la pantalla de inicio (módulo escritorio), con los colores de «Dos tintas» (ui/Colores.kt, ver
+<!-- Los widgets de la pantalla de inicio (módulo escritorio), con los colores de «Bloques» (ui/Colores.kt, ver
      docs/DISENO.md) copiados a mano: los widgets no son Compose y no leen el tema. Si cambia un color allí, se cambia
      aquí y en values-night. Los widgets siguen el modo claro u oscuro del móvil: los pinta el escritorio, no la app. -->
 <resources>
-    <!-- El papel, la tinta (onSurface) y el gris (onSurfaceVariant). -->
+    <!-- «Este mes» y los que aún no tienen cifras: la tarjeta, el texto (onSurface) y el gris (onSurfaceVariant). -->
     <color name="escritorio_fondo">#FFFFFFFF</color>
-    <color name="escritorio_texto">#FF15171C</color>
-    <color name="escritorio_texto_suave">#FF5C606B</color>
-    <!-- Lo que gana y lo que pierde la cartera (Conjunta.colores.positivo y negativo). -->
-    <color name="escritorio_positivo">#FF0C7A4D</color>
-    <color name="escritorio_negativo">#FFC02A2A</color>
-    <!-- La línea entre filas (trazo), la pista de la barra (surfaceVariant) y los bloques de mientras carga. -->
-    <color name="escritorio_pista">#FFECEEF2</color>
-    <color name="escritorio_hueso">#FFECEEF2</color>
-    <!-- El mes pasado a estas alturas, en la barra de «Este mes». -->
-    <color name="escritorio_pasado">#FFB9BEC9</color>
+    <color name="escritorio_texto">#FF1B1626</color>
+    <color name="escritorio_texto_suave">#FF625B73</color>
+    <!-- La pista de la barra de «Este mes», lo gastado, el mes pasado a estas alturas y los bloques de mientras carga. -->
+    <color name="escritorio_pista">#FFEBE6F3</color>
+    <color name="escritorio_gastado">#FF8E6BF1</color>
+    <color name="escritorio_pasado">#FFCBBEEC</color>
+    <color name="escritorio_hueso">#FFEBE6F3</color>
+    <!-- «Cuentas» y «Cartera» son bloques de color, iguales de día y de noche: lo de encima va siempre en Noche. -->
+    <color name="escritorio_noche">#FF1B1626</color>
+    <color name="escritorio_noche_suave">#C41B1626</color>
+    <color name="escritorio_ficha">#1F1B1626</color>
+    <color name="escritorio_panel">#66FFFFFF</color>
+    <color name="escritorio_bloque_total">#FFCBB8FF</color>
+    <color name="escritorio_bloque_uno">#FF9FD0FF</color>
+    <color name="escritorio_bloque_dos">#FFFFB492</color>
+    <color name="escritorio_bloque_conjunta">#FFF5DF76</color>
+    <color name="escritorio_bloque_cartera">#FFA9EBC4</color>
 </resources>

@@ -9,6 +9,7 @@ import es.carteraconjunta.app.datos.db.BaseDatos
 import es.carteraconjunta.app.movimientos.movimientos
 import es.carteraconjunta.app.presupuestos.presupuestos
 import es.carteraconjunta.core.Dinero
+import es.carteraconjunta.core.Fechas
 import es.carteraconjunta.core.analisis.Calendario
 import es.carteraconjunta.core.analisis.Destacado
 import es.carteraconjunta.core.analisis.Destacados
@@ -119,6 +120,7 @@ class RepositorioDestacados(
         val presupuestos = this.presupuestos.first()
         val noSonRecibos = ocultos ?: this.ocultos.first()
         val movimientos = withContext(Dispatchers.IO) { leerMovimientos(mes.minusMonths(ProximosCargos.MESES_DE_ANUALES).atDay(1), dia) }
+        val leidas = cuentas.associate { c -> c.id to c.ultimaLectura?.let(Fechas::deMadrid) }
         return Vista.entries.associateWith { vista ->
             val (sinGasto, calendario) = ProximosCargos.conCalendario(movimientos, cuentas, vista, dia, planes, noSonRecibos)
             // El análisis con los recibos que faltan de esta misma previsión: su previsión de gasto no baja de lo gastado
@@ -133,6 +135,7 @@ class RepositorioDestacados(
                     Totales.deLaVista(movimientos, cuentas, vista),
                     Presupuestos.progreso(presupuestos, analisisDelMes.resumen, vista, analisisDelMes.hoy),
                     prevision,
+                    leidaHasta = leidas::get,
                 ),
                 cuentas = cuentas.filter { vista.incluye(it.titular) }.associateBy { it.id },
                 calendario = calendario,

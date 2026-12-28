@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- El widget «Cartera»: un bloque del color de lo que crece. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@color/escritorio_bloque_cartera" />
+    <corners android:radius="@dimen/escritorio_radio" />
+</shape>

@@ -1,9 +1,9 @@
 package es.carteraconjunta.app.destacados
 
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -24,18 +24,17 @@ import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.componentes.BandaAviso
 import es.carteraconjunta.app.ui.componentes.BotonTexto
+import es.carteraconjunta.app.ui.componentes.FichaDia
 import es.carteraconjunta.app.ui.componentes.FilaLibro
-import es.carteraconjunta.app.ui.componentes.IconoCategoria
 import es.carteraconjunta.app.ui.componentes.Seccion
-import es.carteraconjunta.app.ui.componentes.lineaDeLibro
 import es.carteraconjunta.app.ui.componentes.enPantalla
 import es.carteraconjunta.app.ui.componentes.importeEnPantalla
 import es.carteraconjunta.app.ui.graficos.Formato
 import es.carteraconjunta.core.Fechas
 import es.carteraconjunta.core.analisis.Calendario
 import es.carteraconjunta.core.analisis.ClasePrevisto
-import es.carteraconjunta.core.analisis.Previsto
 import es.carteraconjunta.core.analisis.PrevisionDelMes
+import es.carteraconjunta.core.analisis.Previsto
 import es.carteraconjunta.core.analisis.Recibo
 import es.carteraconjunta.core.analisis.SaldoPrevisto
 import es.carteraconjunta.core.modelo.Cuenta
@@ -75,7 +74,7 @@ internal fun ProximosCargosDeVista(
             }
             if (cargos.size > CARGOS_A_LA_VISTA) {
                 val resto = cargos.size - CARGOS_A_LA_VISTA
-                BotonTexto(onClick = { entera = !entera }, modifier = Modifier.fillMaxWidth().lineaDeLibro(columna = false).heightIn(min = 52.dp)) {
+                BotonTexto(onClick = { entera = !entera }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
                     Text(if (entera) stringResource(R.string.proximos_ver_menos) else pluralStringResource(R.plurals.proximos_y_mas, resto, resto))
                 }
             }
@@ -173,13 +172,12 @@ private fun Cierre(prevision: PrevisionDelMes, calendario: Calendario?) {
 internal fun enNegativoEnProximos(datos: InicioDeVista): Set<String> =
     if (datos.prevision.hayQueContar) datos.prevision.enNegativo.map { it.cuentaId }.toSet() else emptySet()
 
-/** Un cargo que falta: el concepto como se lee, el día, de qué cuenta y cada cuánto, y el importe. */
+/** Un cargo que falta: su día, el concepto como se lee, de qué cuenta y cada cuánto, y el importe. */
 @Composable
 private fun FilaCargo(cargo: Previsto, cuenta: Cuenta?, alTocar: (() -> Unit)?) {
-    val dia = FormatoDestacados.diaCorto(cargo.fecha) + " " + cargo.fecha.dayOfMonth
+    val c = Conjunta.colores
     val notas = listOfNotNull(
-        dia,
-        cuenta?.let { nombreDeCuenta(it) },
+        cuenta?.let { nombreDeCuenta(it) } ?: cargo.categoria?.nombre,
         when (cargo.cadaMeses) {
             0, 1 -> null
             12 -> stringResource(R.string.proximos_cada_ano)
@@ -190,9 +188,15 @@ private fun FilaCargo(cargo: Previsto, cuenta: Cuenta?, alTocar: (() -> Unit)?) 
     FilaLibro(
         titulo = concepto(cargo),
         importe = aproximado(importeEnPantalla(FormatoDestacados.conSigno(-cargo.importe)), cargo.variable),
-        detalle = notas.joinToString(" · "),
-        colorDetalle = if (cargo.atrasado) Conjunta.colores.atencion else Color.Unspecified,
-        icono = { IconoCategoria(cargo.categoria) },
+        detalle = notas.joinToString(" · ").ifEmpty { null },
+        colorDetalle = if (cargo.atrasado) c.atencion else Color.Unspecified,
+        icono = {
+            if (cargo.atrasado) {
+                FichaDia(cargo.fecha.dayOfMonth, FormatoDestacados.diaCorto(cargo.fecha), bloque = c.atencionSuave, tinta = c.atencion)
+            } else {
+                FichaDia(cargo.fecha.dayOfMonth, FormatoDestacados.diaCorto(cargo.fecha))
+            }
+        },
         accion = stringResource(R.string.proximos_ver_recibo),
         alTocar = alTocar,
     )

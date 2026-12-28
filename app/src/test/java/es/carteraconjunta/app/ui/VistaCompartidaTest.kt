@@ -65,9 +65,9 @@ class VistaCompartidaTest {
 
         // Sin haber elegido nunca, la vista es la total: la cuenta conjunta sale en Inicio.
         assertEquals(Vista.TOTAL, app.preferencias.vista.value)
-        esperar("Banco Inventado")
+        esperar("Conjunta · Banco Inventado")
         chip("Ana").performClick()
-        esperar("No hay cuentas en esta vista.")
+        esperar("Sin cuentas todavía")
         assertEquals(Vista.P1, app.preferencias.vista.value)
 
         // En Movimientos ya está elegida la vista de Ana: el movimiento de la cuenta conjunta no sale.
@@ -81,7 +81,7 @@ class VistaCompartidaTest {
         esperar("Super Inventado")
         assertEquals(Vista.TOTAL, app.preferencias.vista.value)
         pantalla.runOnIdle { enMovimientos = false }
-        esperar("Banco Inventado")
+        esperar("Conjunta · Banco Inventado")
         chip("Total").assertIsSelected()
 
         // Se recuerda: otra lectura de las preferencias, como al volver a abrir la app, da la misma.
@@ -99,7 +99,7 @@ class VistaCompartidaTest {
         chip("Ana").assertIsSelected()
         // El análisis del mes, dentro de Movimientos, sigue en la misma vista.
         pantalla.onNodeWithText("Análisis").performClick()
-        esperar("Análisis de ", subcadena = true)
+        esperar("Presupuestos")
         chip("Ana").assertIsSelected()
 
         // Los presupuestos se editan en esa misma vista, y la que se elija allí es la de toda la app.
@@ -109,7 +109,7 @@ class VistaCompartidaTest {
         chip("Ana").assertIsSelected()
         chip("Benito").performClick()
         pantalla.onNodeWithText("Análisis").performClick()
-        esperar("Análisis de ", subcadena = true)
+        esperar("Presupuestos")
         chip("Benito").assertIsSelected()
         assertEquals(Vista.P2, app.preferencias.vista.value)
     }

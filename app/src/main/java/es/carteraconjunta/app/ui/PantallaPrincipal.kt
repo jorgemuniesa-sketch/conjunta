@@ -1,20 +1,25 @@
 package es.carteraconjunta.app.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.Crossfade
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
 import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -23,7 +28,6 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
@@ -39,13 +43,13 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -55,6 +59,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
@@ -62,8 +71,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.text
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -79,24 +86,26 @@ import es.carteraconjunta.app.escritorio.AperturaDesdeWidget
 import es.carteraconjunta.app.movimientos.PantallaMovimientos
 import es.carteraconjunta.app.notificaciones.Notificaciones
 import es.carteraconjunta.app.sincronizacion.ProgramacionSincronizacion
+import es.carteraconjunta.app.ui.componentes.BotonRedondo
 import es.carteraconjunta.app.ui.componentes.BotonVolver
 import es.carteraconjunta.app.ui.componentes.CabeceraDePestana
 import es.carteraconjunta.app.ui.componentes.InterioresAbiertos
 import es.carteraconjunta.app.ui.componentes.LocalCabecera
 import es.carteraconjunta.app.ui.componentes.LocalImportesOcultos
 import es.carteraconjunta.app.ui.componentes.LocalInterioresAbiertos
-import es.carteraconjunta.app.ui.componentes.rayaDeVista
+import es.carteraconjunta.app.ui.componentes.colorBaldosa
+import es.carteraconjunta.app.ui.componentes.colorTarjeta
+import es.carteraconjunta.app.ui.componentes.esOscuro
 import es.carteraconjunta.app.ui.graficos.Formato
-import es.carteraconjunta.core.modelo.Vista
 import es.carteraconjunta.core.pantallas.PestanaEntrada
 
-private enum class Pestana(@StringRes val titulo: Int) {
-    INICIO(R.string.inicio),
-    MOVIMIENTOS(R.string.movimientos),
-    CARTERA(R.string.cartera),
+private enum class Pestana(@StringRes val titulo: Int, @DrawableRes val icono: Int) {
+    INICIO(R.string.inicio, R.drawable.ic_inicio),
+    MOVIMIENTOS(R.string.movimientos, R.drawable.ic_movimientos),
+    CARTERA(R.string.cartera, R.drawable.ic_cartera),
 
     /** No está en la barra: se entra por la rueda de la cabecera, y de ella se vuelve a donde se estaba. */
-    AJUSTES(R.string.ajustes),
+    AJUSTES(R.string.ajustes, R.drawable.ic_ajustes),
     ;
 
     companion object {
@@ -110,7 +119,7 @@ private enum class Pestana(@StringRes val titulo: Int) {
 
 /**
  * La app ya desbloqueada y configurada: arriba, la cabecera (el día que es en Inicio y el nombre en las demás, con el ojo y
- * la rueda de Ajustes); abajo, tres pestañas por su nombre, y en medio lo de cada una, que cambia con un fundido. Las
+ * la rueda de Ajustes); abajo, una barra que flota con las tres pestañas, y en medio lo de cada una, que cambia con un fundido. Las
  * cuentas no tienen pestaña: sus saldos están en Inicio y su pantalla se abre desde ahí o desde Ajustes. Ajustes tampoco: es
  * a donde se va a cambiar algo, no a mirar.
  *
@@ -189,7 +198,7 @@ fun PantallaPrincipal(app: AppConjunta) {
                 }
             },
             bottomBar = {
-                BarraPestanas(pestana, app.preferencias.vista.collectAsStateWithLifecycle().value) { pestana = it }
+                BarraPestanas(pestana) { pestana = it }
             },
         ) { relleno ->
             // Con el teclado abierto lo de en medio se acorta: el campo en el que se escribe y su botón quedan a la vista.
@@ -252,7 +261,7 @@ fun PantallaPrincipal(app: AppConjunta) {
 
 /**
  * La cabecera de cada pestaña: su [titulo], grande, y a la derecha sus [acciones]. Con [alVolver] (Ajustes), la flecha
- * delante. Va sobre el papel, sin barra ni sombra, y deja sitio a la barra de estado del móvil.
+ * delante. Va sobre el fondo, sin barra ni sombra, y deja sitio a la barra de estado del móvil.
  */
 @Composable
 private fun Cabecera(
@@ -275,8 +284,9 @@ private fun Cabecera(
             exit = shrinkVertically(tween(Movimiento.MEDIO, easing = Movimiento.Llegada)) + fadeOut(tween(Movimiento.CORTO)),
         ) {
             Row(
-                Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(start = Espacio.margen, end = Espacio.s),
+                Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = Espacio.margen, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Espacio.s),
             ) {
                 if (alVolver != null) BotonVolver(stringResource(R.string.diseno_volver), alVolver)
                 if (enVezDelTitulo != null) {
@@ -300,47 +310,81 @@ private fun Cabecera(
 }
 
 /**
- * La barra de abajo: las tres pestañas por su nombre, sin iconos, sobre una raya de tinta. La elegida va en negrita y lleva
- * encima la tinta de la vista que se mira. Deja sitio a la barra de navegación del móvil.
+ * La barra de abajo: una pastilla que flota con las tres pestañas, cada una con su icono y su nombre. La elegida va sobre el
+ * color de la vista que se mira, que se desliza hasta ella. Lo de debajo se desvanece al llegar, para que no parezca cortado.
+ * Deja sitio a la barra de navegación del móvil.
  */
 @Composable
-private fun BarraPestanas(actual: Pestana, vista: Vista, alElegir: (Pestana) -> Unit) {
+private fun BarraPestanas(actual: Pestana, alElegir: (Pestana) -> Unit) {
     val haptico = LocalHapticFeedback.current
-    val c = Conjunta.colores
-    Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background)) {
-        Box(Modifier.fillMaxWidth().height(1.dp).background(c.raya))
-        Row(
+    val fondo = MaterialTheme.colorScheme.background
+    val bloque by animateColorAsState(Conjunta.colores.bloque, tween(Movimiento.MEDIO), label = "bloque")
+    val oscuro = esOscuro()
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .drawBehind {
+                val niebla = 28.dp.toPx()
+                drawRect(Brush.verticalGradient(listOf(fondo.copy(alpha = 0f), fondo), startY = -niebla, endY = 0f), Offset(0f, -niebla), Size(size.width, niebla))
+                drawRect(fondo)
+            }
+            .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
+            .padding(horizontal = Espacio.margen)
+            .padding(top = 2.dp, bottom = 10.dp),
+    ) {
+        BoxWithConstraints(
             Modifier
                 .fillMaxWidth()
-                .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
-                .selectableGroup(),
+                .shadow(if (oscuro) 0.dp else 10.dp, CircleShape, ambientColor = Noche.copy(alpha = 0.25f), spotColor = Noche.copy(alpha = 0.25f))
+                .clip(CircleShape)
+                .background(if (oscuro) colorBaldosa() else colorTarjeta()),
         ) {
-            DE_LA_BARRA.forEach { p ->
-                val elegida = p == actual
-                Box(
-                    Modifier
-                        .weight(1f)
-                        .heightIn(min = 56.dp)
-                        .drawBehind { if (elegida) rayaDeVista(vista, c, grueso = 4.dp, arriba = true) }
-                        .selectable(selected = elegida, role = Role.Tab) {
-                            if (!elegida) haptico.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                            alElegir(p)
-                        },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    // Con la letra muy grande el nombre se encoge lo justo para caber entero: nunca «Movimiento…».
-                    val estilo = MaterialTheme.typography.titleSmall
-                    BasicText(
-                        stringResource(p.titulo),
-                        style = estilo.copy(
-                            fontWeight = if (elegida) FontWeight.SemiBold else FontWeight.Normal,
-                            color = if (elegida) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
-                        ),
-                        maxLines = 1,
-                        softWrap = false,
-                        autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = estilo.fontSize, stepSize = 0.5.sp),
-                        modifier = Modifier.padding(horizontal = 4.dp),
-                    )
+            val aire = 6.dp
+            val ancho = (maxWidth - aire * 2) / DE_LA_BARRA.size
+            // Desde Ajustes no hay ninguna elegida: la pastilla se queda donde estaba, apagada.
+            val indice = DE_LA_BARRA.indexOf(actual)
+            var ultima by remember { mutableIntStateOf(indice.coerceAtLeast(0)) }
+            if (indice >= 0) ultima = indice
+            val x by animateDpAsState(ancho * ultima, spring(dampingRatio = 0.8f, stiffness = 420f), label = "pestana")
+            val fuerza by animateFloatAsState(if (indice >= 0) 1f else 0f, tween(Movimiento.MEDIO), label = "elegida")
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .drawBehind {
+                        val hueco = aire.toPx()
+                        val alto = size.height - 2 * hueco
+                        drawRoundRect(bloque, Offset(hueco + x.toPx(), hueco), Size(ancho.toPx(), alto), CornerRadius(alto / 2), alpha = fuerza)
+                    }
+                    .padding(horizontal = aire)
+                    .selectableGroup(),
+            ) {
+                DE_LA_BARRA.forEach { p ->
+                    val elegida = p == actual
+                    val tinta by animateColorAsState(if (elegida) Noche else MaterialTheme.colorScheme.onSurfaceVariant, tween(Movimiento.MEDIO), label = "tinta")
+                    Column(
+                        Modifier
+                            .weight(1f)
+                            .heightIn(min = 70.dp)
+                            .clip(CircleShape)
+                            .selectable(selected = elegida, interactionSource = null, indication = null, role = Role.Tab) {
+                                if (!elegida) haptico.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                                alElegir(p)
+                            },
+                        verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Icon(painterResource(p.icono), contentDescription = null, tint = tinta, modifier = Modifier.size(24.dp))
+                        // Con la letra muy grande el nombre se encoge lo justo para caber entero: nunca «Movimiento…».
+                        val estilo = MaterialTheme.typography.labelSmall
+                        BasicText(
+                            stringResource(p.titulo),
+                            style = estilo.copy(fontWeight = FontWeight.SemiBold, color = tinta),
+                            maxLines = 1,
+                            softWrap = false,
+                            autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = estilo.fontSize, stepSize = 0.5.sp),
+                            modifier = Modifier.padding(horizontal = 6.dp),
+                        )
+                    }
                 }
             }
         }
@@ -349,37 +393,19 @@ private fun BarraPestanas(actual: Pestana, vista: Vista, alElegir: (Pestana) -> 
 
 private val DE_LA_BARRA = listOf(Pestana.INICIO, Pestana.MOVIMIENTOS, Pestana.CARTERA)
 
-/** La rueda de la cabecera, que abre Ajustes. */
+/** Los mandos de la cabecera, que abren Ajustes. */
 @Composable
-private fun BotonAjustes(alAbrir: () -> Unit) {
-    val nombre = stringResource(R.string.ajustes)
-    Box(
-        Modifier
-            .size(48.dp)
-            .clip(CircleShape)
-            .clickable(role = Role.Button, onClick = alAbrir)
-            .semantics { text = AnnotatedString(nombre) },
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(painterResource(R.drawable.ic_ajustes), contentDescription = null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(24.dp))
-    }
-}
+private fun BotonAjustes(alAbrir: () -> Unit) = BotonRedondo(R.drawable.ic_ajustes, stringResource(R.string.ajustes), alPulsar = alAbrir)
 
 /** El ojo de la cabecera de Inicio: abierto si los importes se ven, tachado si van tapados. Dice lo que hará al tocarlo. */
 @Composable
 private fun BotonOcultarImportes(ocultos: Boolean, alCambiar: () -> Unit) {
     val haptico = LocalHapticFeedback.current
-    IconButton(onClick = {
+    BotonRedondo(
+        if (ocultos) R.drawable.ic_importes_ocultos else R.drawable.ic_importes_visibles,
+        stringResource(if (ocultos) R.string.inicio_mostrar_importes else R.string.inicio_ocultar_importes),
+    ) {
         haptico.performHapticFeedback(if (ocultos) HapticFeedbackType.ToggleOff else HapticFeedbackType.ToggleOn)
         alCambiar()
-    }) {
-        Crossfade(ocultos, animationSpec = tween(Movimiento.MEDIO), label = "ojo") { tapados ->
-            Icon(
-                painterResource(if (tapados) R.drawable.ic_importes_ocultos else R.drawable.ic_importes_visibles),
-                contentDescription = stringResource(if (tapados) R.string.inicio_mostrar_importes else R.string.inicio_ocultar_importes),
-                tint = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.size(24.dp),
-            )
-        }
     }
 }

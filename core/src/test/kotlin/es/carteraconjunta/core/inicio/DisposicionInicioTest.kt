@@ -6,7 +6,6 @@ import es.carteraconjunta.core.inicio.TarjetaInicio.DESTACADOS
 import es.carteraconjunta.core.inicio.TarjetaInicio.ESTE_MES
 import es.carteraconjunta.core.inicio.TarjetaInicio.MERCADO
 import es.carteraconjunta.core.inicio.TarjetaInicio.OBJETIVOS
-import es.carteraconjunta.core.inicio.TarjetaInicio.PATRIMONIO
 import es.carteraconjunta.core.inicio.TarjetaInicio.PROXIMOS
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -22,7 +21,7 @@ class DisposicionInicioTest {
 
     @Test
     fun deFabricaInicioContestaALoQueSeQuiereSaberYLoDemasEstaOculto() {
-        assertEquals(listOf(ESTE_MES, DESTACADOS, PROXIMOS, PATRIMONIO, MERCADO, OBJETIVOS), fabrica.visibles)
+        assertEquals(listOf(ESTE_MES, DESTACADOS, PROXIMOS, MERCADO, OBJETIVOS), fabrica.visibles)
         assertEquals(TarjetaInicio.entries, fabrica.orden)
         assertEquals(ocultasDeFabrica, fabrica.ocultas)
         assertTrue(fabrica.general.esDeFabrica)
@@ -32,13 +31,13 @@ class DisposicionInicioTest {
 
     @Test
     fun ocultarQuitaLaTarjetaPeroLeGuardaElSitio() {
-        val sinPatrimonio = fabrica.mostrar(PATRIMONIO, false)
-        assertFalse(sinPatrimonio.estaVisible(PATRIMONIO))
-        assertEquals(fabrica.visibles - PATRIMONIO, sinPatrimonio.visibles)
-        assertEquals(fabrica.orden, sinPatrimonio.orden)
-        assertEquals(fabrica, sinPatrimonio.mostrar(PATRIMONIO, true))
+        val sinProximos = fabrica.mostrar(PROXIMOS, false)
+        assertFalse(sinProximos.estaVisible(PROXIMOS))
+        assertEquals(fabrica.visibles - PROXIMOS, sinProximos.visibles)
+        assertEquals(fabrica.orden, sinProximos.orden)
+        assertEquals(fabrica, sinProximos.mostrar(PROXIMOS, true))
         // Ocultar dos veces o mostrar la que ya se ve no cambia nada.
-        assertEquals(sinPatrimonio, sinPatrimonio.mostrar(PATRIMONIO, false))
+        assertEquals(sinProximos, sinProximos.mostrar(PROXIMOS, false))
         assertEquals(fabrica, fabrica.mostrar(ESTE_MES, true))
         // Una de las que vienen ocultas sale en su sitio al enseñarla.
         val conConjunta = fabrica.mostrar(CONJUNTA, true)
@@ -63,15 +62,15 @@ class DisposicionInicioTest {
     @Test
     fun seGuardaComoTextoYVuelveIgual() {
         val mia = fabrica.subir(DESTACADOS).mostrar(COLCHON, true).bajar(ESTE_MES).mostrar(MERCADO, false)
-        assertEquals("destacados,proximos,este_mes,patrimonio,-mercado,objetivos,-conjunta,colchon", mia.aTexto())
+        assertEquals("destacados,proximos,este_mes,-mercado,objetivos,-conjunta,colchon", mia.aTexto())
         assertEquals(mia, DisposicionInicio.deTexto(mia.aTexto()))
         assertEquals(fabrica, DisposicionInicio.deTexto(fabrica.aTexto()))
     }
 
     @Test
     fun unTextoRaroNoFallaYLasTarjetasNuevasEntranEnSuSitio() {
-        // Ids que ya no existen, repetidos y con espacios. Lo que no dice el texto entra como viene de fábrica.
-        val leida = DisposicionInicio.deTexto(" colchon , evolucion,-este_mes,colchon,,-")
+        // Ids que ya no existen (el patrimonio, que ahora va siempre arriba), repetidos y con espacios. Lo que no dice el texto entra como viene de fábrica.
+        val leida = DisposicionInicio.deTexto(" colchon , patrimonio,evolucion,-este_mes,colchon,,-")
         assertEquals(COLCHON, leida.orden.first())
         assertTrue(leida.estaVisible(COLCHON))
         assertEquals(ocultasDeFabrica - COLCHON + ESTE_MES, leida.ocultas)
@@ -80,7 +79,7 @@ class DisposicionInicioTest {
         // Guardado cuando había menos: las que llegaron después entran detrás de su anterior de fábrica, a la vista u
         // ocultas como vengan de fábrica.
         val antigua = DisposicionInicio.deTexto("mercado,este_mes")
-        assertEquals(listOf(MERCADO, OBJETIVOS, CONJUNTA, COLCHON, ESTE_MES, DESTACADOS, PROXIMOS, PATRIMONIO), antigua.orden)
+        assertEquals(listOf(MERCADO, OBJETIVOS, CONJUNTA, COLCHON, ESTE_MES, DESTACADOS, PROXIMOS), antigua.orden)
         assertEquals(ocultasDeFabrica, antigua.ocultas)
     }
 }

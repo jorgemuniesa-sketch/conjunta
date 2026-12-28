@@ -24,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
@@ -227,31 +228,19 @@ internal fun FilaDeLeyenda(leyendas: @Composable () -> Unit) {
 @Composable
 internal fun LeyendaDeLinea(nombre: String, color: Color, discontinua: Boolean = false, valor: String? = null) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        Canvas(Modifier.size(width = 14.dp, height = 4.dp)) {
-            drawLine(color, Offset(0f, center.y), Offset(size.width, center.y), grosorDeLinea(discontinua).toPx(), pathEffect = if (discontinua) trazos() else null)
+        Canvas(Modifier.size(width = 16.dp, height = 4.dp)) {
+            drawLine(color, Offset(2.dp.toPx(), center.y), Offset(size.width - 1.dp.toPx(), center.y), grosorDeLinea(discontinua).toPx(), StrokeCap.Round, if (discontinua) trazos() else null)
         }
         Text(nombre, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (valor != null) Text(valor, style = MaterialTheme.typography.labelLarge)
     }
 }
 
-/**
- * El punto pequeño de un día con aportación, como va en la línea (su color con un aro del de la tarjeta), y su texto
- * al lado.
- */
+/** El punto pequeño de un día con aportación, como va en el gráfico, y su texto al lado. */
 @Composable
 private fun MarcaAportacion(texto: String, color: Color, modifier: Modifier = Modifier, estilo: TextStyle = MaterialTheme.typography.labelMedium) {
-    val fondo = MaterialTheme.colorScheme.background
     Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Espacio.xs)) {
-        Box(
-            Modifier
-                .size(RADIO_MARCA * 2 + 2.5.dp)
-                .clip(CircleShape)
-                .background(fondo)
-                .padding(1.25.dp)
-                .clip(CircleShape)
-                .background(color),
-        )
+        Box(Modifier.size(RADIO_MARCA * 2).clip(CircleShape).background(color))
         Text(texto, style = estilo, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

@@ -132,7 +132,7 @@ class PersonalizarTest {
     @Test
     fun enMovimientosSeOcultaUnaPiezaYVolverALoDeFabricaLaDevuelve() {
         pantalla.setContent { TemaConjunta { PantallaMovimientos(app) } }
-        esperar("Buscar")
+        esperar("Palabras clave")
 
         pantalla.onNodeWithText("Personalizar Movimientos").performScrollTo().performClick()
         esperar("Volver a lo de fábrica")
@@ -178,7 +178,7 @@ class PersonalizarTest {
         esperar("Aún no hay ETF")
 
         pantalla.onNode(hasText("Inicio") and ES_PESTANA).performClick()
-        esperar("Lo que hay")
+        esperar("Dinero en las cuentas")
         pantalla.runOnUiThread { pantalla.activity.onBackPressedDispatcher.onBackPressed() }
         esperar("Aún no hay ETF")
         assertEquals(1, pantalla.onAllNodes(hasText("Cartera") and ES_PESTANA and isSelected()).fetchSemanticsNodes().size)
@@ -188,7 +188,7 @@ class PersonalizarTest {
     fun sinElegirNadaSeAbreEnInicio() {
         assertNull(app.preferencias.pestanaEntrada.value)
         pantalla.setContent { TemaConjunta { PantallaPrincipal(app) } }
-        esperar("Lo que hay")
+        esperar("Dinero en las cuentas")
         assertEquals(1, pantalla.onAllNodes(hasText("Inicio") and ES_PESTANA and isSelected()).fetchSemanticsNodes().size)
     }
 

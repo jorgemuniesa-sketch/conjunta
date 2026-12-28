@@ -137,7 +137,7 @@ internal class ServicioEscritorio(
         } catch (e: Exception) {
             emptyMap()
         }
-        CalculoEscritorio(dia, app.preferencias.configurada, datos, movimientos, previsiones)
+        CalculoEscritorio(dia, app.preferencias.configurada, datos, movimientos, previsiones, ahora().toInstant())
     }
 
     /** El nombre de la vista como lo dice la app: el de cada persona, «Conjunta» o «Total». */

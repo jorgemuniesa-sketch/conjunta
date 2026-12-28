@@ -13,7 +13,7 @@
     android:id="@android:id/background"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/escritorio_fondo"
+    android:background="@drawable/escritorio_bloque_total"
     android:clipToOutline="true"
     android:orientation="vertical"
     android:padding="@dimen/escritorio_relleno"
@@ -26,11 +26,13 @@
         android:orientation="horizontal">
 
         <ImageView
-            android:id="@+id/escritorio_circulos"
-            android:layout_width="22dp"
-            android:layout_height="14dp"
+            android:layout_width="28dp"
+            android:layout_height="28dp"
+            android:background="@drawable/escritorio_ficha"
             android:importantForAccessibility="no"
-            android:src="@drawable/escritorio_circulos_total" />
+            android:padding="5dp"
+            android:src="@drawable/ic_cuentas"
+            android:tint="@color/escritorio_noche" />
 
         <LinearLayout
             android:layout_width="0dp"
@@ -47,7 +49,7 @@
                 android:fontFamily="sans-serif-medium"
                 android:maxLines="1"
                 android:text="@string/escritorio_cuentas"
-                android:textColor="@color/escritorio_texto"
+                android:textColor="@color/escritorio_noche"
                 android:textSize="14sp" />
 
             <TextView
@@ -57,7 +59,7 @@
                 android:ellipsize="end"
                 android:maxLines="1"
                 android:text="@string/escritorio_previa_vista"
-                android:textColor="@color/escritorio_texto_suave"
+                android:textColor="@color/escritorio_noche_suave"
                 android:textSize="12sp" />
         </LinearLayout>
 
@@ -66,14 +68,15 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="12dp"
-            android:fontFamily="sans-serif-medium"
+            android:fontFamily="sans-serif"
             android:fontFeatureSettings="tnum"
             android:includeFontPadding="false"
             android:letterSpacing="-0.01"
             android:maxLines="1"
             android:text="@string/escritorio_previa_total_cuentas"
-            android:textColor="@color/escritorio_texto"
-            android:textSize="20sp" />
+            android:textStyle="bold"
+            android:textColor="@color/escritorio_noche"
+            android:textSize="22sp" />
     </LinearLayout>
 
 
@@ -81,25 +84,30 @@
         android:id="@+id/escritorio_filas"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="6dp"
-        android:orientation="vertical">
+        android:layout_marginTop="8dp"
+        android:background="@drawable/escritorio_panel"
+        android:orientation="vertical"
+        android:paddingStart="10dp"
+        android:paddingTop="3dp"
+        android:paddingEnd="10dp"
+        android:paddingBottom="3dp">
 
         <LinearLayout
             android:id="@+id/escritorio_fila_1"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:gravity="center_vertical"
-            android:minHeight="28dp"
+            android:minHeight="26dp"
             android:orientation="horizontal"
             android:paddingTop="3dp"
             android:paddingBottom="3dp">
 
             <ImageView
                 android:id="@+id/escritorio_fila_1_icono"
-                android:layout_width="22dp"
-                android:layout_height="14dp"
+                android:layout_width="12dp"
+                android:layout_height="12dp"
                 android:importantForAccessibility="no"
-                android:src="@drawable/escritorio_circulos_uno" />
+                android:src="@drawable/escritorio_punto_uno" />
 
             <LinearLayout
                 android:layout_width="0dp"
@@ -115,7 +123,7 @@
                     android:ellipsize="end"
                     android:maxLines="1"
                     android:text="@string/escritorio_previa_cuenta_1"
-                    android:textColor="@color/escritorio_texto"
+                    android:textColor="@color/escritorio_noche"
                     android:textSize="13sp" />
 
                 <TextView
@@ -125,7 +133,7 @@
                     android:ellipsize="end"
                     android:maxLines="1"
                     android:text="@string/escritorio_previa_banco_1"
-                    android:textColor="@color/escritorio_texto_suave"
+                    android:textColor="@color/escritorio_noche_suave"
                     android:textSize="11sp" />
             </LinearLayout>
 
@@ -138,7 +146,7 @@
                 android:fontFeatureSettings="tnum"
                 android:maxLines="1"
                 android:text="@string/escritorio_previa_saldo_1"
-                android:textColor="@color/escritorio_texto"
+                android:textColor="@color/escritorio_noche"
                 android:textSize="13sp" />
         </LinearLayout>
 
@@ -147,17 +155,17 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:gravity="center_vertical"
-            android:minHeight="28dp"
+            android:minHeight="26dp"
             android:orientation="horizontal"
             android:paddingTop="3dp"
             android:paddingBottom="3dp">
 
             <ImageView
                 android:id="@+id/escritorio_fila_2_icono"
-                android:layout_width="22dp"
-                android:layout_height="14dp"
+                android:layout_width="12dp"
+                android:layout_height="12dp"
                 android:importantForAccessibility="no"
-                android:src="@drawable/escritorio_circulos_uno" />
+                android:src="@drawable/escritorio_punto_uno" />
 
             <LinearLayout
                 android:layout_width="0dp"
@@ -173,7 +181,7 @@
                     android:ellipsize="end"
                     android:maxLines="1"
                     android:text="@string/escritorio_previa_cuenta_2"
-                    android:textColor="@color/escritorio_texto"
+                    android:textColor="@color/escritorio_noche"
                     android:textSize="13sp" />
 
                 <TextView
@@ -183,7 +191,7 @@
                     android:ellipsize="end"
                     android:maxLines="1"
                     android:text="@string/escritorio_previa_banco_2"
-                    android:textColor="@color/escritorio_texto_suave"
+                    android:textColor="@color/escritorio_noche_suave"
                     android:textSize="11sp" />
             </LinearLayout>
 
@@ -196,7 +204,7 @@
                 android:fontFeatureSettings="tnum"
                 android:maxLines="1"
                 android:text="@string/escritorio_previa_saldo_2"
-                android:textColor="@color/escritorio_texto"
+                android:textColor="@color/escritorio_noche"
                 android:textSize="13sp" />
         </LinearLayout>
 
@@ -205,17 +213,17 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:gravity="center_vertical"
-            android:minHeight="28dp"
+            android:minHeight="26dp"
             android:orientation="horizontal"
             android:paddingTop="3dp"
             android:paddingBottom="3dp">
 
             <ImageView
                 android:id="@+id/escritorio_fila_3_icono"
-                android:layout_width="22dp"
-                android:layout_height="14dp"
+                android:layout_width="12dp"
+                android:layout_height="12dp"
                 android:importantForAccessibility="no"
-                android:src="@drawable/escritorio_circulos_uno" />
+                android:src="@drawable/escritorio_punto_uno" />
 
             <LinearLayout
                 android:layout_width="0dp"
@@ -231,7 +239,7 @@
                     android:ellipsize="end"
                     android:maxLines="1"
                     android:text="@string/escritorio_previa_cuenta_3"
-                    android:textColor="@color/escritorio_texto"
+                    android:textColor="@color/escritorio_noche"
                     android:textSize="13sp" />
 
                 <TextView
@@ -241,7 +249,7 @@
                     android:ellipsize="end"
                     android:maxLines="1"
                     android:text="@string/escritorio_previa_banco_3"
-                    android:textColor="@color/escritorio_texto_suave"
+                    android:textColor="@color/escritorio_noche_suave"
                     android:textSize="11sp" />
             </LinearLayout>
 
@@ -254,7 +262,7 @@
                 android:fontFeatureSettings="tnum"
                 android:maxLines="1"
                 android:text="@string/escritorio_previa_saldo_3"
-                android:textColor="@color/escritorio_texto"
+                android:textColor="@color/escritorio_noche"
                 android:textSize="13sp" />
         </LinearLayout>
 
@@ -263,17 +271,17 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:gravity="center_vertical"
-            android:minHeight="28dp"
+            android:minHeight="26dp"
             android:orientation="horizontal"
             android:paddingTop="3dp"
             android:paddingBottom="3dp">
 
             <ImageView
                 android:id="@+id/escritorio_fila_4_icono"
-                android:layout_width="22dp"
-                android:layout_height="14dp"
+                android:layout_width="12dp"
+                android:layout_height="12dp"
                 android:importantForAccessibility="no"
-                android:src="@drawable/escritorio_circulos_uno" />
+                android:src="@drawable/escritorio_punto_uno" />
 
             <LinearLayout
                 android:layout_width="0dp"
@@ -289,7 +297,7 @@
                     android:ellipsize="end"
                     android:maxLines="1"
                     android:text="@string/escritorio_previa_cuenta_4"
-                    android:textColor="@color/escritorio_texto"
+                    android:textColor="@color/escritorio_noche"
                     android:textSize="13sp" />
 
                 <TextView
@@ -299,7 +307,7 @@
                     android:ellipsize="end"
                     android:maxLines="1"
                     android:text="@string/escritorio_previa_banco_4"
-                    android:textColor="@color/escritorio_texto_suave"
+                    android:textColor="@color/escritorio_noche_suave"
                     android:textSize="11sp" />
             </LinearLayout>
 
@@ -312,7 +320,7 @@
                 android:fontFeatureSettings="tnum"
                 android:maxLines="1"
                 android:text="@string/escritorio_previa_saldo_4"
-                android:textColor="@color/escritorio_texto"
+                android:textColor="@color/escritorio_noche"
                 android:textSize="13sp" />
         </LinearLayout>
     </LinearLayout>
@@ -329,6 +337,6 @@
         android:ellipsize="end"
         android:maxLines="1"
         android:text="@string/escritorio_previa_pie_cuentas"
-        android:textColor="@color/escritorio_texto_suave"
+        android:textColor="@color/escritorio_noche_suave"
         android:textSize="11sp" />
 </LinearLayout>

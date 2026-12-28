@@ -10,10 +10,10 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.IdRes
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
-import es.carteraconjunta.app.ui.componentes.vistaDe
 import es.carteraconjunta.app.ui.graficos.Formato
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.Fechas
+import es.carteraconjunta.core.modelo.Titular
 import es.carteraconjunta.core.modelo.Vista
 import java.time.Instant
 import java.time.LocalDate
@@ -74,7 +74,12 @@ internal object PintorEscritorio {
             is ContenidoWidget.Bloqueado -> bloqueado(context, contenido.tipo, aspecto, tamano)
             is ContenidoWidget.Vacio -> vacio(context, contenido, aspecto)
         }
-        vistas.setImageViewResource(R.id.escritorio_circulos, circulos(aspecto.vista))
+        when (contenido) {
+            // Un bloque del color de la vista: de quién es el dinero que se ve.
+            is ContenidoWidget.Cuentas -> vistas.setInt(android.R.id.background, "setBackgroundResource", bloque(aspecto.vista))
+            is ContenidoWidget.Cartera -> Unit
+            else -> vistas.setImageViewResource(R.id.escritorio_circulos, circulos(aspecto.vista))
+        }
         vistas.setOnClickPendingIntent(android.R.id.background, Widgets.alTocar(context, contenido.tipo))
         return vistas
     }
@@ -234,7 +239,7 @@ internal object PintorEscritorio {
             if (!ver) return@forEachIndexed
             v.setTextViewText(fila.nombre, cuenta.nombre)
             v.setTextViewText(fila.saldo, Escritorio.conMenos(importe(cuenta.saldo)))
-            v.colorDeTexto(context, fila.saldo, if (cuenta.saldo == null) R.color.escritorio_texto_suave else R.color.escritorio_texto)
+            v.colorDeTexto(context, fila.saldo, if (cuenta.saldo == null) R.color.escritorio_noche_suave else R.color.escritorio_noche)
             // El diseño estrecho no lleva ni icono ni banco: el nombre va encima del saldo.
             if (ancho) {
                 v.setTextViewText(
@@ -242,7 +247,7 @@ internal object PintorEscritorio {
                     cuenta.ultimas4?.let { context.getString(R.string.escritorio_banco_cifras, cuenta.banco, it) } ?: cuenta.banco,
                 )
                 v.visible(fila.banco, conBanco)
-                v.setImageViewResource(fila.icono, circulos(vistaDe(cuenta.titular)))
+                v.setImageViewResource(fila.icono, punto(cuenta.titular))
             }
             // Tocar una cuenta abre su pantalla.
             v.setOnClickPendingIntent(fila.raiz, Widgets.alTocar(context, TipoWidget.CUENTAS, CODIGO_FILAS + i, cuenta.id))
@@ -298,8 +303,6 @@ internal object PintorEscritorio {
             val signo = c.sesion.rentabilidad.signum().takeIf { it != 0 } ?: java.lang.Long.signum(c.sesion.ganancia.centimos)
             v.visible(R.id.escritorio_sesion_flecha, signo != 0)
             v.setImageViewResource(R.id.escritorio_sesion_flecha, if (signo > 0) R.drawable.escritorio_flecha_subida else R.drawable.escritorio_flecha_bajada)
-            v.colorDeTexto(context, R.id.escritorio_sesion_texto, colorDeSigno(signo))
-            if (signo != 0) v.colorDeImagen(context, R.id.escritorio_sesion_flecha, colorDeSigno(signo))
         }
 
         // Lo que hay de alto, de arriba abajo; lo que no cabe se quita: primero los ETF, después el pie y la línea.
@@ -397,6 +400,7 @@ internal object PintorEscritorio {
             MotivoVacio.SIN_ESTRENAR -> context.getString(R.string.escritorio_vacio_sin_estrenar)
             MotivoVacio.SIN_CUENTAS -> context.getString(R.string.escritorio_vacio_sin_cuentas)
             MotivoVacio.SIN_CUENTAS_EN_LA_VISTA -> context.getString(R.string.escritorio_vacio_sin_cuentas_vista, aspecto.nombreVista)
+            MotivoVacio.SIN_LEER -> context.getString(R.string.escritorio_vacio_sin_leer)
             MotivoVacio.SIN_CARTERA -> context.getString(R.string.escritorio_vacio_sin_cartera)
         }
         v.setTextViewText(R.id.escritorio_titulo, titulo)
@@ -439,11 +443,21 @@ internal object PintorEscritorio {
         Vista.TOTAL -> R.drawable.escritorio_circulos_total
     }
 
-    @ColorRes
-    private fun colorDeSigno(signo: Int): Int = when {
-        signo < 0 -> R.color.escritorio_negativo
-        signo > 0 -> R.color.escritorio_positivo
-        else -> R.color.escritorio_texto
+    /** El bloque de color de «Cuentas» en una vista, como la portada de Inicio. */
+    @DrawableRes
+    private fun bloque(vista: Vista): Int = when (vista) {
+        Vista.P1 -> R.drawable.escritorio_bloque_uno
+        Vista.P2 -> R.drawable.escritorio_bloque_dos
+        Vista.CONJUNTA -> R.drawable.escritorio_bloque_conjunta
+        Vista.TOTAL -> R.drawable.escritorio_bloque_total
+    }
+
+    /** El punto del color del [titular] de una cuenta. */
+    @DrawableRes
+    private fun punto(titular: Titular): Int = when (titular) {
+        Titular.P1 -> R.drawable.escritorio_punto_uno
+        Titular.P2 -> R.drawable.escritorio_punto_dos
+        Titular.CONJUNTA -> R.drawable.escritorio_punto_conjunta
     }
 
     /**
@@ -452,11 +466,6 @@ internal object PintorEscritorio {
      */
     private fun RemoteViews.colorDeTexto(context: Context, @IdRes id: Int, @ColorRes color: Int) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) setColor(id, "setTextColor", color) else setTextColor(id, context.getColor(color))
-    }
-
-    /** El tinte de un icono desde un recurso, como [colorDeTexto]. */
-    private fun RemoteViews.colorDeImagen(context: Context, @IdRes id: Int, @ColorRes color: Int) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) setColor(id, "setColorFilter", color) else setInt(id, "setColorFilter", context.getColor(color))
     }
 
     /** Los identificadores de una fila de cuenta o de ETF. En la de ETF, [saldo] es lo que ha hecho y no hay icono. */
@@ -491,7 +500,7 @@ internal object PintorEscritorio {
     private const val RELLENO_DP = 16f
 
     // Las alturas (dp) a partir de las que cabe cada cosa, y lo que ocupa. Por debajo se quita.
-    private const val ALTO_CABECERA = 20f
+    private const val ALTO_CABECERA = 28f
     private const val ALTO_SUBTITULO = 150f
     private const val ALTO_SUBTITULO_DP = 18f
     private const val ALTO_ETIQUETA = 120f
@@ -506,8 +515,8 @@ internal object PintorEscritorio {
     private const val ALTO_CIFRA_CUENTAS = 42f
     private const val ALTO_PIE_LINEA = 16f
     private const val ALTO_PIE_CUENTAS = 110f
-    private const val MARGEN_FILAS = 6f
-    private const val ALTO_FILA = 28f
+    private const val MARGEN_FILAS = 14f
+    private const val ALTO_FILA = 26f
     private const val ALTO_FILA_ANCHA = 38f
     private const val ALTO_FILA_ESTRECHA = 40f
     private const val ALTO_CIFRA_CARTERA = 44f

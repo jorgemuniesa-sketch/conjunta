@@ -159,7 +159,7 @@ internal fun EditorPalabras(app: AppConjunta, modifier: Modifier, alVolver: () -
                 if (categoria == Categoria.OTROS_GASTOS || categoria == Categoria.OTROS_INGRESOS) {
                     TextoSuave(stringResource(R.string.movimientos_palabras_dejadas))
                 }
-                // Las vuestras que encajan con cualquier transferencia («transferencia interna»), en ciruela y con su aviso.
+                // Las vuestras que encajan con cualquier transferencia («transferencia interna»), en rosa y con su aviso.
                 val genericas = vuestras.filter(Categorizador::encajaConCualquierTransferencia)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(Espacio.s), verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
                     aLaVista.forEach { regla ->

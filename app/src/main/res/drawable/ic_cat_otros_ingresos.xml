@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Otros ingresos: lo que entra. Trazo de 1.75 en la rejilla de 24 de la app (ver docs/DISENO.md, Iconografía). -->
+<!-- Otros ingresos: lo que entra. Trazo de 2 en la rejilla de 24 de la app (ver docs/DISENO.md, Iconos). -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
@@ -7,19 +7,19 @@
     android:viewportHeight="24">
     <path
         android:strokeColor="#FF000000"
-        android:strokeWidth="1.75"
+        android:strokeWidth="2"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"
         android:pathData="M12,3.5v10" />
     <path
         android:strokeColor="#FF000000"
-        android:strokeWidth="1.75"
+        android:strokeWidth="2"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"
         android:pathData="M8,9.5l4,4l4,-4" />
     <path
         android:strokeColor="#FF000000"
-        android:strokeWidth="1.75"
+        android:strokeWidth="2"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"
         android:pathData="M4,14v4.5A1.5,1.5 0 0,0 5.5,20h13a1.5,1.5 0 0,0 1.5,-1.5V14" />

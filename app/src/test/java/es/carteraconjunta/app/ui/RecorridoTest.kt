@@ -77,26 +77,26 @@ class RecorridoTest {
     @Test
     fun deInicioASusPantallasInterioresYVuelta() {
         pantalla.setContent { TemaConjunta { PantallaPrincipal(app) } }
-        esperar("Lo que hay")
+        esperar("Dinero en las cuentas")
 
         // Tocar una cuenta abre directamente la suya, y de ella se vuelve a Inicio, no a la lista.
         pantalla.onNode(hasText("Cuenta nómina") and hasClickAction()).performScrollTo().performClick()
         esperar("Leer ahora")
         esperar("Últimos movimientos")
         volverA("Inicio")
-        esperar("Lo que hay")
+        esperar("Dinero en las cuentas")
 
         // La lista de cuentas está en el menú del final.
         pantalla.onNode(hasText("Cuentas y bancos") and hasClickAction()).performScrollTo().performClick()
         esperar("Conectar banco")
         volverA("Inicio")
-        esperar("Lo que hay")
+        esperar("Dinero en las cuentas")
 
         // La cuenta conjunta: lo que entra, lo que sale y lo que queda.
         pantalla.onNode(hasText("Cuenta conjunta") and hasClickAction()).performScrollTo().performClick()
         esperar("De dónde viene")
         volverA("Inicio")
-        esperar("Lo que hay")
+        esperar("Dinero en las cuentas")
 
         // Los objetivos.
         esperar("Entrada del piso")
@@ -104,14 +104,14 @@ class RecorridoTest {
         esperar("Añadir")
         esperar("Entrada del piso")
         volverA("Inicio")
-        esperar("Lo que hay")
+        esperar("Dinero en las cuentas")
         esperar("Personalizar Inicio")
     }
 
     @Test
     fun deUnMovimientoASuDetalleYDeLaCarteraAUnEtf() {
         pantalla.setContent { TemaConjunta { PantallaPrincipal(app) } }
-        esperar("Lo que hay")
+        esperar("Dinero en las cuentas")
 
         pestana("Movimientos")
         // El día 1 de cada mes Luis manda su parte a la cuenta de casa: ese movimiento está siempre en el mes en curso.
@@ -136,7 +136,7 @@ class RecorridoTest {
     @Test
     fun cadaFilaDeAjustesAbreSuPantallaYVuelveAlMenu() {
         pantalla.setContent { TemaConjunta { PantallaPrincipal(app) } }
-        esperar("Lo que hay")
+        esperar("Dinero en las cuentas")
         pantalla.onNode(hasText("Ajustes") and hasClickAction() and !ES_PESTANA).performClick()
         esperar("Vosotros")
 
@@ -166,7 +166,7 @@ class RecorridoTest {
     @Test
     fun conLosImportesOcultosNingunaTarjetaDeInicioEnsenaUnaCifra() {
         pantalla.setContent { TemaConjunta { PantallaPrincipal(app) } }
-        esperar("Lo que hay")
+        esperar("Dinero en las cuentas")
         // A la vista hay importes en todas las tarjetas: la prueba no pasa por no haber nada que tapar.
         TARJETAS_CON_IMPORTES.forEach { esperar(it) }
         assertTrue(importesALaVista().isNotEmpty())
@@ -183,7 +183,7 @@ class RecorridoTest {
         }
         // Siguen estando las tarjetas (en la vista total, todas), solo que sin cifras.
         pantalla.onNode(hasText("Total") and isSelectable()).performScrollTo().performClick()
-        esperar("Lo que hay")
+        esperar("Dinero en las cuentas")
         TARJETAS_CON_IMPORTES.forEach { esperar(it) }
     }
 
@@ -218,6 +218,6 @@ class RecorridoTest {
         val CON_EL_TITULO_DE_LA_FILA = setOf("Sincronizar", "Copias de los datos", "Claves", "Apariencia", "Avisos")
 
         /** El título de las tarjetas de Inicio que salen siempre con estos datos, sea el día que sea. */
-        val TARJETAS_CON_IMPORTES = listOf("Ingresos", "Lo que hay", "Cuenta conjunta", "Objetivos", "Cómo va la bolsa")
+        val TARJETAS_CON_IMPORTES = listOf("Ingresos", "Dinero en las cuentas", "Cuenta conjunta", "Objetivos", "Cómo va la bolsa")
     }
 }

@@ -149,7 +149,7 @@ class DetalleMovimientoTest {
                 TemaConjunta { PantallaMovimientos(app) }
             }
         }
-        esperar("Buscar")
+        esperar("Palabras clave")
         assertEquals(0, interiores.cuantos)
         pantalla.onAllNodesWithText("Artesania Inventada").onFirst().performClick()
         esperar("Crear una regla con este comercio")
@@ -160,7 +160,7 @@ class DetalleMovimientoTest {
         esperar("Texto del banco")
         assertEquals(0, pantalla.onAllNodesWithText("Comercio").fetchSemanticsNodes().size)
         pantalla.onNode(hasText("Movimientos") and hasClickAction()).performClick()
-        esperar("Buscar")
+        esperar("Palabras clave")
         assertEquals(0, interiores.cuantos)
     }
 
@@ -192,7 +192,7 @@ class DetalleMovimientoTest {
         botonGuardar().assertIsEnabled()
         botonGuardar().performClick()
         // Se vuelve a la lista y los dos movimientos pasan a estar clasificados por la regla.
-        esperar("Buscar")
+        esperar("Palabras clave")
         pantalla.waitUntil(timeoutMillis = 10_000) { categoriaDe("m2") == ("supermercado" to "regla") }
         assertEquals("supermercado" to "regla", categoriaDe("m3"))
         assertTrue(runBlocking { app.db.movimientos().reglas() }.any { it.keyword == "artesania inventada" && it.category == "supermercado" })
@@ -218,7 +218,7 @@ class DetalleMovimientoTest {
     fun laPreguntaDelTraspasoSigueAlGirarElMovil() {
         val recreacion = StateRestorationTester(pantalla)
         recreacion.setContent { TemaConjunta { PantallaMovimientos(app) } }
-        esperar("Buscar")
+        esperar("Palabras clave")
         pantalla.onNodeWithText("Envio a la Otra Cuenta").performClick()
         esperar("Es un traspaso con Cuenta de Ana del ${Fechas.corta(hoy, hoy)}", subcadena = true)
         pantalla.onNode(hasText("Categoría") and hasClickAction()).performClick()
@@ -252,7 +252,7 @@ class DetalleMovimientoTest {
         pantalla.onNodeWithText("Palabras clave").performClick()
         esperar("«transferencia interna» encaja con cualquier transferencia; mejor una regla por la cuenta. Abrid una de esas transferencias y tocad «Pasar a regla por cuenta».")
         pantalla.onNodeWithText("Movimientos").performClick()
-        esperar("Buscar")
+        esperar("Palabras clave")
 
         pantalla.onNodeWithText("Transferencia Interna").performClick()
         esperar("Por la palabra «transferencia interna»", subcadena = true)
@@ -345,14 +345,14 @@ class DetalleMovimientoTest {
         val antes = runBlocking { app.db.movimientos().reglas() }.size
 
         pantalla.onNodeWithText("Movimientos").performClick()
-        esperar("Buscar")
+        esperar("Palabras clave")
         esperar("Artesania Inventada")
         assertEquals(antes, runBlocking { app.db.movimientos().reglas() }.size)
     }
 
     private fun abrir() {
         pantalla.setContent { TemaConjunta { PantallaMovimientos(app) } }
-        esperar("Buscar")
+        esperar("Palabras clave")
     }
 
     private fun botonGuardar() = pantalla.onNode(hasText("Guardar") and hasClickAction())

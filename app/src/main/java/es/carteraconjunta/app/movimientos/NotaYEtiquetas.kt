@@ -58,7 +58,6 @@ import es.carteraconjunta.app.ui.componentes.BotonTexto
 import es.carteraconjunta.app.ui.componentes.Dato
 import es.carteraconjunta.app.ui.componentes.Tarjeta
 import es.carteraconjunta.app.ui.componentes.hastaElBorde
-import es.carteraconjunta.app.ui.componentes.lineaDeLibro
 import es.carteraconjunta.app.ui.componentes.sangriaDeDato
 import es.carteraconjunta.core.etiquetas.Anotacion
 import es.carteraconjunta.core.etiquetas.Anotaciones
@@ -109,7 +108,7 @@ internal fun TarjetaAnotacion(
             val anadir = stringResource(R.string.movimientos_etiqueta_anadir_primera)
             Dato(stringResource(R.string.movimientos_etiquetas), anadir, accion = anadir, alTocar = alAnadirEtiqueta)
             if (rapidas.isNotEmpty()) {
-                Box(Modifier.fillMaxWidth().lineaDeLibro(columna = false).padding(start = Espacio.margen + sangriaDeDato())) {
+                Box(Modifier.fillMaxWidth().padding(start = Espacio.margen + sangriaDeDato())) {
                     Sugeridas(rapidas, Modifier.padding(vertical = Espacio.xs), alPonerEtiqueta)
                 }
             }
@@ -169,7 +168,7 @@ private fun ChipSugerida(etiqueta: String, alPoner: () -> Unit) {
     )
 }
 
-/** La etiqueta que se ha escrito y aún no existe: se crea con un toque. Con el borde en la tinta de la vista. */
+/** La etiqueta que se ha escrito y aún no existe: se crea con un toque. Con el borde en el color de la vista. */
 @Composable
 private fun ChipCrear(etiqueta: String, alCrear: () -> Unit) {
     AssistChip(
@@ -397,7 +396,7 @@ private fun Seccion(texto: String) {
 
 /**
  * La señal de que un movimiento tiene nota o etiquetas, en las filas de las listas: una línea pequeña con las etiquetas
- * en la tinta de la vista y la nota (su primera línea) detrás, en tinta secundaria, cortada a las dos líneas.
+ * en el color de la vista y la nota (su primera línea) detrás, en tinta secundaria, cortada a las dos líneas.
  */
 @Composable
 internal fun LineaAnotacion(anotacion: Anotacion, modifier: Modifier = Modifier) {

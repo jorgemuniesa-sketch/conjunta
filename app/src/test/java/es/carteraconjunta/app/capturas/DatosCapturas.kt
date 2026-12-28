@@ -1,6 +1,8 @@
 package es.carteraconjunta.app.capturas
 
 import es.carteraconjunta.app.AppConjunta
+import es.carteraconjunta.app.bancos.LectorBancos
+import es.carteraconjunta.app.bancos.bancos
 import es.carteraconjunta.app.datos.db.CompraE
 import es.carteraconjunta.app.datos.db.CuentaE
 import es.carteraconjunta.app.datos.db.EjecucionE
@@ -16,6 +18,7 @@ import es.carteraconjunta.app.presupuestos.presupuestos
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.modelo.Categoria
 import es.carteraconjunta.core.modelo.Vista
+import kotlinx.coroutines.runBlocking
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.time.DayOfWeek
@@ -207,6 +210,22 @@ internal object DatosCapturas {
     suspend fun conPermisoPorCaducar(app: AppConjunta, dias: Long = 6) {
         val cuenta = app.db.bancos().cuenta(BROKER) ?: return
         app.db.bancos().guardarCuenta(cuenta.copy(consentUntil = System.currentTimeMillis() + dias * DIA_MS))
+    }
+
+    /**
+     * Nadie lee los bancos desde hace [dias] días y no hay movimientos desde entonces: la cuenta de casa la tenía que leer el
+     * otro móvil y las demás no tienen el permiso en este.
+     */
+    fun sinLeer(app: AppConjunta, dias: Long = 38) {
+        val ahora = System.currentTimeMillis()
+        val leida = ahora - dias * DIA_MS
+        val sql = app.db.openHelper.writableDatabase
+        sql.execSQL("DELETE FROM movements WHERE date > ?", arrayOf<Any>(AppConjunta.hoyMadridFecha().minusDays(dias).toString()))
+        sql.execSQL("UPDATE accounts SET last_sync = ?, connected_by = 'p2'", arrayOf<Any>(leida))
+        val cuentas = runBlocking { app.bancos.repo.leerCuentas() }
+        val nota = "Leídas 0 de ${cuentas.size} cuentas; 0 movimientos nuevos o cambiados.\n" +
+            cuentas.joinToString("\n") { LectorBancos.nombreCuenta(it) + ": " + LectorBancos.SIN_SESION_AJENA }
+        sql.execSQL("INSERT INTO sync_runs (kind, started_at, ok, note) VALUES ('bancos', ?, 1, ?)", arrayOf<Any>(ahora - 60_000, nota))
     }
 
     private fun idCompra(dia: LocalDate) = "cap-plan-$dia"

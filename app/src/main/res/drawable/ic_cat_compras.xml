@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Compras: la bolsa. Trazo de 1.75 en la rejilla de 24 de la app (ver docs/DISENO.md, Iconografía). -->
+<!-- Compras: la bolsa. Trazo de 2 en la rejilla de 24 de la app (ver docs/DISENO.md, Iconos). -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
@@ -7,13 +7,13 @@
     android:viewportHeight="24">
     <path
         android:strokeColor="#FF000000"
-        android:strokeWidth="1.75"
+        android:strokeWidth="2"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"
         android:pathData="M5.5,8h13l-0.9,11.2a1.5,1.5 0 0,1 -1.5,1.3H7.9a1.5,1.5 0 0,1 -1.5,-1.3Z" />
     <path
         android:strokeColor="#FF000000"
-        android:strokeWidth="1.75"
+        android:strokeWidth="2"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"
         android:pathData="M9,10.5V7a3,3 0 0,1 6,0v3.5" />

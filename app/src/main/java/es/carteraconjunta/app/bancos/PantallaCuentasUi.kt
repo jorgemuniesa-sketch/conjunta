@@ -1,23 +1,20 @@
 package es.carteraconjunta.app.bancos
 
-import androidx.compose.foundation.layout.offset
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextDecoration
-import es.carteraconjunta.app.ui.componentes.AlVolverALaPantalla
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -40,6 +37,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
@@ -52,6 +50,8 @@ import es.carteraconjunta.app.datos.db.CuentaE
 import es.carteraconjunta.app.datos.db.EjecucionE
 import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
+import es.carteraconjunta.app.ui.componentes.AlVolverALaPantalla
+import es.carteraconjunta.app.ui.componentes.BandaAviso
 import es.carteraconjunta.app.ui.componentes.Boton
 import es.carteraconjunta.app.ui.componentes.BotonContorno
 import es.carteraconjunta.app.ui.componentes.BotonTexto
@@ -59,19 +59,19 @@ import es.carteraconjunta.app.ui.componentes.CabeceraInterior
 import es.carteraconjunta.app.ui.componentes.Cargando
 import es.carteraconjunta.app.ui.componentes.EstadoVacio
 import es.carteraconjunta.app.ui.componentes.FilaLibro
-import es.carteraconjunta.app.ui.componentes.Frase
-import es.carteraconjunta.app.ui.componentes.ImporteDeFila
-import es.carteraconjunta.app.ui.componentes.Seccion
-import es.carteraconjunta.app.ui.componentes.BandaAviso
 import es.carteraconjunta.app.ui.componentes.Gravedad
 import es.carteraconjunta.app.ui.componentes.IconoCirculo
+import es.carteraconjunta.app.ui.componentes.ImporteDeFila
 import es.carteraconjunta.app.ui.componentes.PastillaEnCurso
+import es.carteraconjunta.app.ui.componentes.Portada
+import es.carteraconjunta.app.ui.componentes.Seccion
 import es.carteraconjunta.app.ui.componentes.colorTarjeta
 import es.carteraconjunta.app.ui.componentes.enPantalla
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.banco.ErrorBanco
 import es.carteraconjunta.core.modelo.Titular
+import es.carteraconjunta.core.modelo.Vista
 import es.carteraconjunta.core.seguridad.SecretosIlegibles
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.flowOf
@@ -501,12 +501,13 @@ internal fun LineaEnCurso(enCurso: EnCurso?, modifier: Modifier = Modifier) {
     PastillaEnCurso(texto, modifier, activo = enCurso != EnCurso.ESPERANDO_RED && enCurso != EnCurso.CUENTA_ESPERANDO_RED)
 }
 
-/** Lo que hay en todas las cuentas, en una frase. */
+/** Lo que hay en todas las cuentas. */
 @Composable
-private fun ResumenCuentas(cuentas: List<CuentaE>) {
-    val total = Dinero(cuentas.sumOf { it.balanceCents ?: 0L })
-    Frase(pluralStringResource(R.plurals.bancos_en_cuentas, cuentas.size, cuentas.size, total.enPantalla()))
-}
+private fun ResumenCuentas(cuentas: List<CuentaE>) = Portada(
+    pluralStringResource(R.plurals.bancos_en_cuentas, cuentas.size, cuentas.size),
+    Dinero(cuentas.sumOf { it.balanceCents ?: 0L }).enPantalla(),
+    Vista.TOTAL,
+)
 
 /** Una cuenta en una fila: su nombre o alias, el banco y las cifras (o el aviso si lo hay) y el saldo. Tocarla abre su pantalla. */
 @Composable
@@ -547,7 +548,7 @@ internal fun ConexionAMedias(banco: String, alPegar: () -> Unit, alDescartar: ()
 @Composable
 private fun BotonHistorial(alAbrir: () -> Unit) {
     BotonTexto(onClick = alAbrir, modifier = Modifier.offset(x = (-8).dp).heightIn(min = 48.dp)) {
-        Text(stringResource(R.string.bancos_historial_abrir), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, textDecoration = TextDecoration.Underline)
+        Text(stringResource(R.string.bancos_historial_abrir), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
     }
 }
 
@@ -556,7 +557,7 @@ private fun PegarVueltaDiscreto(alPegar: () -> Unit) {
     Column {
         Text(stringResource(R.string.bancos_pegar_vuelta_cuando), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         BotonTexto(onClick = alPegar, modifier = Modifier.offset(x = (-8).dp).heightIn(min = 48.dp)) {
-            Text(stringResource(R.string.bancos_pegar_vuelta), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, textDecoration = TextDecoration.Underline)
+            Text(stringResource(R.string.bancos_pegar_vuelta), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
         }
     }
 }

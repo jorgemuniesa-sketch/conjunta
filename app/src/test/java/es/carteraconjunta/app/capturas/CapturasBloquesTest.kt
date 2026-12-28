@@ -16,6 +16,7 @@ import es.carteraconjunta.app.ui.PantallaPrincipal
 import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.sincronizacion.ClaveEmparejamiento
 import es.carteraconjunta.core.sincronizacion.Emparejado
+import kotlinx.coroutines.runBlocking
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -26,12 +27,12 @@ import java.util.Base64
 
 /**
  * Un paseo por la app entera como la ve quien la usa, con todo en marcha y datos inventados: las tres pestañas, sus
- * pantallas interiores y Ajustes. Es el muestrario del diseño «Dos tintas» (docs/DISENO.md): fotos `tintas-*`.
+ * pantallas interiores y Ajustes. Es el muestrario del diseño «Bloques» (docs/DISENO.md): fotos `bloques-*`.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-class CapturasDosTintasTest : CapturasBase() {
+class CapturasBloquesTest : CapturasBase() {
 
     /** Todos los primeros pasos hechos: Inicio sale solo con sus tarjetas. */
     private fun todoEnMarcha() {
@@ -58,21 +59,46 @@ class CapturasDosTintasTest : CapturasBase() {
         conTodo()
         escena {
             esperar("Todo lo demás")
-            foto("tintas-inicio-total", alta = true)
+            foto("bloques-inicio-total", alta = true)
             pulsar("Ana")
-            esperar("Ana lleva gastados", subcadena = true)
-            foto("tintas-inicio-ana", alta = true)
+            esperar("Dinero de Ana")
+            foto("bloques-inicio-ana", alta = true)
             pulsar("Luis")
             esperar("Luis", subcadena = true)
-            foto("tintas-inicio-luis")
+            foto("bloques-inicio-luis")
             pulsar("Conjunta")
-            esperar("De la cuenta conjunta", subcadena = true)
-            foto("tintas-inicio-conjunta", alta = true)
+            esperar("Dinero en la conjunta")
+            foto("bloques-inicio-conjunta", alta = true)
             pulsar("Total")
             pulsar("Ocultar importes")
-            esperar("Este mes se gasta", subcadena = true)
-            foto("tintas-inicio-oculto")
+            esperar("••••")
+            foto("bloques-inicio-oculto")
             pulsar("Mostrar importes")
+        }
+    }
+
+    /** Los bancos llevan 38 días sin leerse y del mes no hay nada: se dice qué falta, no que no se ha gastado. */
+    @Test
+    fun inicioSinLeer() {
+        conTodo()
+        runBlocking { DatosCapturas.sinLeer(app) }
+        escena {
+            esperar("Todo lo demás")
+            foto("bloques-sin-leer-total")
+            pulsar("Ana")
+            esperar("Ver la cuenta")
+            foto("bloques-sin-leer-ana")
+            pulsar("Ver la cuenta")
+            esperar("Reconectar")
+            foto("bloques-sin-leer-cuenta")
+        }
+        escena {
+            esperar("Todo lo demás")
+            pestana("Movimientos")
+            esperar("Buscar")
+            foto("bloques-sin-leer-movimientos")
+            pulsar("Análisis")
+            foto("bloques-sin-leer-analisis")
         }
     }
 
@@ -81,7 +107,7 @@ class CapturasDosTintasTest : CapturasBase() {
         conTodo()
         escena(contenido = { LetraAl130 { PantallaPrincipal(app) } }) {
             esperar("Todo lo demás")
-            foto("tintas-inicio-letra-130", alta = true)
+            foto("bloques-inicio-letra-130", alta = true)
         }
     }
 
@@ -92,15 +118,15 @@ class CapturasDosTintasTest : CapturasBase() {
             esperar("Todo lo demás")
             pestana("Movimientos")
             esperar("Buscar")
-            foto("tintas-movimientos")
+            foto("bloques-movimientos")
             pulsar("Análisis")
             esperar("Dónde más gastáis")
             esperar("Presupuestos")
             esperar("Gasto del día a día")
-            foto("tintas-analisis", alta = true)
+            foto("bloques-analisis", alta = true)
             pulsar("${AppConjunta.hoyMadridFecha().year}, mes a mes")
             esperar("Mes a mes")
-            foto("tintas-ano", alta = true)
+            foto("bloques-ano", alta = true)
         }
     }
 
@@ -113,7 +139,7 @@ class CapturasDosTintasTest : CapturasBase() {
                 pestana("Movimientos")
                 esperar("Buscar")
                 pulsar(boton)
-                foto("tintas-$nombre", alta = nombre != "buscador")
+                foto("bloques-$nombre", alta = nombre != "buscador")
             }
         }
         escena {
@@ -123,7 +149,7 @@ class CapturasDosTintasTest : CapturasBase() {
             pulsar("Análisis")
             esperar("En qué se va")
             pulsar("Supermercado")
-            foto("tintas-categoria")
+            foto("bloques-categoria")
         }
         escena {
             esperar("Todo lo demás")
@@ -133,21 +159,21 @@ class CapturasDosTintasTest : CapturasBase() {
             esperar("En qué se va")
             pulsar("Gasto del día a día")
             esperar("sin contar los recibos", subcadena = true)
-            foto("tintas-dia-a-dia", alta = true)
+            foto("bloques-dia-a-dia", alta = true)
         }
         escena {
             esperar("Todo lo demás")
             pestana("Movimientos")
             esperar("Buscar")
             pulsar("sin saber de qué son", subcadena = true)
-            foto("tintas-por-revisar", alta = true)
+            foto("bloques-por-revisar", alta = true)
         }
         escena {
             esperar("Todo lo demás")
             pestana("Movimientos")
             esperar("Buscar")
-            pulsar("Mercadona Avda. Goya")
-            foto("tintas-movimiento", alta = true)
+            pulsar("Cabify")
+            foto("bloques-movimiento", alta = true)
         }
     }
 
@@ -158,19 +184,19 @@ class CapturasDosTintasTest : CapturasBase() {
             esperar("Todo lo demás")
             pestana("Cartera")
             esperar("MSCI World Acc")
-            foto("tintas-cartera", alta = true)
+            foto("bloques-cartera", alta = true)
             pulsar("Un mes")
-            foto("tintas-cartera-periodo", alta = true)
+            foto("bloques-cartera-periodo", alta = true)
             pulsar("MSCI World Acc")
             esperar("De cada uno")
-            foto("tintas-etf", alta = true)
+            foto("bloques-etf", alta = true)
         }
         escena {
             esperar("Todo lo demás")
             pestana("Cartera")
             esperar("MSCI World Acc")
             pulsar("Participaciones por cuadrar")
-            foto("tintas-cuadre", alta = true)
+            foto("bloques-cuadre", alta = true)
         }
     }
 
@@ -189,7 +215,7 @@ class CapturasDosTintasTest : CapturasBase() {
                     "patrimonio" -> esperar("En qué está hoy")
                     "colchon" -> esperar("Lo que cuesta vivir un mes")
                 }
-                foto("tintas-$nombre", alta = true)
+                foto("bloques-$nombre", alta = true)
             }
         }
     }
@@ -201,14 +227,14 @@ class CapturasDosTintasTest : CapturasBase() {
             esperar("Todo lo demás")
             pulsar("Recibos y suscripciones")
             pulsar("Netflix.com")
-            foto("tintas-recibo", alta = true)
+            foto("bloques-recibo", alta = true)
         }
         escena {
             esperar("Todo lo demás")
             pulsar("Cuentas y bancos")
             pulsar("Cuenta nómina")
             esperar("Diferencia")
-            foto("tintas-cuenta", alta = true)
+            foto("bloques-cuenta", alta = true)
         }
     }
 
@@ -219,9 +245,9 @@ class CapturasDosTintasTest : CapturasBase() {
             esperar("Todo lo demás")
             pestana("Ajustes")
             esperar("Copias", subcadena = true)
-            foto("tintas-ajustes", alta = true)
+            foto("bloques-ajustes", alta = true)
             pulsar("Sincronizar")
-            foto("tintas-sincronizar", alta = true)
+            foto("bloques-sincronizar", alta = true)
         }
     }
 
@@ -229,11 +255,11 @@ class CapturasDosTintasTest : CapturasBase() {
     fun bloqueo() {
         escena(contenido = { PantallaBloqueo(sinBloqueoEnElMovil = false, alDesbloquear = {}, alAbrirSeguridad = {}) }) {
             esperar("Desbloquear")
-            foto("tintas-bloqueo")
+            foto("bloques-bloqueo")
         }
         escena(contenido = { PantallaBloqueo(sinBloqueoEnElMovil = true, alDesbloquear = {}, alAbrirSeguridad = {}) }) {
             esperar("Abrir ajustes de seguridad")
-            foto("tintas-bloqueo-sin-bloqueo")
+            foto("bloques-bloqueo-sin-bloqueo")
         }
     }
 }

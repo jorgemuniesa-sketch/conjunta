@@ -1,43 +1,33 @@
 package es.carteraconjunta.app.buscador
 
-import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.IconButton
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.semantics.text
-import androidx.compose.ui.text.AnnotatedString
 import android.net.Uri
 import android.widget.Toast
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Icon
-import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.ui.res.painterResource
-import es.carteraconjunta.app.ui.Conjunta
-import es.carteraconjunta.app.ui.componentes.BotonTexto
-import es.carteraconjunta.app.ui.componentes.CabeceraInterior
-import es.carteraconjunta.app.ui.componentes.Cargando
-import es.carteraconjunta.app.ui.componentes.EstadoVacio
-import es.carteraconjunta.app.ui.componentes.SelectorVista
-import es.carteraconjunta.app.ui.componentes.colorTarjeta
-import es.carteraconjunta.app.ui.componentes.nombresVista
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -53,12 +43,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import es.carteraconjunta.app.AppConjunta
@@ -67,19 +62,26 @@ import es.carteraconjunta.app.movimientos.AvisoLote
 import es.carteraconjunta.app.movimientos.ConDetalle
 import es.carteraconjunta.app.movimientos.Lote
 import es.carteraconjunta.app.movimientos.notas
+import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
+import es.carteraconjunta.app.ui.componentes.BotonTexto
+import es.carteraconjunta.app.ui.componentes.CabeceraInterior
+import es.carteraconjunta.app.ui.componentes.Cargando
+import es.carteraconjunta.app.ui.componentes.EstadoVacio
 import es.carteraconjunta.app.ui.componentes.LocalCalculo
+import es.carteraconjunta.app.ui.componentes.SelectorVista
+import es.carteraconjunta.app.ui.componentes.colorTarjeta
+import es.carteraconjunta.app.ui.componentes.nombresVista
 import es.carteraconjunta.app.ui.componentes.vistaElegida
-import es.carteraconjunta.core.etiquetas.Anotaciones
-import es.carteraconjunta.core.etiquetas.IdMovimiento
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.height
 import es.carteraconjunta.core.busqueda.Buscador
 import es.carteraconjunta.core.busqueda.CsvMovimientos
 import es.carteraconjunta.core.busqueda.Filtro
 import es.carteraconjunta.core.busqueda.Periodo
+import es.carteraconjunta.core.etiquetas.Anotaciones
+import es.carteraconjunta.core.etiquetas.IdMovimiento
 import es.carteraconjunta.core.modelo.Cuenta
 import es.carteraconjunta.core.modelo.Movimiento
+import java.time.LocalDate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.combine
@@ -87,7 +89,6 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.time.LocalDate
 
 /** Lo leído de la base de datos para un periodo (null = sin límite por ese lado), con las notas y las etiquetas. */
 private class Leido(
@@ -283,8 +284,9 @@ private fun Buscador(
                         // De un solo movimiento ya lo dice su fila.
                         CabeceraGrupo(fecha, fecha?.let { hecha.netos[it] }?.takeIf { grupo.movimientos.size > 1 }, Modifier.padding(top = Espacio.m))
                     }
-                    items(grupo.movimientos, key = { m -> "${m.cuentaId}\u0000${m.id}" }, contentType = { "fila" }) { m ->
-                        FilaResultado(m, hecha.cuentasPorId[m.cuentaId], hecha.anotaciones.de(m), conFecha = fecha == null) {
+                    val cuantos = grupo.movimientos.size
+                    itemsIndexed(grupo.movimientos, key = { _, m -> "${m.cuentaId}\u0000${m.id}" }, contentType = { _, _ -> "fila" }) { i, m ->
+                        FilaResultado(m, hecha.cuentasPorId[m.cuentaId], hecha.anotaciones.de(m), conFecha = fecha == null, primera = i == 0, ultima = i == cuantos - 1) {
                             alTocar(m)
                         }
                     }
@@ -398,7 +400,7 @@ private fun rememberExportarCsv(app: AppConjunta, generar: suspend () -> String)
 
 /**
  * El campo de búsqueda: una lupa delante, el texto y, si hay algo escrito, «Borrar». Con la superficie de las tarjetas
- * y un borde fino, que toma la tinta de la vista al escribir.
+ * y un borde fino, que toma el color de la vista al escribir.
  */
 @Composable
 private fun CampoBusqueda(texto: String, enfocar: Boolean, alEscribir: (String) -> Unit, alBuscar: () -> Unit) {

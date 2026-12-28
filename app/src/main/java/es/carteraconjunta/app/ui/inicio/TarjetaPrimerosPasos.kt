@@ -39,7 +39,6 @@ import es.carteraconjunta.app.ui.componentes.LocalCalculo
 import es.carteraconjunta.app.ui.componentes.Entrar
 import es.carteraconjunta.app.ui.componentes.SEPARACION_ICONO
 import es.carteraconjunta.app.ui.componentes.Seccion
-import es.carteraconjunta.app.ui.componentes.lineaDeLibro
 import es.carteraconjunta.core.Persona
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
@@ -114,7 +113,6 @@ private fun FilaPaso(paso: Paso, hecho: Boolean, conDetalle: Boolean, alAbrir: (
     Row(
         Modifier
             .fillMaxWidth()
-            .lineaDeLibro(columna = false)
             .then(if (hecho) Modifier else Modifier.clickable(role = Role.Button, onClick = alAbrir))
             .heightIn(min = 56.dp)
             .semantics(mergeDescendants = true) {}

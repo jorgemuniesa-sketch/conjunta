@@ -92,8 +92,8 @@ class SemanaTest {
         pantalla.setContent { TemaConjunta { PantallaPrincipal(app) } }
 
         // Lunes por la mañana: Inicio corto, con lo de cada día, y lo demás oculto hasta que se pida.
-        esperar("Lo que hay")
-        esperar("Lleváis gastados", subcadena = true)
+        esperar("Dinero en las cuentas")
+        esperar("Gastado")
         listOf("Próximos cargos", "Cómo va la bolsa").forEach(::esperar)
         assertEquals(0, pantalla.onAllNodes(hasText("Vuestro colchón") and !hasClickAction()).fetchSemanticsNodes().size)
 
@@ -101,7 +101,7 @@ class SemanaTest {
         pantalla.onNode(hasContentDescription("Gasto del mes", substring = true) and hasClickAction()).performScrollTo().performClick()
         esperar("Gastos por categoría")
         volverA("Inicio")
-        esperar("Lo que hay")
+        esperar("Dinero en las cuentas")
 
         // Un movimiento: su detalle, con su categoría y su cuenta.
         pestana("Movimientos")

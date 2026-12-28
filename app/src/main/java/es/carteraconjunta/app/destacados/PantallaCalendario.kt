@@ -60,7 +60,9 @@ import es.carteraconjunta.app.movimientos.ConDetalle
 import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.Movimiento as Animacion
+import es.carteraconjunta.app.ui.Noche
 import es.carteraconjunta.app.ui.componentes.BandaAviso
+import es.carteraconjunta.app.ui.componentes.BloqueDePortada
 import es.carteraconjunta.app.ui.componentes.Cifra
 import es.carteraconjunta.app.ui.componentes.Cifras
 import es.carteraconjunta.app.ui.componentes.Esqueleto
@@ -122,7 +124,7 @@ internal fun ContenidoCalendario(app: AppConjunta, volverA: String, alVolver: ()
             // Mientras llega el primer cálculo no se dice que no hay nada: aún no se sabe.
             datos == null -> EsqueletoCalendario()
             calendario == null || !calendario.conSeries -> EstadoVacio(stringResource(R.string.calendario_vacio_titulo), stringResource(R.string.calendario_vacio_texto))
-            else -> CalendarioDeVista(calendario, datos.cuentas, inicio?.get(Vista.TOTAL)?.cuentas ?: datos.cuentas, sujeto(app, vista), alTocar)
+            else -> CalendarioDeVista(calendario, datos.cuentas, inicio?.get(Vista.TOTAL)?.cuentas ?: datos.cuentas, sujeto(app, vista), vista, alTocar)
         }
     } }
 }
@@ -156,7 +158,7 @@ private fun sujeto(app: AppConjunta, vista: Vista): String = when (vista) {
 
 /** Lo de una vista con algo previsto: la frase, el mes, el día elegido, el gráfico y la nota. */
 @Composable
-private fun CalendarioDeVista(calendario: Calendario, cuentas: Map<String, Cuenta>, todas: Map<String, Cuenta>, sujeto: String, alTocar: (Movimiento) -> Unit) {
+private fun CalendarioDeVista(calendario: Calendario, cuentas: Map<String, Cuenta>, todas: Map<String, Cuenta>, sujeto: String, vista: Vista, alTocar: (Movimiento) -> Unit) {
     val hoy = calendario.hoy
     val meses = calendario.meses
     // El día elegido y el mes a la vista se recuerdan por su texto; al cambiar de vista siguen siendo los mismos días.
@@ -174,9 +176,9 @@ private fun CalendarioDeVista(calendario: Calendario, cuentas: Map<String, Cuent
     // Con varias cuentas, una que se quedaría en negativo se dice aparte: la suma puede no verlo.
     val conVariasCuentas = calendario.cuentas.size > 1
 
-    Column(verticalArrangement = Arrangement.spacedBy(Espacio.l)) {
+    Column(verticalArrangement = Arrangement.spacedBy(Espacio.entreSecciones)) {
         if (resumen != null) {
-            Resumen(resumen, calendario, todas, sujeto)
+            Resumen(resumen, calendario, todas, sujeto, vista)
         } else {
             BandaAviso(stringResource(R.string.calendario_sin_saldo), gravedad = Gravedad.INFORMACION)
         }
@@ -195,7 +197,7 @@ private fun CalendarioDeVista(calendario: Calendario, cuentas: Map<String, Cuent
     }
     if (conVariasCuentas) calendario.enNegativo.forEach { AvisoCuentaEnNegativo(it.tramo, cuentas[it.cuentaId], hoy) }
 
-    Column(verticalArrangement = Arrangement.spacedBy(Espacio.m)) {
+    Tarjeta {
         CabeceraMes(
             mes,
             anterior = meses.indexOf(mes).takeIf { it > 0 }?.let { i -> { mesTexto = meses[i - 1].toString() } },
@@ -219,21 +221,20 @@ private fun CalendarioDeVista(calendario: Calendario, cuentas: Map<String, Cuent
  * al llegar la nómina o a los 60 días ([FilasDelSaldo]). Si se quedaría en negativo lo dice un aviso y la cifra, en rojo.
  */
 @Composable
-private fun Resumen(resumen: ResumenCalendario, calendario: Calendario, todas: Map<String, Cuenta>, sujeto: String) {
+private fun Resumen(resumen: ResumenCalendario, calendario: Calendario, todas: Map<String, Cuenta>, sujeto: String, vista: Vista) {
     val hoy = calendario.hoy
     val rojo = Conjunta.colores.negativo
     val final = calendario.hastaLaNomina?.final ?: calendario.total?.final ?: return
     val filas = FilasDelSaldo.de(calendario)
     fun colorDe(importe: Dinero) = if (importe.esNegativo) rojo else Color.Unspecified
-    Tarjeta(separacion = Espacio.l) {
+    Column(verticalArrangement = Arrangement.spacedBy(Espacio.entreSecciones)) {
         if (resumen.enNegativo) BandaAviso("", titulo = stringResource(R.string.calendario_aviso_negativo), gravedad = Gravedad.NEGATIVO)
-        Column(verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
-            Frase(fraseDelResumen(resumen, sujeto, hoy), estilo = MaterialTheme.typography.headlineMedium)
+        BloqueDePortada(vista) {
+            Frase(fraseDelResumen(resumen, sujeto, hoy))
             calendario.nomina?.takeIf { !calendario.nominaEnLaVista }?.let { n ->
                 Text(
                     stringResource(R.string.calendario_nomina_fuera, nombreDeCuenta(todas[n.cuentaId])),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
@@ -399,8 +400,8 @@ private fun Cuadricula(mes: YearMonth, calendario: Calendario, elegido: LocalDat
 }
 
 /**
- * Un día en su casilla: el número y, debajo, lo que cambia el saldo de la vista. Hoy lleva un aro de la tinta de la vista;
- * el día elegido, la casilla entera en esa tinta. Los días que vienen llevan un fondo suave; los pasados,
+ * Un día en su casilla: el número y, debajo, lo que cambia el saldo de la vista. Hoy lleva un aro del color de la vista;
+ * el día elegido, la casilla entera de ese color. Los días que vienen llevan un fondo suave; los pasados,
  * al aire y más apagados; con el saldo previsto en negativo, en rojo suave y con el número en rojo. Fuera de los 60
  * días, apagado y sin tocar.
  */
@@ -415,7 +416,7 @@ private fun Casilla(fecha: LocalDate, dia: DiaDelCalendario?, hoy: LocalDate, el
     val forma = MaterialTheme.shapes.small
     val fondo by animateColorAsState(
         when {
-            elegida -> esquema.primary
+            elegida -> c.bloque
             negativo -> c.negativoSuave
             fuera || pasado -> Color.Transparent
             else -> colorBaldosa()
@@ -430,8 +431,8 @@ private fun Casilla(fecha: LocalDate, dia: DiaDelCalendario?, hoy: LocalDate, el
             .heightIn(min = 56.dp)
             .clip(forma)
             .background(fondo)
-            // Hoy, siempre con su aro: de la tinta de la vista o, si además es el elegido, claro sobre ella.
-            .then(if (esHoy) Modifier.border(BorderStroke(1.5.dp, if (elegida) esquema.onPrimary.copy(alpha = 0.6f) else esquema.primary), forma) else Modifier)
+            // Hoy, siempre con su aro: del color de la vista o, si además es el elegido, oscuro sobre él.
+            .then(if (esHoy) Modifier.border(BorderStroke(2.dp, if (elegida) Noche else c.acento), forma) else Modifier)
             .then(
                 if (dia != null) {
                     Modifier.clickable(role = Role.Button) {
@@ -453,7 +454,7 @@ private fun Casilla(fecha: LocalDate, dia: DiaDelCalendario?, hoy: LocalDate, el
         verticalArrangement = Arrangement.spacedBy(Espacio.xs),
     ) {
         val colorNumero = when {
-            elegida -> esquema.onPrimary
+            elegida -> Noche
             fuera -> esquema.onSurfaceVariant.copy(alpha = 0.4f)
             negativo -> c.negativo
             esHoy -> esquema.primary
@@ -469,7 +470,7 @@ private fun Casilla(fecha: LocalDate, dia: DiaDelCalendario?, hoy: LocalDate, el
         if (dia != null && !dia.vacio) {
             val neto = dia.neto
             val color = when {
-                elegida -> esquema.onPrimary.copy(alpha = 0.9f)
+                elegida -> Noche
                 pasado -> esquema.onSurfaceVariant.copy(alpha = 0.75f)
                 neto.centimos > 0 && dia.entra.centimos > 0 -> MaterialTheme.colorScheme.onSurface
                 neto.centimos < 0 && dia.sale.centimos > 0 -> esquema.onSurface
@@ -515,7 +516,6 @@ private fun descripcionCasilla(fecha: LocalDate, dia: DiaDelCalendario?, hoy: Lo
  */
 @Composable
 private fun LeyendaMes(conNegativo: Boolean) {
-    val esquema = MaterialTheme.colorScheme
     FlowRow(
         Modifier.fillMaxWidth().padding(top = Espacio.xs).clearAndSetSemantics {},
         horizontalArrangement = Arrangement.spacedBy(Espacio.l),
@@ -524,10 +524,10 @@ private fun LeyendaMes(conNegativo: Boolean) {
         MarcaLeyenda(stringResource(R.string.calendario_leyenda_llego)) { MuestraDia(pasado = true) }
         MarcaLeyenda(stringResource(R.string.calendario_leyenda_previsto)) { MuestraDia(pasado = false) }
         MarcaLeyenda(stringResource(R.string.calendario_casilla_hoy)) {
-            Box(Modifier.size(12.dp).border(1.5.dp, esquema.primary, MARCA))
+            Box(Modifier.size(12.dp).border(2.dp, Conjunta.colores.acento, MARCA))
         }
         MarcaLeyenda(stringResource(R.string.calendario_leyenda_elegido)) {
-            Box(Modifier.size(12.dp).clip(MARCA).background(esquema.primary))
+            Box(Modifier.size(12.dp).clip(MARCA).background(Conjunta.colores.bloque))
         }
         if (conNegativo) {
             MarcaLeyenda(stringResource(R.string.calendario_leyenda_negativo)) {
@@ -683,7 +683,7 @@ private fun GraficoSaldo(
     // subiría y bajaría bajo el dedo.
     var arrastrando by remember { mutableStateOf(false) }
     val marcado = remember { arrayOfNulls<LocalDate>(1) }
-    Column(verticalArrangement = Arrangement.spacedBy(Espacio.m)) {
+    Tarjeta {
         if (varias) {
             Segmentado(
                 opciones = listOf(suma, stringResource(R.string.calendario_grafico_por_cuenta)),

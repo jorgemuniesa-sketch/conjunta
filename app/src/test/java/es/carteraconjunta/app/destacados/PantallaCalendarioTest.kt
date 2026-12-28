@@ -189,7 +189,8 @@ class PantallaCalendarioTest {
         app.pedidoRecibo.pedir(recibo.id)
         var enInicio = 0
         pantalla.setContent { TemaConjunta { PantallaRecibos(app, alVolver = { enInicio++ }) } }
-        hay("Cuesta 800,00\u00A0€ cada mes", subcadena = true)
+        hay("Cada mes")
+        hay("800,00\u00A0€")
         pulsar("Inicio")
         assertEquals(1, enInicio)
     }

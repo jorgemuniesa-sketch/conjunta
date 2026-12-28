@@ -21,7 +21,7 @@
     <string name="patrimonio_vacio_texto">Conectad las cuentas o añadid la cartera y aquí se verá lo que tenéis, cómo cambia y en qué está.</string>
     <string name="patrimonio_como_etiqueta">¿De dónde salen los días pasados?</string>
     <string name="patrimonio_como">El saldo de un día pasado se rehace con los movimientos guardados de cada cuenta, y la cartera se cuenta con los precios que había ese día. Un día del que falta algo no sale.</string>
-    <string name="patrimonio_frase_total">Entre los dos tenéis **%1$s**.</string>
-    <string name="patrimonio_frase_persona">%1$s tiene **%2$s**.</string>
-    <string name="patrimonio_frase_conjunta">En la conjunta hay **%1$s**.</string>
+    <string name="patrimonio_portada_total">Todo lo que tenéis</string>
+    <string name="patrimonio_portada_persona">Todo lo de %1$s</string>
+    <string name="patrimonio_portada_conjunta">Todo lo de la conjunta</string>
 </resources>

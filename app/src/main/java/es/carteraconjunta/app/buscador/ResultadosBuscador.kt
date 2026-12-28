@@ -1,6 +1,7 @@
 package es.carteraconjunta.app.buscador
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
@@ -9,20 +10,20 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
+import es.carteraconjunta.app.R
 import es.carteraconjunta.app.movimientos.CabeceraDia
 import es.carteraconjunta.app.movimientos.FilaMovimiento
 import es.carteraconjunta.app.ui.Espacio
+import es.carteraconjunta.app.ui.componentes.BotonPequeno
 import es.carteraconjunta.app.ui.componentes.BotonTexto
 import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
 import es.carteraconjunta.app.ui.componentes.Cifra
 import es.carteraconjunta.app.ui.componentes.Cifras
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
-import es.carteraconjunta.app.R
+import es.carteraconjunta.app.ui.componentes.TrozoDeTarjeta
 import es.carteraconjunta.app.ui.componentes.aSangre
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.Fechas
@@ -57,14 +58,7 @@ internal fun TarjetaTotales(t: TotalesFiltro, modifier: Modifier = Modifier, alE
             )
         }
         if (alEtiquetar != null) {
-            BotonTexto(alEtiquetar, Modifier.offset(x = (-8).dp).heightIn(min = 48.dp)) {
-                Text(
-                    pluralStringResource(R.plurals.buscador_etiquetar, t.cantidad, t.cantidad),
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    textDecoration = TextDecoration.Underline,
-                )
-            }
+            BotonPequeno(pluralStringResource(R.plurals.buscador_etiquetar, t.cantidad, t.cantidad), Modifier.padding(top = Espacio.s), R.drawable.ic_etiqueta, onClick = alEtiquetar)
         }
     }
 }
@@ -94,13 +88,14 @@ internal fun FilaResultado(
     cuenta: Cuenta?,
     anotacion: Anotacion?,
     conFecha: Boolean,
+    primera: Boolean,
+    ultima: Boolean,
     alTocar: () -> Unit,
-) {
+) = TrozoDeTarjeta(primera, ultima) {
     FilaMovimiento(
         m,
         cuenta,
         anotacion,
-        Modifier.aSangre(),
         delante = if (conFecha) Fechas.corta(m.fecha) else null,
         alTocar = alTocar,
     )

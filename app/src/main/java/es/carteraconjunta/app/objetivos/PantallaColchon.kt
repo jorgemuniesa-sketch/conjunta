@@ -22,9 +22,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -39,13 +41,15 @@ import es.carteraconjunta.app.movimientos.nombreCuenta
 import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.Movimiento
+import es.carteraconjunta.app.ui.Noche
 import es.carteraconjunta.app.ui.componentes.BandaAviso
+import es.carteraconjunta.app.ui.componentes.BloqueDePortada
 import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
 import es.carteraconjunta.app.ui.componentes.Cifra
 import es.carteraconjunta.app.ui.componentes.Cifras
-import es.carteraconjunta.app.ui.componentes.CirculosDeFila
 import es.carteraconjunta.app.ui.componentes.Esqueleto
 import es.carteraconjunta.app.ui.componentes.EstadoVacio
+import es.carteraconjunta.app.ui.componentes.FichaIcono
 import es.carteraconjunta.app.ui.componentes.FilaLibro
 import es.carteraconjunta.app.ui.componentes.Frase
 import es.carteraconjunta.app.ui.componentes.Hueso
@@ -114,57 +118,57 @@ internal fun PantallaDeColchon(app: AppConjunta, alVolver: () -> Unit, modifier:
 @Composable
 private fun Cabecera(colchon: Colchon, vista: Vista, nombre: String, elegida: Int, alElegir: (Int) -> Unit) {
     val meses = colchon.mesesCubiertos
-    Tarjeta(separacion = Espacio.l) {
-        if (meses == null && colchon.coste != null) {
-            Frase(stringResource(R.string.colchon_sin_gastos))
-            return@Tarjeta
+    BloqueDePortada(vista) {
+        when {
+            meses == null && colchon.coste != null -> Frase(stringResource(R.string.colchon_sin_gastos))
+            meses == null -> {
+                Frase(stringResource(R.string.colchon_aun_no_titulo))
+                Text(pluralStringResource(R.plurals.colchon_aun_no_texto, colchon.mesesQueFaltan, colchon.mesesQueFaltan), style = MaterialTheme.typography.bodyLarge)
+            }
+            else -> {
+                Frase(
+                    when (vista) {
+                        Vista.TOTAL -> stringResource(R.string.colchon_frase_total, textoMeses(meses))
+                        Vista.CONJUNTA -> stringResource(R.string.colchon_frase_conjunta, textoMeses(meses))
+                        else -> stringResource(R.string.colchon_frase_persona, nombre, textoMeses(meses))
+                    },
+                )
+                BarraMeta(fraccionDeMeta(meses, colchon.meta), colchon.meta)
+                Text(textoMeta(colchon), style = MaterialTheme.typography.titleSmall)
+            }
         }
-        if (meses == null) {
-            Frase(stringResource(R.string.colchon_aun_no_titulo))
-            Text(
-                pluralStringResource(R.plurals.colchon_aun_no_texto, colchon.mesesQueFaltan, colchon.mesesQueFaltan),
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        } else {
-            Frase(
-                when (vista) {
-                    Vista.TOTAL -> stringResource(R.string.colchon_frase_total, textoMeses(meses))
-                    Vista.CONJUNTA -> stringResource(R.string.colchon_frase_conjunta, textoMeses(meses))
-                    else -> stringResource(R.string.colchon_frase_persona, nombre, textoMeses(meses))
-                },
-            )
-            BarraMeta(fraccionDeMeta(meses, colchon.meta), colchon.meta)
-            Text(textoMeta(colchon), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
-        }
+    }
+    if (meses == null && colchon.coste != null) return
+    Tarjeta {
         val metas = Colchones.METAS
-        Column(verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
-            Text(stringResource(R.string.colchon_meta_ayuda), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Segmentado(
-                opciones = metas.map { pluralStringResource(R.plurals.colchon_meta_opcion, it, it) },
-                elegida = metas.indexOf(elegida),
-                alElegir = { alElegir(metas[it]) },
-            )
-        }
+        Text(stringResource(R.string.colchon_meta_ayuda), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Segmentado(
+            opciones = metas.map { pluralStringResource(R.plurals.colchon_meta_opcion, it, it) },
+            elegida = metas.indexOf(elegida),
+            alElegir = { alElegir(metas[it]) },
+        )
     }
 }
 
 /**
- * La barra hacia la meta, con un corte por cada mes: se cuentan los meses de un vistazo. Crece al aparecer. Decorativa: lo
+ * La barra hacia la meta, con un trozo por cada mes: se cuentan los meses de un vistazo. Crece al aparecer. Decorativa: lo
  * que dice va escrito debajo.
  */
 @Composable
 private fun BarraMeta(fraccion: Float, meta: Int) {
     val avance = remember { Animatable(0f) }
     LaunchedEffect(fraccion) { avance.animateTo(fraccion, tween(Movimiento.GRAFICO, easing = Movimiento.Llegada)) }
-    val pista = Conjunta.colores.hueco
-    val lleno = Conjunta.colores.acento
-    val papel = MaterialTheme.colorScheme.background
-    Canvas(Modifier.fillMaxWidth().aSangre().height(24.dp).clearAndSetSemantics {}) {
-        drawRect(pista)
-        drawRect(lleno, size = Size(size.width * avance.value, size.height))
-        if (meta in 2..24) {
-            for (i in 1 until meta) drawRect(papel, Offset(size.width * i / meta - 1.dp.toPx(), 0f), Size(2.dp.toPx(), size.height))
+    val pista = Noche.copy(alpha = 0.16f)
+    Canvas(Modifier.fillMaxWidth().height(20.dp).clearAndSetSemantics {}) {
+        val cortes = meta.takeIf { it in 2..24 } ?: 1
+        val aire = 4.dp.toPx()
+        val ancho = (size.width - aire * (cortes - 1)) / cortes
+        val redondo = CornerRadius(minOf(size.height, ancho) / 2)
+        for (i in 0 until cortes) {
+            val x = i * (ancho + aire)
+            drawRoundRect(pista, Offset(x, 0f), Size(ancho, size.height), redondo)
+            val suyo = (avance.value * cortes - i).coerceIn(0f, 1f)
+            if (suyo > 0f) clipRect(left = x, right = x + ancho * suyo) { drawRoundRect(Noche, Offset(x, 0f), Size(ancho, size.height), redondo) }
         }
     }
 }
@@ -223,7 +227,7 @@ private fun Liquido(colchon: Colchon, conCirculos: Boolean) {
                     nombreCuenta(cuenta),
                     cuenta.saldo?.formatear().orEmpty(),
                     detalle = cuenta.banco,
-                    icono = if (conCirculos) { { CirculosDeFila(vistaDe(cuenta.titular)) } } else null,
+                    icono = { FichaIcono(R.drawable.ic_cuentas, Conjunta.colores.de(vistaDe(cuenta.titular))) },
                 )
             }
             if (colchon.cuentas.size > 1) FilaLibro(stringResource(R.string.cartera_total), colchon.liquido.formatear(), total = true)

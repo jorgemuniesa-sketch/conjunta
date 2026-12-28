@@ -1,16 +1,15 @@
-"""Instancias estáticas y recortadas (latín) de Archivo para res/font.
+"""Instancias estáticas y recortadas (latín) de Gabarito y Figtree para res/font.
 
-Uso: python3 herramientas/diseno/fuentes.py <Archivo[wdth,wght].ttf> app/src/main/res/font
-La fuente variable sale de ofl/archivo del repositorio google/fonts. Necesita fontTools. La licencia OFL va en
-app/src/main/assets/licencias/OFL-archivo.txt.
+Uso: python3 herramientas/diseno/fuentes.py <Gabarito[wght].ttf> <Figtree[wght].ttf> app/src/main/res/font
+Las fuentes variables salen de ofl/gabarito y ofl/figtree del repositorio google/fonts. Necesita fontTools. Las licencias
+OFL van en app/src/main/assets/licencias/.
 
-Archivo tiene un eje de anchura (wdth 62–125). Una sola familia, dos cortes: con 100, para leer; con 86, más ceñida, para
-las frases, los títulos y las cifras grandes, que así caben enteras sin encogerse.
+Gabarito es la letra de los títulos y las cifras; Figtree, la de leer.
 
-Un retoque a sus tablas de sustitución (GSUB), porque la app pinta todo con `tnum` (cifras de ancho fijo): un guion
-delante de una cifra (y no detrás de una letra o una cifra) se pinta como el signo menos «−», del mismo ancho y a la misma
-altura que el «+». El texto no cambia (los lectores de pantalla y las pruebas siguen leyendo `-120,00 €`); solo el dibujo.
-Una fecha como 2026-10-12 o un «COVID-19» se quedan con su guion.
+Un retoque a sus tablas de sustitución (GSUB), porque la app pinta las cifras con `tnum` (las de una columna, de ancho fijo) o
+con `pnum` (las grandes): un guion delante de una cifra (y no detrás de una letra o una cifra) se pinta como el signo menos
+«−», a la misma altura que el «+». El texto no cambia (los lectores de pantalla y las pruebas siguen leyendo `-120,00 €`);
+solo el dibujo. Una fecha como 2026-10-12 o un «COVID-19» se quedan con su guion.
 """
 import sys
 from pathlib import Path
@@ -19,8 +18,9 @@ from fontTools.ttLib.tables import otTables as ot
 from fontTools.varLib.instancer import instantiateVariableFont
 from fontTools import subset
 
-origen = Path(sys.argv[1])
-dest = Path(sys.argv[2])
+gabarito = Path(sys.argv[1])
+figtree = Path(sys.argv[2])
+dest = Path(sys.argv[3])
 dest.mkdir(parents=True, exist_ok=True)
 
 UNICODES = (
@@ -43,7 +43,7 @@ def cobertura(f, glifos):
 
 
 def guion_como_menos(f):
-    """Añade a `tnum` el cambio de guion por «−» delante de una cifra, salvo detrás de una letra o una cifra."""
+    """Añade a `tnum` y a `pnum` el cambio de guion por «−» delante de una cifra, salvo detrás de una letra o una cifra."""
     gsub = f["GSUB"].table
     orden = set(f.getGlyphOrder())
     cifras = [g for g in orden if g.split(".")[0] in CIFRAS]
@@ -89,7 +89,7 @@ def guion_como_menos(f):
     lista.Lookup.append(contexto)
     lista.LookupCount = len(lista.Lookup)
     for fr in gsub.FeatureList.FeatureRecord:
-        if fr.FeatureTag == "tnum":
+        if fr.FeatureTag in ("tnum", "pnum"):
             fr.Feature.LookupListIndex.append(len(lista.Lookup) - 1)
             fr.Feature.LookupCount = len(fr.Feature.LookupListIndex)
 
@@ -123,7 +123,7 @@ def hacer(src, nombre, ejes, familia, estilo):
     print(nombre, (dest / f"{nombre}.ttf").stat().st_size)
 
 
-for peso, estilo in [(420, "Regular"), (560, "Medium"), (660, "SemiBold"), (760, "Bold")]:
-    hacer(origen, f"archivo_{estilo.lower()}", {"wght": peso, "wdth": 100}, "Archivo Conjunta", estilo)
-for peso, estilo in [(430, "Regular"), (700, "Bold")]:
-    hacer(origen, f"archivo_cenida_{estilo.lower()}", {"wght": peso, "wdth": 86}, "Archivo Conjunta Cenida", estilo)
+for peso, estilo in [(500, "Medium"), (600, "SemiBold"), (700, "Bold")]:
+    hacer(gabarito, f"gabarito_{estilo.lower()}", {"wght": peso}, "Gabarito Conjunta", estilo)
+for peso, estilo in [(400, "Regular"), (500, "Medium"), (600, "SemiBold"), (700, "Bold")]:
+    hacer(figtree, f"figtree_{estilo.lower()}", {"wght": peso}, "Figtree Conjunta", estilo)

@@ -1,14 +1,11 @@
 package es.carteraconjunta.app.pareja
 
-import es.carteraconjunta.app.analisis.FormatoAnalisis
-import es.carteraconjunta.app.movimientos.CabeceraDia
-import es.carteraconjunta.app.movimientos.NombreVisible
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -29,11 +26,15 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
+import es.carteraconjunta.app.analisis.FormatoAnalisis
+import es.carteraconjunta.app.movimientos.CabeceraDia
 import es.carteraconjunta.app.movimientos.ConDetalle
+import es.carteraconjunta.app.movimientos.NombreVisible
 import es.carteraconjunta.app.movimientos.RepartoPorCategoria
 import es.carteraconjunta.app.movimientos.TituloBloque
 import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.Movimiento as Animacion
+import es.carteraconjunta.app.ui.componentes.BloqueDePortada
 import es.carteraconjunta.app.ui.componentes.BotonContorno
 import es.carteraconjunta.app.ui.componentes.CabeceraInterior
 import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
@@ -44,9 +45,9 @@ import es.carteraconjunta.app.ui.componentes.EstadoVacio
 import es.carteraconjunta.app.ui.componentes.FilaLibro
 import es.carteraconjunta.app.ui.componentes.Frase
 import es.carteraconjunta.app.ui.componentes.Hueso
-import es.carteraconjunta.app.ui.componentes.Segmentado
 import es.carteraconjunta.app.ui.componentes.IconoCategoria
 import es.carteraconjunta.app.ui.componentes.LocalImportesOcultos
+import es.carteraconjunta.app.ui.componentes.Segmentado
 import es.carteraconjunta.app.ui.componentes.Tarjeta
 import es.carteraconjunta.app.ui.componentes.enPantalla
 import es.carteraconjunta.app.ui.componentes.importeEnPantalla
@@ -59,6 +60,7 @@ import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.categorias.Totales
 import es.carteraconjunta.core.modelo.Categoria
 import es.carteraconjunta.core.modelo.Movimiento
+import es.carteraconjunta.core.modelo.Vista
 import es.carteraconjunta.core.pareja.CifrasMes
 import es.carteraconjunta.core.pareja.CifrasPeriodo
 import es.carteraconjunta.core.pareja.Periodo
@@ -180,7 +182,8 @@ private fun ResumenPeriodo(cifras: CifrasPeriodo, resumen: ResumenConjunta) {
         Periodo.DOCE_MESES -> stringResource(R.string.pareja_frase_doce)
     }
     val cuanto = importeEnPantalla(FormatoAnalisis.eurosRedondos(Dinero(Math.abs(cifras.queda.centimos))))
-    Tarjeta(separacion = Espacio.l) {
+    Column(verticalArrangement = Arrangement.spacedBy(Espacio.entreSecciones)) {
+        BloqueDePortada(Vista.CONJUNTA) {
         Frase(
             when {
                 !cifras.conMovimiento -> stringResource(R.string.pareja_frase_nada, cuando)
@@ -189,6 +192,7 @@ private fun ResumenPeriodo(cifras: CifrasPeriodo, resumen: ResumenConjunta) {
                 else -> stringResource(R.string.pareja_frase_igual, cuando)
             },
         )
+        }
         Cifras(
             listOfNotNull(
                 Cifra(stringResource(R.string.pareja_entra), cifras.entra.enPantalla()),

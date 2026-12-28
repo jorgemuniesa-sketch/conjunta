@@ -279,6 +279,7 @@ internal fun PantallaQueSeVe(app: AppConjunta, volverA: String, alVolver: () -> 
                 PestanaEntrada.entries.map { stringResource(nombrePestana(it)) },
                 elegida = PestanaEntrada.entries.indexOf(entrada),
                 alElegir = { preferencias.elegirPestanaEntrada(PestanaEntrada.entries[it].id) },
+                modifier = Modifier.padding(horizontal = Espacio.m).padding(bottom = Espacio.xs),
             )
         }
         GrupoMenu(stringResource(R.string.personalizar_pantallas), PantallaPersonalizable.TODAS.map { entradaDe(app, it) { editando = it.id } })
@@ -409,7 +410,6 @@ fun nombreSeccion(seccion: SeccionPantalla): String = stringResource(
 
 @StringRes
 private fun nombreTarjetaInicio(tarjeta: TarjetaInicio): Int = when (tarjeta) {
-    TarjetaInicio.PATRIMONIO -> R.string.inicio_tarjeta_patrimonio
     TarjetaInicio.MERCADO -> R.string.inicio_tarjeta_mercado
     TarjetaInicio.ESTE_MES -> R.string.inicio_tarjeta_este_mes
     TarjetaInicio.DESTACADOS -> R.string.inicio_tarjeta_destacados

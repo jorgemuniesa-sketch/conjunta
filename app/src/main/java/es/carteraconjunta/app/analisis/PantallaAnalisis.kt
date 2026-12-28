@@ -18,11 +18,14 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
+import es.carteraconjunta.app.bancos.recordarMesSinLeer
 import es.carteraconjunta.app.movimientos.DibujoDelMes
+import es.carteraconjunta.app.movimientos.LoGastado
 import es.carteraconjunta.app.movimientos.NombreVisible
 import es.carteraconjunta.app.movimientos.RepartoPorCategoria
 import es.carteraconjunta.app.movimientos.accionDe
-import es.carteraconjunta.app.movimientos.fraseDelMes
+import es.carteraconjunta.app.movimientos.fraseSinLeer
+import es.carteraconjunta.app.movimientos.sinNada
 import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.componentes.AyudaPlegada
 import es.carteraconjunta.app.ui.componentes.Cifra
@@ -35,7 +38,6 @@ import es.carteraconjunta.app.ui.componentes.Frase
 import es.carteraconjunta.app.ui.componentes.Hueso
 import es.carteraconjunta.app.ui.componentes.HuesoDeFila
 import es.carteraconjunta.app.ui.componentes.IconoCategoria
-import es.carteraconjunta.app.ui.componentes.Raya
 import es.carteraconjunta.app.ui.componentes.Seccion
 import es.carteraconjunta.app.ui.componentes.Tarjeta
 import es.carteraconjunta.app.ui.componentes.enPantalla
@@ -47,6 +49,7 @@ import es.carteraconjunta.core.modelo.Categoria
 import es.carteraconjunta.core.modelo.Vista
 import es.carteraconjunta.core.pantallas.Disposicion
 import es.carteraconjunta.core.pantallas.SeccionAnalisis
+import java.time.LocalDate
 import java.time.YearMonth
 
 /**
@@ -78,6 +81,8 @@ fun PantallaAnalisis(
     val visibles = disposicion.visibles
     val delAnalisis = visibles.filter { it in DEL_ANALISIS }
     val analisis = if (delAnalisis.isEmpty()) null else recordarAnalisis(app, vista, mes).value
+    // Un mes en el que los bancos no se han leído: ni cifras ni topes, que darían todo por sin gastar.
+    val sinLeerDesde = recordarMesSinLeer(app, vista, mes).takeIf { analisis?.resumen?.totales?.sinNada == true }
     Column(
         modifier
             .fillMaxSize()
@@ -89,11 +94,12 @@ fun PantallaAnalisis(
         visibles.forEach { seccion ->
             when {
                 seccion == SeccionAnalisis.ANO -> if (alVerAno != null) EntradaAlAno(mes.year, alVerAno)
+                seccion == SeccionAnalisis.PRESUPUESTOS && sinLeerDesde != null -> Unit
                 seccion !in DEL_ANALISIS -> extra?.invoke(seccion)
                 // Mientras se calcula, un solo «cargando» en el sitio de la primera sección del análisis.
                 analisis == null -> if (seccion == delAnalisis.first()) CargandoAnalisis()
                 else -> when (seccion) {
-                    SeccionAnalisis.RESUMEN -> ResumenMensual(analisis, nombre = nombre, alVerCifra = alVerCifra)
+                    SeccionAnalisis.RESUMEN -> ResumenMensual(analisis, sinLeerDesde = sinLeerDesde, alVerCifra = alVerCifra)
                     SeccionAnalisis.CATEGORIAS -> RepartoPorCategoria(
                         titulo = stringResource(R.string.analisis_en_que_se_va),
                         porCategoria = analisis.resumen.totales.gastosPorCategoria,
@@ -115,23 +121,32 @@ fun PantallaAnalisis(
 private val DEL_ANALISIS = setOf(SeccionAnalisis.RESUMEN, SeccionAnalisis.CATEGORIAS, SeccionAnalisis.COMERCIOS)
 
 /**
- * El mes en una frase, su dibujo frente a lo habitual y sus cifras. Con [alVerCifra], cada una se toca para ver de dónde
- * sale. En el mes en curso, la última fila dice a cuánto llegaría el gasto a fin de mes.
+ * Lo gastado en el mes, su curva frente a lo habitual y sus cifras. Con [alVerCifra], cada una se toca para ver de dónde
+ * sale. En el mes en curso, la última fila dice a cuánto llegaría el gasto a fin de mes. De un mes sin leer ([sinLeerDesde],
+ * el día de la última lectura) solo dice eso.
  */
 @Composable
-fun ResumenMensual(analisis: AnalisisMes, modifier: Modifier = Modifier, nombre: String = "", alVerCifra: ((CifraDelMes) -> Unit)? = null) {
+fun ResumenMensual(
+    analisis: AnalisisMes,
+    modifier: Modifier = Modifier,
+    sinLeerDesde: LocalDate? = null,
+    alVerCifra: ((CifraDelMes) -> Unit)? = null,
+) {
     val t = analisis.resumen.totales
     val acumulado = analisis.acumulado
     fun abrir(cifra: CifraDelMes): (() -> Unit)? = alVerCifra?.let { { it(cifra) } }
     Tarjeta(modifier, separacion = Espacio.l) {
-        Frase(fraseDelMes(analisis.vista, nombre, t.gastos, analisis.habitual, acumulado.actual.size, analisis.mes.takeUnless { analisis.enCurso }, t.gastosDeCategorias))
+        if (sinLeerDesde != null) {
+            Frase(fraseSinLeer(analisis.mes, sinLeerDesde))
+            return@Tarjeta
+        }
+        LoGastado(t.gastos, analisis.habitual, acumulado.actual.size, cerrado = analisis.mes.takeUnless { analisis.enCurso }, deCategorias = t.gastosDeCategorias)
         if (t.gastos.centimos > 0) {
             val ver = accionDe(CifraDelMes.GASTOS)
             val alTocar = abrir(CifraDelMes.GASTOS)
             DibujoDelMes(
                 acumulado,
                 analisis.habitual,
-                analisis.vista,
                 if (alTocar == null) Modifier else Modifier.clickable(interactionSource = null, indication = null, onClickLabel = ver, role = Role.Button, onClick = alTocar),
             )
         }
@@ -151,7 +166,7 @@ fun ResumenMensual(analisis: AnalisisMes, modifier: Modifier = Modifier, nombre:
             ),
         )
         val proyeccion = acumulado.proyeccion
-        if (proyeccion != null && acumulado.actual.size < acumulado.diasMes) {
+        if (proyeccion != null && proyeccion.estimada.centimos > 0 && acumulado.actual.size < acumulado.diasMes) {
             Column {
                 Frase(
                     stringResource(R.string.analisis_prevision_texto, importeEnPantalla(FormatoAnalisis.eurosRedondos(proyeccion.estimada))),
@@ -192,7 +207,6 @@ fun TopComercios(comercios: List<Comercio>, alVer: (Comercio) -> Unit, modifier:
 @Composable
 private fun EntradaAlAno(ano: Int, alVer: () -> Unit) {
     Tarjeta(relleno = 0.dp, separacion = 0.dp) {
-        Raya()
         FilaMenu(EntradaMenu(stringResource(R.string.analisis_ano_titulo, ano), stringResource(R.string.analisis_ano_entrada), alAbrir = alVer))
     }
 }

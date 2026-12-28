@@ -6,6 +6,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -47,7 +49,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import es.carteraconjunta.app.AppConjunta
@@ -61,23 +62,24 @@ import es.carteraconjunta.app.notificaciones.notificaciones
 import es.carteraconjunta.app.notificaciones.recordarEnEspera
 import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
+import es.carteraconjunta.app.ui.Noche
 import es.carteraconjunta.app.ui.componentes.AvisarInterior
 import es.carteraconjunta.app.ui.componentes.BandaAviso
+import es.carteraconjunta.app.ui.componentes.BloqueDeColor
 import es.carteraconjunta.app.ui.componentes.BotonContorno
 import es.carteraconjunta.app.ui.componentes.BotonTexto
 import es.carteraconjunta.app.ui.componentes.Dato
 import es.carteraconjunta.app.ui.componentes.Esqueleto
+import es.carteraconjunta.app.ui.componentes.FichaIcono
 import es.carteraconjunta.app.ui.componentes.FilaLibro
 import es.carteraconjunta.app.ui.componentes.Gravedad
 import es.carteraconjunta.app.ui.componentes.HojaInferior
 import es.carteraconjunta.app.ui.componentes.Hueso
 import es.carteraconjunta.app.ui.componentes.IconoCategoria
-import es.carteraconjunta.app.ui.componentes.Raya
-import es.carteraconjunta.app.ui.componentes.Separador
 import es.carteraconjunta.app.ui.componentes.Tarjeta
 import es.carteraconjunta.app.ui.componentes.TextoImporte
+import es.carteraconjunta.app.ui.componentes.VisualCategoria
 import es.carteraconjunta.app.ui.componentes.aSangre
-import es.carteraconjunta.app.ui.componentes.lineaDeLibro
 import es.carteraconjunta.app.ui.componentes.nombresVista
 import es.carteraconjunta.app.ui.componentes.sangriaDeDato
 import es.carteraconjunta.app.ui.graficos.Formato
@@ -465,24 +467,24 @@ private fun ContenidoDetalle(
     alPonerNotificacion: (Capturada) -> Unit = {},
 ) {
     val m = detalle.movimiento
-    // Por una palabra vuestra que encaja con cualquier transferencia («transferencia interna»): se avisa en ciruela y, si
+    // Por una palabra vuestra que encaja con cualquier transferencia («transferencia interna»): se avisa en rosa y, si
     // el banco dice a qué cuenta de fuera va, se propone pasarla a una regla por esa cuenta.
     val generica = (detalle.motivo as? Motivo.PorPalabra)?.regla?.let(Categorizador::encajaConCualquierTransferencia) == true
     Column(
         Modifier
             .fillMaxWidth()
             .verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(Espacio.l),
+        verticalArrangement = Arrangement.spacedBy(Espacio.entreSecciones),
     ) {
-        // Arriba, lo que es: el concepto entero, el importe grande y el día.
-        Column(
-            Modifier.fillMaxWidth().padding(top = Espacio.s).semantics(mergeDescendants = true) { heading() },
-            verticalArrangement = Arrangement.spacedBy(2.dp),
-        ) {
-            // El nombre entero, sin cortar: es lo que no cabe en la lista. El texto del banco tal cual va más abajo.
-            Text(conceptoDe(m), style = MaterialTheme.typography.titleLarge)
-            TextoImporte(conSigno(m.importe), estilo = MaterialTheme.typography.displayMedium, color = MaterialTheme.colorScheme.onSurface)
-            Text(fechaLarga(m.fecha), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        // Arriba, lo que es, del color de su categoría: el concepto entero, el importe grande y el día.
+        BloqueDeColor(VisualCategoria.bloque(m.categoria)) {
+            FichaIcono(VisualCategoria.icono(m.categoria), Noche.copy(alpha = 0.12f))
+            Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) { heading() }, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                // El nombre entero, sin cortar: es lo que no cabe en la lista. El texto del banco tal cual va más abajo.
+                Text(conceptoDe(m), style = MaterialTheme.typography.titleLarge)
+                TextoImporte(conSigno(m.importe), estilo = MaterialTheme.typography.displayLarge, proporcion = 0.52f)
+                Text(fechaLarga(m.fecha), style = MaterialTheme.typography.bodyMedium)
+            }
         }
 
         // Lo que la app ha aprendido del cambio a mano, con «Deshacer»: se ve hasta que se cierra la hoja.
@@ -520,8 +522,7 @@ private fun ContenidoDetalle(
         // La categoría, lo que más se corrige, lo primero: la fila entera se toca para cambiarla. Debajo, por qué la tiene, cómo
         // cuenta en las cifras del mes (la cuenta de destino ya no lo repite) y lo que se puede hacer además, en enlaces.
         val comoCuenta = textoComoCuenta(m, detalle.cuenta?.titular, nombres)
-        // Todo es una sola ficha, con su raya arriba y una línea fina entre un dato y otro.
-        Column {
+        Column(verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
             BloqueHoja {
                 // Un traspaso se llama «Traspaso», sin más: que no cuenta lo dice la línea de debajo.
                 Dato(
@@ -554,8 +555,11 @@ private fun ContenidoDetalle(
             }
             val automatica = if (m.origenCategoria == OrigenCategoria.MANUAL) R.string.movimientos_volver_automatica to alVolverAAutomatica else null
             val enlaces = listOfNotNull(regla, automatica)
-            enlaces.forEach { (texto, alPulsar) -> EnlaceHoja(stringResource(texto), alPulsar) }
-            if (generica || enlaces.isNotEmpty()) Separador(Modifier.aSangre())
+            if (enlaces.isNotEmpty()) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(Espacio.s), verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
+                    enlaces.forEach { (texto, alPulsar) -> EnlaceHoja(stringResource(texto), alPulsar) }
+                }
+            }
             Tarjeta(relleno = 0.dp, separacion = 0.dp) {
                 detalle.compra?.let { compra ->
                     DatoCompra(compra, motivoEtf)
@@ -611,16 +615,10 @@ private fun ContenidoDetalle(
     }
 }
 
-/**
- * Lo que se puede hacer con el movimiento además de cambiar su categoría (crear una regla, volver a la automática): un
- * enlace subrayado que empieza donde los valores de la ficha. 48 dp de alto.
- */
+/** Lo que se puede hacer con el movimiento además de cambiar su categoría (crear una regla, volver a la automática). 48 dp de alto. */
 @Composable
-private fun EnlaceHoja(texto: String, alPulsar: () -> Unit) {
-    BotonTexto(alPulsar, Modifier.padding(start = (sangriaDeDato() - 8.dp).coerceAtLeast(0.dp)).heightIn(min = 48.dp)) {
-        Text(texto, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, textDecoration = TextDecoration.Underline)
-    }
-}
+private fun EnlaceHoja(texto: String, alPulsar: () -> Unit) =
+    BotonContorno(alPulsar, Modifier.heightIn(min = 48.dp), contentPadding = PaddingValues(horizontal = 18.dp, vertical = 8.dp)) { Text(texto, style = MaterialTheme.typography.labelLarge) }
 
 /**
  * Cómo cuenta [m] en las cifras del mes, en una línea: «Cuenta como gasto en Total y Conjunta», «Traspaso: no cuenta
@@ -652,18 +650,15 @@ private fun List<Vista>.joinToVistas(nombres: Map<Vista, String>): String {
 @Composable
 private fun EsqueletoDetalle() {
     Esqueleto(Modifier.padding(top = Espacio.s, bottom = Espacio.l), separacion = Espacio.s) {
-        Hueso(Modifier.size(width = 200.dp, height = 24.dp))
-        Hueso(Modifier.size(width = 160.dp, height = 44.dp))
-        Hueso(Modifier.padding(bottom = Espacio.l).size(width = 180.dp, height = 16.dp))
-        repeat(3) { Hueso(Modifier.fillMaxWidth().height(44.dp)) }
+        Hueso(Modifier.fillMaxWidth().height(210.dp), MaterialTheme.shapes.extraLarge)
+        repeat(2) { Hueso(Modifier.fillMaxWidth().height(92.dp), MaterialTheme.shapes.large) }
     }
 }
 
-/** Unas filas dentro de la hoja del detalle, de borde a borde y debajo de su raya. */
+/** Unas filas dentro de la hoja del detalle, en su tarjeta. */
 @Composable
 internal fun BloqueHoja(contenido: @Composable ColumnScope.() -> Unit) {
     Tarjeta(relleno = 0.dp, separacion = 0.dp) {
-        Raya()
         contenido()
     }
 }
@@ -684,7 +679,7 @@ private fun NotificacionesEnEspera(enEspera: List<Capturada>, alPoner: (Capturad
             enEspera.forEach { c ->
                 val concepto = c.leida()?.let(ConceptoDeNotificacion::de) ?: c.comercio.orEmpty()
                 Row(
-                    Modifier.fillMaxWidth().lineaDeLibro(columna = false).padding(horizontal = Espacio.margen, vertical = Espacio.s),
+                    Modifier.fillMaxWidth().padding(horizontal = Espacio.margen, vertical = Espacio.s),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(Espacio.m),
                 ) {

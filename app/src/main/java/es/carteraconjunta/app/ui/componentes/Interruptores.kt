@@ -31,7 +31,7 @@ import es.carteraconjunta.app.ui.Espacio
  */
 
 /**
- * El interruptor de la app: encendido, la pista en la tinta de la vista y el botón con una marca de verificación;
+ * El interruptor de la app: encendido, la pista en el color de la vista y el botón con una marca de verificación;
  * apagado, una pista neutra con borde y el botón en tinta secundaria. Sin [alCambiar] solo enseña el estado (lo cambia
  * quien lo contiene, como [FilaInterruptor]). Al cambiarlo, el móvil da un toque suave.
  */
@@ -101,8 +101,8 @@ fun FilaInterruptor(
     }
 }
 
-/** Un interruptor en una fila del libro: de borde a borde y con su línea debajo. Va dentro de una [Seccion]. */
+/** Un interruptor en una fila de una tarjeta. Va dentro de una [Seccion]. */
 @Composable
 fun InterruptorDeLibro(titulo: String, encendido: Boolean, alCambiar: (Boolean) -> Unit, ayuda: String? = null) {
-    FilaInterruptor(titulo, encendido, alCambiar, Modifier.lineaDeLibro(columna = false).padding(horizontal = Espacio.margen, vertical = 10.dp), ayuda)
+    FilaInterruptor(titulo, encendido, alCambiar, Modifier.padding(horizontal = Espacio.margen, vertical = 8.dp), ayuda)
 }

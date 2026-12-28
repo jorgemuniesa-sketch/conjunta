@@ -84,7 +84,7 @@ class NavegacionMovimientosTest {
         esperar("-30,00\u00A0€")
         assertEquals(0, pantalla.onAllNodesWithText("-42,50\u00A0€").fetchSemanticsNodes().size)
         // Lo gastado es solo lo del súper.
-        esperar("13\u00A0€ gastados.")
+        pantalla.onNode(hasText("Gastos") and hasText("13\u00A0€")).assertExists()
     }
 
     @Test
@@ -109,9 +109,9 @@ class NavegacionMovimientosTest {
         movimientoDe("anterior", anterior, "FERRETERIA INVENTADA")
         abrir()
         pantalla.onNodeWithText("Análisis").performClick()
-        esperar("Análisis de ", subcadena = true)
+        esperar("En qué se va")
         pantalla.onNodeWithContentDescription("Mes anterior").performClick()
-        esperar("Análisis de " + mesEnFrase(anterior))
+        esperar(mesDeCabecera(anterior, anterior.plusMonths(1)))
         esperar("Ferreteria Inventada")
         // Y el mes elegido sigue al volver a la lista.
         pantalla.onNodeWithText("Movimientos").performClick()
@@ -150,19 +150,19 @@ class NavegacionMovimientosTest {
     @Test
     fun elBuscadorSeAbreDesdeLaListaYSeCierra() {
         abrir()
-        pantalla.onNodeWithText("Buscar").performClick()
+        pantalla.onNodeWithContentDescription("Buscar").performClick()
         esperar("Buscar movimientos")
         pantalla.onNodeWithText("Movimientos").performClick()
-        esperar("Análisis")
+        esperar("Palabras clave")
     }
 
     @Test
     fun elAnalisisSeAbreDesdeLaListaYVuelve() {
         abrir()
         pantalla.onNodeWithText("Análisis").performClick()
-        esperar("Análisis de ", subcadena = true)
+        esperar("En qué se va")
         pantalla.onNodeWithText("Movimientos").performClick()
-        esperar("Buscar")
+        esperarDescripcion("Buscar")
     }
 
     @Test
@@ -182,7 +182,7 @@ class NavegacionMovimientosTest {
         abrir()
         esperar("Super Inventado")
         pantalla.onNodeWithText("Análisis").performClick()
-        esperar("Análisis de ", subcadena = true)
+        esperar("En qué se va")
         pantalla.onNodeWithText("Movimientos").performClick()
         // Lo del mes se recuerda por encima de las pantallas interiores: al volver no hay que esperar a que se lea y se
         // calcule otra vez, así que la lista no pasa por «Cargando…» ni pierde su sitio.
@@ -220,14 +220,14 @@ class NavegacionMovimientosTest {
         esperar("Inventada 1")
         pantalla.onNodeWithText("Inventada 60").performScrollTo()
         pantalla.onNodeWithText("Inventada 60").assertIsDisplayed()
-        pantalla.onNodeWithText("Buscar").assertIsNotDisplayed()
+        pantalla.onNodeWithContentDescription("Buscar").assertIsNotDisplayed()
 
         // Como al girar el móvil o al volver de otra pestaña: los movimientos se vuelven a leer, y la lista no se pinta
         // hasta tenerlos, así que su posición guardada sigue valiendo.
         recreacion.emulateSavedInstanceStateRestore()
         esperar("Inventada 60")
         pantalla.onNodeWithText("Inventada 60").assertIsDisplayed()
-        pantalla.onNodeWithText("Buscar").assertIsNotDisplayed()
+        pantalla.onNodeWithContentDescription("Buscar").assertIsNotDisplayed()
     }
 
     @Test
@@ -241,9 +241,9 @@ class NavegacionMovimientosTest {
         pantalla.onNode(hasText("Poner") and hasClickAction()).performScrollTo().performClick()
         esperar("Gasto total del mes")
         pantalla.onNodeWithText("Análisis").performClick()
-        esperar("Análisis de ", subcadena = true)
+        esperar("En qué se va")
         pantalla.onNodeWithText("Movimientos").performClick()
-        esperar("Buscar")
+        esperarDescripcion("Buscar")
     }
 
     @Test
@@ -265,7 +265,7 @@ class NavegacionMovimientosTest {
         esperar("Crear una regla con este comercio")
         esperar("Cuenta inventada")
         cerrarLaHoja()
-        esperar("Buscar")
+        esperarDescripcion("Buscar")
     }
 
     @Test
@@ -286,9 +286,9 @@ class NavegacionMovimientosTest {
         cerrarLaHoja()
 
         pantalla.onNodeWithText("Análisis").performClick()
-        esperar("Análisis de ", subcadena = true)
+        esperar("En qué se va")
         pantalla.onNodeWithText("Movimientos").performClick()
-        esperar("Buscar")
+        esperarDescripcion("Buscar")
     }
 
     @Test
@@ -301,7 +301,7 @@ class NavegacionMovimientosTest {
         // El comercio arriba y su movimiento debajo.
         assertEquals(2, pantalla.onAllNodesWithText("Super Inventado", substring = true).fetchSemanticsNodes().size)
         pantalla.onNodeWithText("Análisis").performClick()
-        esperar("Análisis de ", subcadena = true)
+        esperar("En qué se va")
     }
 
     @Test
@@ -324,9 +324,9 @@ class NavegacionMovimientosTest {
         esperar("En qué se ha ido")
 
         pantalla.onNodeWithText("Análisis").performClick()
-        esperar("Análisis de ", subcadena = true)
+        esperar("En qué se va")
         pantalla.onNodeWithText("Movimientos").performClick()
-        esperar("Buscar")
+        esperarDescripcion("Buscar")
     }
 
     @Test
@@ -377,7 +377,7 @@ class NavegacionMovimientosTest {
 
     private fun abrir() {
         pantalla.setContent { TemaConjunta { PantallaMovimientos(app) } }
-        esperar("Buscar")
+        esperarDescripcion("Buscar")
     }
 
     /** Cierra la hoja del detalle como al deslizarla hacia abajo. */

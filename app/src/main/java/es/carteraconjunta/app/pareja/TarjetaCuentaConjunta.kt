@@ -4,7 +4,6 @@ import es.carteraconjunta.app.movimientos.AccionCabecera
 import es.carteraconjunta.app.ui.componentes.Cifra
 import es.carteraconjunta.app.ui.componentes.Cifras
 import es.carteraconjunta.app.ui.componentes.FilaLibro
-import es.carteraconjunta.app.ui.componentes.Raya
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -36,7 +35,7 @@ import es.carteraconjunta.core.pareja.ResumenConjunta
  * Con los importes ocultos se tapan las cifras y se queda el tanto por ciento de lo que ha salido, que no delata ninguna.
  *
  * Con [presupuesto] (en la vista conjunta, donde esta tarjeta va en lugar de «Este mes») lleva el del gasto total, como
- * «Este mes». Sin [conSaldo] no dice el saldo de hoy: ya lo dice la tarjeta de las cuentas.
+ * «Este mes». El saldo de hoy no lo dice: está arriba, en la ficha de la cuenta.
  */
 @Composable
 internal fun TarjetaCuentaConjunta(
@@ -44,7 +43,6 @@ internal fun TarjetaCuentaConjunta(
     modifier: Modifier = Modifier,
     alAbrir: () -> Unit,
     presupuesto: ProgresoPresupuesto? = null,
-    conSaldo: Boolean = true,
 ) {
     val mes = resumen.de(Periodo.ESTE_MES)
     val ano = resumen.de(Periodo.ESTE_ANO)
@@ -70,15 +68,12 @@ internal fun TarjetaCuentaConjunta(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        // La diferencia del año (con su signo, como la del mes) y el saldo.
+        // La diferencia del año, con su signo, como la del mes.
         val conAno = ano.conMovimiento
-        val saldo = resumen.saldo?.takeIf { conSaldo }
-        if (presupuesto != null || conAno || saldo != null) {
+        if (presupuesto != null || conAno) {
             Column {
-                Raya()
                 if (presupuesto != null) PresupuestoDelMes(presupuesto)
                 if (conAno) FilaLibro(stringResource(R.string.pareja_queda_ano, resumen.mes.year), importeEnPantalla(conSigno(ano.queda)), Modifier.aSangre())
-                if (saldo != null) FilaLibro(stringResource(R.string.pareja_saldo_hoy), saldo.enPantalla(), Modifier.aSangre())
             }
         }
     }

@@ -43,11 +43,11 @@ import es.carteraconjunta.app.ui.Movimiento
  * pasa lo que dicen, hasta que deja de pasar.
  */
 
-/** Lo grave que es un [BandaAviso]: espera algo de vosotros (ciruela), es un problema (rojo) o solo informa (tinta). */
+/** Lo grave que es un [BandaAviso]: espera algo de vosotros (rosa), es un problema (rojo) o solo informa (gris). */
 enum class Gravedad { ATENCION, NEGATIVO, INFORMACION }
 
 /**
- * Un aviso en su banda, de borde a borde: el [titulo] (si lo hay) en el color de su [gravedad] y el [texto] en tinta, que
+ * Un aviso en su propia tarjeta, del color suave de su [gravedad]: el [titulo] (si lo hay) en el color de su [gravedad] y el [texto] en tinta, que
  * dice qué pasa y cómo se arregla; con [accion], el botón que lo arregla. El fondo es la versión suave del color, así que
  * nunca depende solo de él. Se lee entero de una vez.
  */
@@ -64,15 +64,15 @@ fun BandaAviso(
     val (color, fondo) = when (gravedad) {
         Gravedad.ATENCION -> c.atencion to c.atencionSuave
         Gravedad.NEGATIVO -> c.negativo to c.negativoSuave
-        Gravedad.INFORMACION -> MaterialTheme.colorScheme.onSurfaceVariant to colorBaldosa()
+        Gravedad.INFORMACION -> MaterialTheme.colorScheme.onSurfaceVariant to colorDePieza()
     }
     Column(
         modifier
             .fillMaxWidth()
-            .aSangre()
+            .clip(MaterialTheme.shapes.large)
             .background(fondo)
             .padding(horizontal = Espacio.margen)
-            .padding(top = 14.dp, bottom = if (accion == null) 14.dp else Espacio.xs),
+            .padding(top = Espacio.l, bottom = if (accion == null) Espacio.l else 6.dp),
     ) {
         Row(Modifier.semantics(mergeDescendants = true) {}, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Icon(
@@ -108,8 +108,7 @@ fun BandaAviso(
 }
 
 /**
- * Algo que espera una decisión vuestra, en una banda de borde a borde que se toca entera: el [titulo] en ciruela, que es el
- * color de lo de los dos, y lo que hay que saber en [detalle]. Se va cuando está resuelto.
+ * Algo que espera una decisión vuestra, en una tarjeta que se toca entera: el [titulo] y lo que hay que saber en [detalle]. Se va cuando está resuelto.
  */
 @Composable
 fun BandaPendiente(titulo: String, detalle: String?, modifier: Modifier = Modifier, alTocar: () -> Unit) {
@@ -117,11 +116,11 @@ fun BandaPendiente(titulo: String, detalle: String?, modifier: Modifier = Modifi
     Row(
         modifier
             .fillMaxWidth()
-            .aSangre()
+            .clip(MaterialTheme.shapes.large)
             .background(c.atencionSuave)
             .clickable(role = Role.Button, onClick = alTocar)
             .heightIn(min = 60.dp)
-            .padding(horizontal = Espacio.margen, vertical = 10.dp),
+            .padding(horizontal = Espacio.margen, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Espacio.m),
     ) {

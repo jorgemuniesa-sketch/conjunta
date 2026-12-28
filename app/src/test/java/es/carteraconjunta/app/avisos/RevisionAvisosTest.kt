@@ -252,6 +252,18 @@ class RevisionAvisosTest {
         assertEquals(emptyList<Aviso>(), revisar())
     }
 
+    /** Sin haber leído los bancos en toda la semana, «0 € de gastos» sería mentira. */
+    @Test
+    fun sinLeerLosBancosEnLaSemanaNoHayResumen() = runTest {
+        ahora = LUNES
+        datos.cuenta("p1", titular = "p1", ultimaLectura = LUNES - 20 * DIA)
+        assertTrue(revisar().none { it is Aviso.ResumenSemanal })
+        // Con una leída, sí.
+        ahora += 1
+        datos.cuenta("conj", titular = "conjunta", ultimaLectura = LUNES - DIA)
+        assertTrue(revisar().any { it is Aviso.ResumenSemanal })
+    }
+
     @Test
     fun resumenElLunesDespuesDeLaLecturaDeLaMananaYSiNoSePudoElMartes() {
         val semana = LocalDate.parse("2026-09-28")..LocalDate.parse("2026-10-04")

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- La ficha del icono de un widget de color. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@color/escritorio_ficha" />
+    <corners android:radius="9dp" />
+</shape>

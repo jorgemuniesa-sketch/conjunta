@@ -41,7 +41,6 @@ import es.carteraconjunta.app.ui.componentes.BandaAviso
 import es.carteraconjunta.app.ui.componentes.Entrar
 import es.carteraconjunta.app.ui.componentes.Frase
 import es.carteraconjunta.app.ui.componentes.Seccion
-import es.carteraconjunta.app.ui.componentes.lineaDeLibro
 import es.carteraconjunta.core.avisos.NivelUso
 import es.carteraconjunta.core.avisos.ReglasEstado
 import kotlinx.coroutines.Dispatchers
@@ -132,7 +131,7 @@ private enum class Como { BIEN, ATENCION, NADA }
 
 /**
  * Una fila: el nombre de la cosa y, debajo, lo que se sabe de ella, como las del menú de Ajustes; lo que pide atención, en
- * ciruela y en negrita. Si algo lo arregla, la fila se toca y dice a dónde lleva. Para quien no ve el color, el estado se dice.
+ * rosa y en negrita. Si algo lo arregla, la fila se toca y dice a dónde lleva. Para quien no ve el color, el estado se dice.
  */
 @Composable
 private fun FilaEstado(
@@ -153,7 +152,6 @@ private fun FilaEstado(
     Row(
         Modifier
             .fillMaxWidth()
-            .lineaDeLibro(columna = false)
             .then(if (accion != null) Modifier.clickable(onClickLabel = accion.first, role = Role.Button, onClick = accion.second) else Modifier)
             .semantics(mergeDescendants = true) { stateDescription = dicho }
             .padding(horizontal = Espacio.margen, vertical = Espacio.m),
@@ -317,7 +315,7 @@ private fun FilaVersion(e: EstadoMovil) {
 }
 
 /**
- * En la pantalla de las notificaciones de Trade Republic, si no llegan: qué pasa y el paso que lo arregla, en ciruela. Si
+ * En la pantalla de las notificaciones de Trade Republic, si no llegan: qué pasa y el paso que lo arregla, en rosa. Si
  * no pasa nada, nada.
  */
 @Composable

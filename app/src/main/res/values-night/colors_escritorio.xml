@@ -1,12 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Los widgets en oscuro, con los colores oscuros de «Dos tintas» (ui/Colores.kt), copiados a mano. -->
+<!-- Los colores de los widgets que cambian en modo oscuro (ver values/colors_escritorio.xml). -->
 <resources>
-    <color name="escritorio_fondo">#FF101116</color>
-    <color name="escritorio_texto">#FFEFF0F3</color>
-    <color name="escritorio_texto_suave">#FFA9ADB8</color>
-    <color name="escritorio_positivo">#FF5FD39C</color>
-    <color name="escritorio_negativo">#FFFF8A80</color>
-    <color name="escritorio_pista">#FF242731</color>
-    <color name="escritorio_hueso">#FF242731</color>
-    <color name="escritorio_pasado">#FF565B68</color>
+    <color name="escritorio_fondo">#FF231F2D</color>
+    <color name="escritorio_texto">#FFF8F5FC</color>
+    <color name="escritorio_texto_suave">#FFB0A8C0</color>
+    <color name="escritorio_pista">#FF322C3F</color>
+    <color name="escritorio_gastado">#FFCBB8FF</color>
+    <color name="escritorio_pasado">#FF5B5170</color>
+    <color name="escritorio_hueso">#FF322C3F</color>
 </resources>

@@ -46,8 +46,8 @@ import es.carteraconjunta.app.ui.Espacio
  */
 
 /**
- * La hoja inferior de la app: sube desde abajo sobre un velo, sobre el papel, con las esquinas de arriba
- * apenas redondeadas y un asa pequeña. Se abre ya entera (sin el medio camino de Material) y deja sitio a la barra de navegación.
+ * La hoja inferior de la app: sube desde abajo sobre un velo, con las esquinas de arriba
+ * bien redondas y un asa pequeña. Se abre ya entera (sin el medio camino de Material) y deja sitio a la barra de navegación.
  * Con [titulo], lo pinta arriba con la letra de los títulos. Con [desplazable], lo de dentro se desplaza si no cabe
  * (un formulario con la letra grande en un móvil pequeño): sin eso, sus botones de abajo quedaban fuera de la pantalla y
  * no se podían tocar. No se usa con una lista perezosa dentro, que ya se desplaza sola.
@@ -63,9 +63,9 @@ fun HojaInferior(
     ModalBottomSheet(
         onDismissRequest = alCerrar,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp),
-        containerColor = colorTarjeta(),
-        scrimColor = MaterialTheme.colorScheme.scrim.copy(alpha = 0.42f),
+        shape = RoundedCornerShape(topStart = 36.dp, topEnd = 36.dp),
+        containerColor = MaterialTheme.colorScheme.background,
+        scrimColor = MaterialTheme.colorScheme.scrim.copy(alpha = 0.6f),
         dragHandle = { Asa() },
     ) {
         Column(
@@ -128,7 +128,7 @@ fun DialogoConfirmar(
                 colors = if (destructivo) {
                     ButtonDefaults.buttonColors(containerColor = Conjunta.colores.negativo, contentColor = MaterialTheme.colorScheme.surface)
                 } else {
-                    ButtonDefaults.buttonColors()
+                    coloresDeBoton()
                 },
             ) { Text(confirmar) }
         },

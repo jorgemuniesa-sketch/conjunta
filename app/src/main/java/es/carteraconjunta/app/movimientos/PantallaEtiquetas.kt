@@ -1,60 +1,62 @@
 package es.carteraconjunta.app.movimientos
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
-import es.carteraconjunta.app.ui.componentes.Boton
-import es.carteraconjunta.app.ui.componentes.BotonTexto
-import es.carteraconjunta.app.ui.componentes.CabeceraInterior
-import es.carteraconjunta.app.ui.componentes.DialogoConfirmar
-import es.carteraconjunta.app.ui.componentes.FilaLibro
-import es.carteraconjunta.app.ui.componentes.HojaInferior
-import es.carteraconjunta.app.ui.componentes.Raya
 import androidx.annotation.DrawableRes
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.text.TextRange
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
 import es.carteraconjunta.app.ui.Espacio
+import es.carteraconjunta.app.ui.componentes.Boton
+import es.carteraconjunta.app.ui.componentes.BotonPequeno
+import es.carteraconjunta.app.ui.componentes.BotonTexto
+import es.carteraconjunta.app.ui.componentes.CabeceraInterior
 import es.carteraconjunta.app.ui.componentes.Cargando
+import es.carteraconjunta.app.ui.componentes.DialogoConfirmar
 import es.carteraconjunta.app.ui.componentes.EstadoVacio
+import es.carteraconjunta.app.ui.componentes.FilaLibro
+import es.carteraconjunta.app.ui.componentes.HojaInferior
 import es.carteraconjunta.app.ui.componentes.LocalCalculo
 import es.carteraconjunta.app.ui.componentes.SelectorVista
 import es.carteraconjunta.app.ui.componentes.Tarjeta
@@ -130,7 +132,6 @@ internal fun PantallaEtiquetas(
                     item(key = "titulo") { TextoSuave(stringResource(R.string.movimientos_etiquetas_descripcion)) }
                     item(key = "lista") {
                         Tarjeta(relleno = 0.dp, separacion = 0.dp) {
-                            Raya()
                             etiquetas.resumenes.forEach { resumen -> FilaEtiqueta(resumen) { alAbrir(resumen) } }
                         }
                     }
@@ -158,10 +159,7 @@ internal fun PantallaEtiquetas(
 private fun PieEtiquetas(alBuscar: () -> Unit) {
     Column(Modifier.fillMaxWidth().padding(top = Espacio.xs), verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
         TextoSuave(stringResource(R.string.movimientos_etiquetas_pie))
-        BotonTexto(onClick = alBuscar, modifier = Modifier.offset(x = -Espacio.s).heightIn(min = 48.dp)) {
-            Icon(painterResource(R.drawable.ic_buscar), contentDescription = null, modifier = Modifier.size(18.dp))
-            Text(stringResource(R.string.movimientos_etiquetas_vacio_accion), Modifier.padding(start = Espacio.s))
-        }
+        BotonPequeno(stringResource(R.string.movimientos_etiquetas_vacio_accion), icono = R.drawable.ic_buscar, onClick = alBuscar)
     }
 }
 
@@ -348,7 +346,6 @@ private fun TotalEtiqueta(r: ResumenEtiqueta) {
         )
         if (conIngresos || (r.invertido != Dinero.CERO && !soloInvertido)) {
             Tarjeta(relleno = 0.dp, separacion = 0.dp) {
-                Raya()
                 if (r.invertido != Dinero.CERO) FilaLibro(stringResource(R.string.movimientos_etiqueta_invertido), r.invertido.formatear(), apagado = true)
                 if (conIngresos) {
                     FilaLibro(stringResource(R.string.movimientos_etiqueta_ingresado), "+" + r.ingresos.formatear())
@@ -362,7 +359,7 @@ private fun TotalEtiqueta(r: ResumenEtiqueta) {
 /** Renombrar, borrar y abrir el buscador con la etiqueta. */
 @Composable
 private fun AccionesEtiqueta(alRenombrar: () -> Unit, alBorrar: () -> Unit, alBuscar: () -> Unit) {
-    Row(Modifier.fillMaxWidth().offset(x = -Espacio.s), horizontalArrangement = Arrangement.spacedBy(Espacio.xs)) {
+    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
         BotonTexto(R.drawable.ic_editar, stringResource(R.string.movimientos_etiqueta_renombrar), alRenombrar)
         BotonTexto(R.drawable.ic_papelera, stringResource(R.string.borrar), alBorrar)
         BotonTexto(R.drawable.ic_buscar, stringResource(R.string.movimientos_etiqueta_buscador), alBuscar)
@@ -370,12 +367,7 @@ private fun AccionesEtiqueta(alRenombrar: () -> Unit, alBorrar: () -> Unit, alBu
 }
 
 @Composable
-private fun BotonTexto(@DrawableRes icono: Int, texto: String, alPulsar: () -> Unit) {
-    BotonTexto(onClick = alPulsar, modifier = Modifier.heightIn(min = 48.dp)) {
-        Icon(painterResource(icono), contentDescription = null, modifier = Modifier.size(18.dp))
-        Text(texto, Modifier.padding(start = Espacio.s), maxLines = 1)
-    }
-}
+private fun BotonTexto(@DrawableRes icono: Int, texto: String, alPulsar: () -> Unit) = BotonPequeno(texto, icono = icono, onClick = alPulsar)
 
 /**
  * La hoja para renombrar una etiqueta en todos sus movimientos ([enTodas]): el campo arriba, con el teclado abierto y

@@ -366,4 +366,5 @@
     <string name="lista_frase_solo_entra">**%1$s** cobrados y nada gastado.</string>
     <string name="lista_frase_sin_movimientos">Sin movimientos en %1$s.</string>
     <string name="lista_frase_nada">Sin gastos ni ingresos.</string>
+    <string name="lista_gastos">Gastos</string>
 </resources>
