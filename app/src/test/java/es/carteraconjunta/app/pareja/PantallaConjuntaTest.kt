@@ -71,30 +71,22 @@ class PantallaConjuntaTest {
             "De lo que entra, 850,00\u00A0€ son traspasos de vuestras cuentas, que no son un ingreso, y 1.102,00\u00A0€ llegan de fuera.",
         )
         esperar("Diferencia en ${hoy.year}")
-        // El saldo de hoy ya lo dice «Lo que hay», a la vista de fábrica: aquí no se repite.
+        // El saldo de hoy ya lo dice la ficha de la cuenta, arriba: aquí no se repite.
         assertEquals(0, pantalla.onAllNodesWithText("Saldo hoy").fetchSemanticsNodes().size)
         // «Queda» parecía lo que hay en la cuenta, justo encima de «Saldo hoy».
         assertEquals(0, pantalla.onAllNodesWithText("Queda en ${hoy.year}").fetchSemanticsNodes().size)
         nadaDeReparto()
 
         pantalla.onNodeWithText("Conjunta").performClick()
-        esperar("De la cuenta conjunta se han gastado", subcadena = true)
+        esperar("Dinero en la conjunta")
         assertEquals(1, secciones())
 
         pantalla.onNodeWithText("Ana").performClick()
-        esperar("Ana ", subcadena = true)
+        esperar("Dinero de Ana")
         pantalla.waitUntil(10_000) { secciones() == 0 }
         pantalla.onNodeWithText("Luis").performClick()
         pantalla.waitForIdle()
         assertEquals(0, secciones())
-    }
-
-    @Test
-    fun conLoQueHayOcultoElSaldoDeHoySaleEnLaDeLaConjunta() {
-        app.preferencias.disposicionInicio = "este_mes,conjunta,-patrimonio"
-        pantalla.setContent { TemaConjunta { PantallaPanel(app) } }
-        esperar("Cuenta conjunta")
-        esperar("Saldo hoy")
     }
 
     @Test
@@ -104,12 +96,12 @@ class PantallaConjuntaTest {
         app.preferencias.elegirVista(Vista.CONJUNTA)
         pantalla.setContent { TemaConjunta { PantallaPanel(app) } }
         // De fábrica viene oculta, pero en su vista es de lo que se trata: el mes, su presupuesto y lo que entra y sale.
-        esperar("De la cuenta conjunta se han gastado", subcadena = true)
+        esperar("Dinero en la conjunta")
         esperar("Gasto total del mes")
         cifra("Entra", "1.952,00\u00A0€")
         assertEquals(1, secciones())
         // Aunque se pida además en su sitio, sale una vez.
-        pantalla.runOnIdle { app.preferencias.disposicionInicio = "este_mes,conjunta,patrimonio" }
+        pantalla.runOnIdle { app.preferencias.disposicionInicio = "este_mes,conjunta" }
         pantalla.waitForIdle()
         assertEquals(1, secciones())
     }
@@ -332,7 +324,7 @@ class PantallaConjuntaTest {
 
     /** De fábrica viene oculta: aquí, en su sitio. */
     private fun conLaConjuntaALaVista() {
-        app.preferencias.disposicionInicio = "este_mes,conjunta,patrimonio"
+        app.preferencias.disposicionInicio = "este_mes,conjunta"
     }
 
     /** Cuántas veces sale la sección de la cuenta conjunta: su título, no la entrada del menú. */

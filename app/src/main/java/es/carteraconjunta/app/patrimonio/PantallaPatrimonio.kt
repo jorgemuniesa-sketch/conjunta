@@ -20,38 +20,38 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
-import es.carteraconjunta.app.analisis.FormatoAnalisis
 import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.componentes.AyudaPlegada
 import es.carteraconjunta.app.ui.componentes.CabeceraInterior
 import es.carteraconjunta.app.ui.componentes.Esqueleto
+import es.carteraconjunta.app.ui.componentes.EstadoVacio
+import es.carteraconjunta.app.ui.componentes.FichaIcono
 import es.carteraconjunta.app.ui.componentes.FilaLibro
-import es.carteraconjunta.app.ui.componentes.Frase
 import es.carteraconjunta.app.ui.componentes.Hueso
 import es.carteraconjunta.app.ui.componentes.HuesoDeFila
 import es.carteraconjunta.app.ui.componentes.ParteDeTira
+import es.carteraconjunta.app.ui.componentes.Portada
 import es.carteraconjunta.app.ui.componentes.Seccion
 import es.carteraconjunta.app.ui.componentes.Segmentado
-import es.carteraconjunta.app.ui.componentes.Tira
-import es.carteraconjunta.app.ui.componentes.importeEnPantalla
-import es.carteraconjunta.app.ui.componentes.lineaDeLibro
-import es.carteraconjunta.app.ui.graficos.textoCambio
-import es.carteraconjunta.app.ui.componentes.EstadoVacio
 import es.carteraconjunta.app.ui.componentes.SelectorVista
+import es.carteraconjunta.app.ui.componentes.Tira
 import es.carteraconjunta.app.ui.componentes.enPantalla
 import es.carteraconjunta.app.ui.componentes.nombresVista
+import es.carteraconjunta.app.ui.componentes.vistaDe
 import es.carteraconjunta.app.ui.componentes.vistaElegida
 import es.carteraconjunta.app.ui.graficos.Formato
 import es.carteraconjunta.app.ui.graficos.Graficas
 import es.carteraconjunta.app.ui.graficos.PuntoEvolucion
 import es.carteraconjunta.app.ui.graficos.SerieEvolucion
 import es.carteraconjunta.app.ui.graficos.TarjetaEvolucion
+import es.carteraconjunta.app.ui.graficos.textoCambio
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.modelo.Titular
@@ -72,6 +72,7 @@ private enum class Modo { POR_TIPO, POR_CUENTA }
 private class Serie(
     val nombre: String,
     val detalle: String?,
+    val bloque: Color,
     val sinSaldo: Boolean,
     val valor: (PuntoPatrimonio) -> Dinero,
 )
@@ -111,7 +112,7 @@ internal fun ContenidoPatrimonio(app: AppConjunta, alVolver: () -> Unit, modifie
                     val conCartera = deVista.partes.any { it.tipo == TipoParte.CARTERA }
                     val real = if (conCartera) modo else Modo.POR_CUENTA
                     val series = series(deVista, real, nombre)
-                    Column(verticalArrangement = Arrangement.spacedBy(Espacio.l)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(Espacio.entreSecciones)) {
                         Hoy(deVista, vista, nombres.getValue(vista))
                         Evolucion(deVista)
                     }
@@ -128,10 +129,8 @@ internal fun ContenidoPatrimonio(app: AppConjunta, alVolver: () -> Unit, modifie
 @Composable
 private fun EsqueletoPatrimonio() {
     Esqueleto {
-        Hueso(Modifier.fillMaxWidth(0.85f).height(32.dp))
-        Hueso(Modifier.fillMaxWidth(0.7f).height(16.dp))
-        Hueso(Modifier.fillMaxWidth().height(200.dp))
-        Hueso(Modifier.fillMaxWidth().height(48.dp))
+        Hueso(Modifier.fillMaxWidth().height(160.dp), MaterialTheme.shapes.extraLarge)
+        Hueso(Modifier.fillMaxWidth().height(260.dp), MaterialTheme.shapes.large)
         repeat(3) { HuesoDeFila() }
     }
 }
@@ -139,10 +138,11 @@ private fun EsqueletoPatrimonio() {
 /** Las series del desglose en [modo]. */
 @Composable
 private fun series(patrimonio: PatrimonioDeVista, modo: Modo, nombre: (Persona) -> String): List<Serie> {
+    val c = Conjunta.colores
     return when (modo) {
         Modo.POR_TIPO -> listOf(
-            Serie(stringResource(R.string.diseno_parte_cuentas), null, false) { it.efectivo },
-            Serie(stringResource(R.string.diseno_parte_cartera), stringResource(R.string.patrimonio_cartera_ayuda), false) { it.cartera },
+            Serie(stringResource(R.string.diseno_parte_cuentas), null, c.total, false) { it.efectivo },
+            Serie(stringResource(R.string.diseno_parte_cartera), stringResource(R.string.patrimonio_cartera_ayuda), c.menta, false) { it.cartera },
         )
         Modo.POR_CUENTA -> patrimonio.partes.map { parte ->
             when (parte.tipo) {
@@ -156,12 +156,14 @@ private fun series(patrimonio: PatrimonioDeVista, modo: Modo, nombre: (Persona) 
                     Serie(
                         cuenta.alias?.takeIf { it.isNotBlank() } ?: cuenta.nombre,
                         stringResource(R.string.patrimonio_cuenta_detalle, cuenta.banco, titular),
+                        c.de(vistaDe(cuenta.titular)),
                         sinSaldo = cuenta.saldo == null,
                     ) { it.de(parte) }
                 }
                 TipoParte.CARTERA -> Serie(
                     stringResource(R.string.patrimonio_cartera_de, nombre(parte.persona!!)),
                     stringResource(R.string.patrimonio_cartera_detalle),
+                    c.menta,
                     false,
                 ) { it.de(parte) }
             }
@@ -169,29 +171,25 @@ private fun series(patrimonio: PatrimonioDeVista, modo: Modo, nombre: (Persona) 
     }
 }
 
-/** Lo de hoy en una frase; lo que ha cambiado lo dice el dibujo de debajo. */
+/** Lo de hoy; lo que ha cambiado lo dice el gráfico de debajo. */
 @Composable
 private fun Hoy(patrimonio: PatrimonioDeVista, vista: Vista, nombreVista: String) {
-    val hoy = patrimonio.hoy
-    val cuanto = importeEnPantalla(FormatoAnalisis.eurosRedondos(hoy.total))
-    Column(verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
-        Frase(
-            when (vista) {
-                Vista.TOTAL -> stringResource(R.string.patrimonio_frase_total, cuanto)
-                Vista.CONJUNTA -> stringResource(R.string.patrimonio_frase_conjunta, cuanto)
-                else -> stringResource(R.string.patrimonio_frase_persona, nombreVista, cuanto)
-            },
-        )
-        if (!patrimonio.conHistoria) {
-            Text(stringResource(R.string.patrimonio_sin_historia), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
+    Portada(
+        etiqueta = when (vista) {
+            Vista.TOTAL -> stringResource(R.string.patrimonio_portada_total)
+            Vista.CONJUNTA -> stringResource(R.string.patrimonio_portada_conjunta)
+            else -> stringResource(R.string.patrimonio_portada_persona, nombreVista)
+        },
+        cifra = patrimonio.hoy.total.enPantalla(),
+        vista = vista,
+    ) {
+        if (!patrimonio.conHistoria) Text(stringResource(R.string.patrimonio_sin_historia), style = MaterialTheme.typography.bodyMedium)
     }
 }
 
 @Composable
 private fun Evolucion(patrimonio: PatrimonioDeVista) {
     if (!patrimonio.conHistoria) return
-    // El patrimonio entero en tinta, como en Inicio: no es ni las cuentas ni la cartera.
     val principal = Conjunta.colores.patrimonio
     val total = stringResource(R.string.patrimonio_total)
     val deGrafico = remember(principal, total) { listOf(SerieEvolucion(total, principal)) }
@@ -225,11 +223,11 @@ private fun EnQueEsta(patrimonio: PatrimonioDeVista, series: List<Serie>, modo: 
         // Con muchas partes no caben los nombres debajo de cada trozo: entonces lo que pesa cada una lo dicen las filas.
         val conTira = series.size in 2..PARTES_EN_LA_TIRA && total.centimos > 0
         if (conTira) {
-            Box(Modifier.lineaDeLibro(columna = false).padding(horizontal = Espacio.margen)) {
+            Box(Modifier.padding(horizontal = Espacio.margen)) {
                 Tira(
                     series.map { s ->
                         val suyo = s.valor(patrimonio.hoy)
-                        ParteDeTira(s.nombre, Formato.porcentaje(parteDe(suyo, total)), suyo.centimos.coerceAtLeast(0).toFloat() / total.centimos)
+                        ParteDeTira(s.nombre, Formato.porcentaje(parteDe(suyo, total)), suyo.centimos.coerceAtLeast(0).toFloat() / total.centimos, s.bloque)
                     },
                 )
             }
@@ -244,6 +242,7 @@ private fun FilaParte(serie: Serie, patrimonio: PatrimonioDeVista, total: Dinero
     val hoy = serie.valor(patrimonio.hoy)
     FilaLibro(
         titulo = serie.nombre,
+        icono = { FichaIcono(if (serie.bloque == Conjunta.colores.menta) R.drawable.ic_cat_inversion else R.drawable.ic_cuentas, serie.bloque) },
         importe = hoy.enPantalla(),
         detalle = if (serie.sinSaldo) stringResource(R.string.patrimonio_sin_saldo) else serie.detalle,
         nota = if (conPeso) Formato.porcentaje(parteDe(hoy, total)) else null,

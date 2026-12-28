@@ -1,10 +1,5 @@
 package es.carteraconjunta.app.bancos
 
-import androidx.compose.ui.text.font.FontWeight
-import es.carteraconjunta.app.ui.componentes.CirculosDeFila
-import es.carteraconjunta.app.ui.componentes.Dato
-import es.carteraconjunta.app.ui.componentes.vistaDe
-import es.carteraconjunta.core.banco.NombreCuenta
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
@@ -19,22 +14,27 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
 import es.carteraconjunta.app.datos.db.CuentaE
 import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
+import es.carteraconjunta.app.ui.componentes.Dato
+import es.carteraconjunta.app.ui.componentes.FichaIcono
 import es.carteraconjunta.app.ui.componentes.alineadoConPrimeraLinea
+import es.carteraconjunta.app.ui.componentes.vistaDe
 import es.carteraconjunta.core.Fechas
 import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.avisos.ReglasEstado
+import es.carteraconjunta.core.banco.NombreCuenta
 import es.carteraconjunta.core.banco.TiempoDicho
 import es.carteraconjunta.core.modelo.EstadoCuenta
 import es.carteraconjunta.core.modelo.Titular
-import kotlinx.coroutines.delay
 import java.time.Instant
 import java.time.LocalDate
+import kotlinx.coroutines.delay
 
 /*
  * Cómo se dice lo de una cuenta en la tarjeta de Inicio, en la lista de cuentas y en la pantalla de una cuenta: su
@@ -130,10 +130,10 @@ private const val MINUTO_MS = 60_000L
 internal fun bancoYCifras(cuenta: CuentaE): String =
     cuenta.ibanLast4?.takeIf { it.isNotBlank() }?.let { stringResource(R.string.bancos_iban, cuenta.bank, it) } ?: cuenta.bank
 
-/** De quién es una cuenta, con los dos círculos: el banco y el nombre van escritos al lado. */
+/** La ficha de una cuenta, del color de quien es: el banco y el nombre van escritos al lado. */
 @Composable
 internal fun IconoCuenta(cuenta: CuentaE, modifier: Modifier = Modifier) {
-    CirculosDeFila(vistaDe(Titular.deId(cuenta.owner)), modifier)
+    FichaIcono(if (FormatoCuentas.esBroker(cuenta)) R.drawable.ic_cat_efectivo else R.drawable.ic_cuentas, Conjunta.colores.de(vistaDe(Titular.deId(cuenta.owner))), modifier)
 }
 
 /** Nombre que se enseña de un titular. */
@@ -153,7 +153,7 @@ internal fun textoAviso(aviso: AvisoCuenta): String = when (aviso) {
     is AvisoCuenta.SinLeer -> stringResource(R.string.bancos_aviso_sin_leer, diaSinLeer(aviso.desde))
 }
 
-/** El aviso de una cuenta en su fila: un icono y una línea en ciruela, que dicen lo que pasa sin depender del color. */
+/** El aviso de una cuenta en su fila: un icono y una línea en rosa, que dicen lo que pasa sin depender del color. */
 @Composable
 internal fun LineaAviso(aviso: AvisoCuenta, modifier: Modifier = Modifier) {
     val color = Conjunta.colores.atencion
@@ -169,7 +169,7 @@ internal fun LineaAviso(aviso: AvisoCuenta, modifier: Modifier = Modifier) {
 }
 
 /**
- * El plazo del permiso del banco en una fila: con su marca si va bien; si hay que renovarlo, en ciruela, con el
+ * El plazo del permiso del banco en una fila: con su marca si va bien; si hay que renovarlo, en rosa, con el
  * icono de aviso y la frase que lo dice.
  */
 @Composable

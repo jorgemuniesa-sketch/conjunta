@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- El papel (PapelClaro / PapelOscuro de ui/Colores.kt), para la ventana al arrancar: el mismo de la primera pantalla. -->
-    <color name="fondo_ventana">#FFFFFF</color>
-    <!-- Las dos tintas y lo que se pisan (ColoresConjunta), para lo que se pinta fuera de Compose: el arranque y los widgets. -->
-    <color name="tinta_uno">#2453D6</color>
-    <color name="tinta_dos">#F08A24</color>
-    <color name="tinta_ambos">#54274F</color>
-    <color name="tinta_hueco">#D9DBE1</color>
+    <!-- El fondo de la app (esquemaDe en ui/Tema.kt), para la ventana al arrancar: el mismo de la primera pantalla. -->
+    <color name="fondo_ventana">#F2EFF7</color>
+    <!-- El color de cada uno, donde se pisan y el hueco (ColoresConjunta), para lo que se pinta fuera de Compose: el arranque y los widgets. -->
+    <color name="tinta_uno">#9FD0FF</color>
+    <color name="tinta_dos">#FFB492</color>
+    <color name="tinta_ambos">#FFDBE6</color>
+    <color name="tinta_hueco">#DDD6E8</color>
 </resources>

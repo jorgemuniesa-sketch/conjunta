@@ -276,7 +276,7 @@ class NotasYEtiquetasTest {
 
     private fun abrirMovimientos() {
         pantalla.setContent { TemaConjunta { PantallaMovimientos(app) } }
-        esperar("Buscar")
+        esperar("Palabras clave")
     }
 
     private fun cerrarLaHoja() {

@@ -86,7 +86,7 @@ class PantallaPorRevisarTest {
         assertTrue(cabecera < alturas.first())
 
         pantalla.onNodeWithText("Movimientos").performClick()
-        esperar("Buscar")
+        esperar("Palabras clave")
     }
 
     @Test
@@ -135,7 +135,7 @@ class PantallaPorRevisarTest {
         assertEquals(RepositorioMovimientos.PRIORIDAD_DEJAR, regla.priority)
 
         pantalla.onNodeWithText("Movimientos").performClick()
-        esperar("Buscar")
+        esperar("Palabras clave")
         esperar("Alfareria Inventada")
         assertEquals(0, pantalla.onAllNodesWithText("sin saber de qué", substring = true).fetchSemanticsNodes().size)
 
@@ -236,7 +236,7 @@ class PantallaPorRevisarTest {
 
     private fun abrir() {
         pantalla.setContent { TemaConjunta { PantallaMovimientos(app) } }
-        esperar("Buscar")
+        esperar("Palabras clave")
     }
 
     private fun categoriaDe(id: String, cuenta: String = "conjunta"): Pair<String?, String?> =

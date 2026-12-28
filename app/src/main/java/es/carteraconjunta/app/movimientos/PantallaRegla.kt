@@ -1,24 +1,16 @@
 package es.carteraconjunta.app.movimientos
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
-import es.carteraconjunta.app.ui.Conjunta
-import es.carteraconjunta.app.ui.componentes.Boton
-import es.carteraconjunta.app.ui.componentes.BotonContorno
-import es.carteraconjunta.app.ui.componentes.CabeceraInterior
-import es.carteraconjunta.app.ui.componentes.Dato
-import es.carteraconjunta.app.ui.componentes.FilaLibro
-import es.carteraconjunta.app.ui.componentes.Raya
-import es.carteraconjunta.app.ui.componentes.Seccion
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -30,14 +22,15 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.pluralStringResource
@@ -49,10 +42,18 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
+import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
+import es.carteraconjunta.app.ui.componentes.Boton
+import es.carteraconjunta.app.ui.componentes.BotonContorno
+import es.carteraconjunta.app.ui.componentes.CabeceraInterior
 import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
+import es.carteraconjunta.app.ui.componentes.Dato
+import es.carteraconjunta.app.ui.componentes.FilaLibro
 import es.carteraconjunta.app.ui.componentes.LocalCalculo
+import es.carteraconjunta.app.ui.componentes.Seccion
 import es.carteraconjunta.app.ui.componentes.Tarjeta
+import es.carteraconjunta.app.ui.componentes.colorTarjeta
 import es.carteraconjunta.core.Fechas
 import es.carteraconjunta.core.categorias.Categorizador
 import es.carteraconjunta.core.modelo.Categoria
@@ -152,13 +153,11 @@ internal fun PantallaRegla(app: AppConjunta, borrador: BorradorRegla, volverA: S
             // Una regla por cuenta no tiene palabra que escribir: es la cuenta, tal cual la da el banco.
             if (borrador.porCuenta) {
                 Tarjeta(relleno = 0.dp, separacion = 0.dp) {
-                    Raya()
                     Dato(stringResource(R.string.movimientos_regla_cuenta), borrador.comercio, detalle = stringResource(R.string.movimientos_detalle_fuera))
                 }
             } else Column(verticalArrangement = Arrangement.spacedBy(Espacio.l)) {
                 if (borrador.comercio.isNotBlank()) {
                     Tarjeta(relleno = 0.dp, separacion = 0.dp) {
-                        Raya()
                         Dato(stringResource(R.string.movimientos_regla_comercio), borrador.comercio)
                     }
                 }
@@ -211,9 +210,9 @@ internal fun PantallaRegla(app: AppConjunta, borrador: BorradorRegla, volverA: S
         }
 
         // El recuento y el botón, siempre a la vista: nadie guarda sin haber visto cuántos movimientos cambian.
-        Box(Modifier.fillMaxWidth().height(1.5.dp).background(Conjunta.colores.raya))
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = Espacio.margen, vertical = Espacio.m),
+            Modifier.fillMaxWidth().padding(horizontal = Espacio.margen, vertical = Espacio.s)
+                .clip(MaterialTheme.shapes.large).background(colorTarjeta()).padding(start = Espacio.margen, end = Espacio.m, top = Espacio.m, bottom = Espacio.m),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Espacio.m),
         ) {

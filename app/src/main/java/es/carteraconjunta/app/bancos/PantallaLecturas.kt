@@ -38,7 +38,6 @@ import es.carteraconjunta.app.ui.componentes.FilaLibro
 import es.carteraconjunta.app.ui.componentes.PantallaInterior
 import es.carteraconjunta.app.ui.componentes.Tarjeta
 import es.carteraconjunta.app.ui.componentes.alineadoConPrimeraLinea
-import es.carteraconjunta.app.ui.componentes.lineaDeLibro
 import es.carteraconjunta.core.banco.DiaDeLecturas
 import es.carteraconjunta.core.banco.HistorialLecturas
 import es.carteraconjunta.core.banco.LecturaDelHistorial
@@ -253,7 +252,6 @@ private fun Fila(@DrawableRes icono: Int, color: Color, contenido: @Composable (
     Row(
         Modifier
             .fillMaxWidth()
-            .lineaDeLibro(columna = false)
             .heightIn(min = 56.dp)
             .padding(horizontal = Espacio.relleno, vertical = Espacio.m)
             .semantics(mergeDescendants = true) {},

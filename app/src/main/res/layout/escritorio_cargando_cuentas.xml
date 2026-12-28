@@ -10,7 +10,7 @@
     android:id="@android:id/background"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/escritorio_fondo"
+    android:background="@drawable/escritorio_bloque_total"
     android:clipToOutline="true"
     android:contentDescription="@string/escritorio_cargando"
     android:orientation="vertical"
@@ -24,11 +24,13 @@
         android:orientation="horizontal">
 
         <ImageView
-            android:id="@+id/escritorio_circulos"
-            android:layout_width="22dp"
-            android:layout_height="14dp"
+            android:layout_width="28dp"
+            android:layout_height="28dp"
+            android:background="@drawable/escritorio_ficha"
             android:importantForAccessibility="no"
-            android:src="@drawable/escritorio_circulos_total" />
+            android:padding="5dp"
+            android:src="@drawable/ic_cuentas"
+            android:tint="@color/escritorio_noche" />
 
         <TextView
             android:id="@+id/escritorio_titulo"
@@ -40,7 +42,7 @@
             android:fontFamily="sans-serif-medium"
             android:maxLines="1"
             android:text="@string/escritorio_cuentas"
-            android:textColor="@color/escritorio_texto"
+            android:textColor="@color/escritorio_noche"
             android:textSize="14sp" />
     </LinearLayout>
     <FrameLayout
@@ -51,17 +53,17 @@
     <FrameLayout
         android:layout_width="104dp"
         android:layout_height="26dp"
-        android:background="@drawable/escritorio_hueso" />
+        android:background="@drawable/escritorio_panel" />
 
     <FrameLayout
         android:layout_width="72dp"
         android:layout_height="10dp"
         android:layout_marginTop="10dp"
-        android:background="@drawable/escritorio_hueso" />
+        android:background="@drawable/escritorio_panel" />
 
     <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="6dp"
         android:layout_marginTop="18dp"
-        android:background="@drawable/escritorio_hueso" />
+        android:background="@drawable/escritorio_panel" />
 </LinearLayout>

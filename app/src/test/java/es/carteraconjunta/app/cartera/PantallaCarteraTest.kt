@@ -99,7 +99,7 @@ class PantallaCarteraTest {
         assertEquals(1, pantalla.onAllNodesWithText("Aún sin precio", substring = true).fetchSemanticsNodes().size)
         // Sin participaciones no hay resumen con ceros: se dice qué falta.
         pantalla.onNodeWithText("Aún no hay participaciones").assertExists()
-        assertEquals(0, pantalla.onAllNodesWithText("Vuestros ETF valen", substring = true).fetchSemanticsNodes().size)
+        assertEquals(0, pantalla.onAllNodesWithText("Lo que vale vuestra cartera").fetchSemanticsNodes().size)
     }
 
     @Test
@@ -108,7 +108,9 @@ class PantallaCarteraTest {
         abrir()
 
         // 12 participaciones a 110,50 € son 1.326 €; costaron 800 € + 200 €.
-        esperar("Vuestros ETF valen 1.326\u00A0€: 326\u00A0€ más de lo invertido, un 32,6\u00A0%.")
+        esperar("Lo que vale vuestra cartera")
+        esperar("1.326,00\u00A0€")
+        esperar("Gana 326\u00A0€, un 32,6\u00A0%")
         pantalla.onNodeWithText("Con los precios del ${Fechas.corta(hoy.minusDays(1), hoy)}").assertExists()
         pantalla.onNode(hasText("Invertido") and hasText("1.000,00\u00A0€")).assertExists()
         // El 0,20 % de 1.326 € son 2,652 €.
@@ -169,7 +171,7 @@ class PantallaCarteraTest {
         // Un split cambia mucho la cifra: lo pendiente sale desplegado, sin plegarse, y la línea lo nombra.
         esperar("Posible split · 1 cosa por decidir")
         esperar("Hay que cuadrar: el precio ha dado un salto")
-        // Y la frase, que cuenta las participaciones de antes con el precio nuevo, no se da por buena.
+        // Y la portada, que cuenta las participaciones de antes con el precio nuevo, no se da por buena.
         esperar("Puede que no sea la cifra de verdad", subcadena = true)
         esperar("Vuestros ETF")
         val linea = pantalla.onNodeWithText("Posible split · 1 cosa por decidir")
@@ -189,9 +191,10 @@ class PantallaCarteraTest {
 
         pantalla.onNode(hasText("Benito") and hasClickAction()).performClick()
         esperar("ETF de Benito")
-        // 2 participaciones a 110,50 €: en la frase y, al céntimo, en la fila del ETF.
-        esperar("Los ETF de Benito valen 221\u00A0€: 21\u00A0€ más de lo invertido, un 10,5\u00A0%.")
-        assertEquals(1, pantalla.onAllNodesWithText("221,00\u00A0€").fetchSemanticsNodes().size)
+        // 2 participaciones a 110,50 €: en la portada y en la fila del ETF.
+        esperar("Lo que vale la cartera de Benito")
+        esperar("Gana 21\u00A0€, un 10,5\u00A0%")
+        assertEquals(2, pantalla.onAllNodesWithText("221,00\u00A0€").fetchSemanticsNodes().size)
         pantalla.onNodeWithText("No hay planes semanales activos", substring = true).assertExists()
         assertEquals(Vista.P2, app.preferencias.vista.value)
 
@@ -210,7 +213,9 @@ class PantallaCarteraTest {
 
         pantalla.onNode(hasText("MSCI World inventado") and hasClickAction()).performClick()
 
-        esperar("Tenéis 1.326\u00A0€: 326\u00A0€ más de lo invertido, un 32,6\u00A0%.")
+        esperar("Lo que vale")
+        esperar("1.326,00\u00A0€")
+        esperar("Gana 326\u00A0€, un 32,6\u00A0%")
         // Cada trozo va con espacios que no se parten («MSCI World», «Comisión anual 0,20 %»): la línea solo se corta entre
         // ellos. El ISIN va abajo del todo.
         pantalla.onNodeWithText("EUNL · MSCI\u00A0World · Comisión\u00A0anual\u00A00,20\u00A0%").assertExists()
@@ -218,8 +223,8 @@ class PantallaCarteraTest {
         // La posición de las dos personas juntas y la de cada una.
         pantalla.onNode(hasText("Participaciones") and hasText("12")).assertExists()
         pantalla.onNodeWithText("De cada uno").assertExists()
-        pantalla.onNode(hasText("Ana") and hasText("10\u00A0part.\u00A0a\u00A080,00\u00A0€")).assertExists()
-        pantalla.onNode(hasText("Benito") and hasText("2\u00A0part.\u00A0a\u00A0100,00\u00A0€")).assertExists()
+        pantalla.onNode(hasText("Ana") and hasText("10\u00A0part. a\u00A080,00\u00A0€")).assertExists()
+        pantalla.onNode(hasText("Benito") and hasText("2\u00A0part. a\u00A0100,00\u00A0€")).assertExists()
         // El último cierre con su fecha, los planes que lo compran y lo que cuesta al año.
         pantalla.onNodeWithText("110,50\u00A0€").assertExists()
         pantalla.onNodeWithText("Último cierre", substring = true).assertExists()
@@ -268,7 +273,7 @@ class PantallaCarteraTest {
         abrir()
         esperar("Vuestros ETF")
         pantalla.onNode(hasText("MSCI World inventado") and hasClickAction()).performClick()
-        esperar("Tenéis 1.326\u00A0€", subcadena = true)
+        esperar("Lo que vale")
 
         pantalla.onNodeWithText("Borrar").performScrollTo().performClick()
         esperar("¿Borrar MSCI World inventado?")
@@ -543,7 +548,8 @@ class PantallaCarteraTest {
         esperar("Vuestros ETF")
         pantalla.onNode(hasText("MSCI World inventado") and hasClickAction()).performClick()
 
-        esperar("Ana tiene 1.105\u00A0€: 305\u00A0€ más de lo invertido, un 38,1\u00A0%.")
+        esperar("Lo que vale lo de Ana")
+        esperar("Gana 305\u00A0€, un 38,1\u00A0%")
         assertEquals(0, pantalla.onAllNodesWithText("De cada uno").fetchSemanticsNodes().size)
         // Sin planes ni compras, lo dice.
         pantalla.onNodeWithText("Ningún plan semanal compra este ETF.").assertExists()

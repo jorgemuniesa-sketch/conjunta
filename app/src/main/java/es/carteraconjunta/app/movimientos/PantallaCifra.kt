@@ -1,11 +1,5 @@
 package es.carteraconjunta.app.movimientos
 
-import es.carteraconjunta.app.ui.componentes.AyudaPlegada
-import es.carteraconjunta.app.ui.componentes.CabeceraInterior
-import es.carteraconjunta.app.ui.componentes.Cifra
-import es.carteraconjunta.app.ui.componentes.Cifras
-import es.carteraconjunta.app.ui.componentes.FilaLibro
-import es.carteraconjunta.app.ui.componentes.Seccion
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -25,9 +19,16 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
+import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
+import es.carteraconjunta.app.ui.componentes.AyudaPlegada
+import es.carteraconjunta.app.ui.componentes.CabeceraInterior
 import es.carteraconjunta.app.ui.componentes.Cargando
+import es.carteraconjunta.app.ui.componentes.Cifra
+import es.carteraconjunta.app.ui.componentes.Cifras
+import es.carteraconjunta.app.ui.componentes.FilaLibro
 import es.carteraconjunta.app.ui.componentes.LocalCalculo
+import es.carteraconjunta.app.ui.componentes.Seccion
 import es.carteraconjunta.app.ui.componentes.SelectorVista
 import es.carteraconjunta.app.ui.componentes.nombresVista
 import es.carteraconjunta.app.ui.graficos.Formato
@@ -39,11 +40,11 @@ import es.carteraconjunta.core.modelo.Categoria
 import es.carteraconjunta.core.modelo.Cuenta
 import es.carteraconjunta.core.modelo.Movimiento
 import es.carteraconjunta.core.modelo.Vista
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.flowOn
 import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.YearMonth
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
 
 /**
  * De dónde sale una cifra del mes: a donde llevan las cifras de «Este mes» de Inicio, las del resumen del análisis y
@@ -118,6 +119,7 @@ private fun LazyListScope.contenidoDe(
                     fraseDe(datos, t.ingresos),
                     notas = listOfNotNull(d.devueltoComoIngreso.siHay()?.let { stringResource(R.string.movimientos_cifra_incluye_devuelto, it.formatear()) }),
                     ayuda = stringResource(R.string.movimientos_cifra_ayuda_ingresos),
+                    bloque = Conjunta.colores.menta,
                 )
             }
             item(key = "categorias") {
@@ -162,7 +164,7 @@ private fun LazyListScope.contenidoDe(
             listaDeDias(datos, datos.porDia, R.string.movimientos_cifra_que_cuentan, alTocar)
         }
         CifraDelMes.INVERTIDO -> {
-            item(key = "total") { FraseDeCifra(fraseDe(datos, t.invertido), ayuda = stringResource(R.string.movimientos_cifra_ayuda_invertido)) }
+            item(key = "total") { FraseDeCifra(fraseDe(datos, t.invertido), ayuda = stringResource(R.string.movimientos_cifra_ayuda_invertido), bloque = Conjunta.colores.menta) }
             if (datos.porCuenta.isNotEmpty()) item(key = "por-cuenta") { InvertidoPorCuenta(datos) }
             if (datos.porEtf.any { it.clave != null }) item(key = "por-etf") { InvertidoPorEtf(datos) }
             listaDeDias(datos, datos.porDia, R.string.movimientos_cifra_los_movimientos, alTocar)

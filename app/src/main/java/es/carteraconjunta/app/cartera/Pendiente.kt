@@ -9,8 +9,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.relocation.BringIntoViewRequester
-import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -19,19 +17,22 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -56,7 +57,7 @@ import es.carteraconjunta.app.ui.componentes.ImporteDeFila
 import es.carteraconjunta.app.ui.componentes.Separador
 import es.carteraconjunta.app.ui.componentes.Tarjeta
 import es.carteraconjunta.app.ui.componentes.aSangre
-import es.carteraconjunta.app.ui.componentes.colorBaldosa
+import es.carteraconjunta.app.ui.componentes.colorDePieza
 import es.carteraconjunta.app.ui.graficos.Formato
 import es.carteraconjunta.core.Fechas
 import es.carteraconjunta.core.Persona
@@ -66,9 +67,9 @@ import es.carteraconjunta.core.inversiones.PropuestaEtf
 import es.carteraconjunta.core.modelo.Compra
 import es.carteraconjunta.core.modelo.Fondo
 import es.carteraconjunta.core.modelo.Plan
+import java.time.LocalDate
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
-import java.time.LocalDate
 
 /*
  * Lo pendiente de la pestaña Cartera, debajo del resumen y en todas las vistas: los ETF que dicen los conceptos y aún no
@@ -78,7 +79,7 @@ import java.time.LocalDate
  * toque: el ETF más probable ya va propuesto y, si no lo hay, los ETF de la persona salen a mano.
  *
  * No es un error, es una pregunta: cada tarjeta lleva el icono de lo que pregunta (un ETF, un plan, una compra) en el
- * ciruela de lo que pide atención, y la respuesta en la tinta de la vista, a un toque.
+ * rosa de lo que pide atención, y la respuesta en el color de la vista, a un toque.
  */
 
 /** Cómo elegir el ETF de algo pendiente: la propuesta, si la hay, y los ETF para elegir con un toque. */
@@ -118,7 +119,7 @@ internal fun AppConjunta.pendientePedido(): MutableStateFlow<Boolean> = servicio
  *
  * - Con un posible split ([conSplit]) no se pliega: un split cambia mucho la cifra y no puede quedar escondido. La línea
  *   lo nombra («Posible split · 2 cosas por decidir») y las tarjetas se ven siempre.
- * - Lo que pide algo va en el ciruela de lo que pide atención. Si solo hay planes iguales de los que la app ya ha elegido
+ * - Lo que pide algo va en el rosa de lo que pide atención. Si solo hay planes iguales de los que la app ya ha elegido
  *   cuál sigue ([informativas]), no piden nada: la línea va en gris («1 plan dado por terminado · Ver») y se despliega
  *   igual. Con otras cosas pendientes, su tarjeta va en el desplegado sin contar.
  * - Sin nada de eso no sale.
@@ -164,8 +165,8 @@ internal fun PorDecidir(
         Row(
             Modifier
                 .fillMaxWidth()
-                .aSangre()
-                .background(if (pide) Conjunta.colores.atencionSuave else colorBaldosa())
+                .clip(MaterialTheme.shapes.large)
+                .background(if (pide) Conjunta.colores.atencionSuave else colorDePieza())
                 .then(
                     if (conSplit) {
                         // Siempre desplegada: no hay nada que tocar, la línea solo dice lo que hay debajo.
@@ -203,13 +204,11 @@ internal fun PorDecidir(
         }
         AnimatedVisibility(
             desplegada,
-            // De borde a borde: mientras se abre recorta por su sitio, y si no, se comía los extremos de las rayas.
-            Modifier.aSangre(),
             enter = expandVertically(tween(Movimiento.MEDIO, easing = Movimiento.Llegada)) + fadeIn(tween(Movimiento.MEDIO, delayMillis = 40)),
             exit = shrinkVertically(tween(Movimiento.MEDIO, easing = Movimiento.Estandar)) + fadeOut(tween(Movimiento.CORTO)),
         ) {
             // El hueco de encima va dentro: plegada, la línea no deja un hueco de más debajo.
-            Column(Modifier.padding(horizontal = Espacio.margen).padding(top = Espacio.entreSecciones), verticalArrangement = Arrangement.spacedBy(Espacio.entreSecciones)) {
+            Column(Modifier.padding(top = Espacio.entreSecciones), verticalArrangement = Arrangement.spacedBy(Espacio.entreSecciones)) {
                 tarjetas()
             }
         }

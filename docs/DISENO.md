@@ -1,38 +1,38 @@
 # Diseño de Cartera conjunta
 
-La guía visual de la app: el sistema «Dos tintas». Lo que no esté aquí se resuelve con lo más parecido que sí esté; si de
-verdad falta algo, se añade aquí y en `ui/` antes de pintarlo a mano en una pantalla. Las cifras y las reglas de dinero las
-dice `docs/PLAN.md`; esta guía dice cómo se ven y cómo se cuentan.
+La guía visual de la app: el sistema «Bloques». Lo que no esté aquí se resuelve con lo más parecido que sí esté; si de verdad
+falta algo, se añade aquí y en `ui/` antes de pintarlo a mano en una pantalla. Las cifras y las reglas de dinero las dice
+`docs/PLAN.md`; esta guía dice cómo se ven y cómo se cuentan.
 
 ## La idea
 
-Dos personas, dos tintas. Lo de la primera se imprime en azul, lo de la segunda en naranja y, donde se pisan, sale el
-ciruela de lo que es de los dos. Todo lo demás es papel y tinta negra, como un libro de cuentas.
+El dinero de dos personas, en bloques de color que se reconocen sin leer.
 
-- **Papel.** Nada de tarjetas, baldosas, sombras ni degradados. Una pantalla es una hoja: secciones que abren con su título
-  sobre una raya de tinta de borde a borde, y filas separadas por líneas finas.
-- **Una frase primero.** Cada pantalla abre diciendo lo que pasa, con lo que importa en negrita: «Este mes habéis gastado
-  **1.234,50 €**, 210 € menos que en noviembre». La cifra va dentro de la frase, no en un recuadro con su etiqueta.
-- **Los importes, en una columna.** A la derecha, tras una línea vertical, siempre en el mismo sitio: se leen de arriba
-  abajo sin buscar.
-- **Un signo.** Los dos círculos que se pisan dicen de quién es algo: se rellena la parte que toca y lo demás queda en
-  hueco. Es el icono, el selector de vista, el dibujo de emparejar y lo que lleva delante cada cuenta. No se usa de adorno.
-- **La app se tiñe de lo que se mira.** En la vista de una persona, los botones, las barras y los gráficos van en su tinta;
-  en la conjunta, en ciruela; en el total, en negro.
+- **Lo primero, cuánto hay.** Inicio abre con el dinero de todas las cuentas, enorme, y debajo cada cuenta con lo suyo. Es lo
+  que se viene a mirar: no se puede quitar ni mover (decidido por el dueño el 28 de diciembre de 2026).
+- **Un color por persona y uno para lo de los dos.** Cielo la primera, melocotón la segunda, limón la conjunta y lila el
+  total. El bloque de una cuenta es del color de su titular, y al elegir una vista la app entera toma el suyo.
+- **El color va en superficies, no en letras.** Un bloque grande de color con texto oscuro encima (`Noche`), igual de día y de
+  noche. Todo lo demás es fondo tranquilo y tarjetas lisas, para que los bloques canten.
+- **Redondo y grande.** Esquinas amplias, una cifra que manda en cada pantalla y sitio para respirar.
+- **Un signo.** Los dos círculos que se pisan asoman por la esquina de una portada: los dos en el total, uno en lo demás. Son el
+  icono, el arranque, el bloqueo y el dibujo de emparejar.
 
 ## Reglas
 
-1. **Una cosa importante por pantalla**, y es la frase. Nada a su lado compite con ella.
-2. **El color dice de quién.** El verde y el rojo solo dicen lo que gana o pierde la cartera (y el rojo, además, una cuenta
-   en negativo, un error o borrar). Gastar no es un error ni cobrar un premio: ingresos y gastos van en tinta con su signo.
-3. **Lo que espera algo de vosotros va en ciruela** (`atencion`): un permiso que caduca, un movimiento por revisar. Lo dice
-   también el texto.
-4. **Cada cosa se dice una vez** y en un solo sitio. Una explicación que siempre es la misma va plegada (`AyudaPlegada`).
-5. **Menos texto.** Una frase corta mejor que un párrafo; un botón que hace las dos cosas mejor que explicar cuál tocar.
-   «Emparejar» busca por Bluetooth y por la wifi a la vez: no hay que elegir.
-6. **Nada por debajo de 13 sp** ni en gris más claro que `onSurfaceVariant`.
-7. **Lo mismo se ve igual**: un importe, una fecha, una fila y una vuelta atrás se pintan siempre con el mismo componente.
-8. **Accesible de serie**: 48 dp para tocar, AA en los dos temas, la letra al 130 % sin cortes, encabezados marcados y nada
+1. **Una portada por pantalla**, con lo que se viene a mirar. Nada a su lado compite con ella: ni otra cifra de su tamaño ni
+   otro bloque grande.
+2. **Cada color dice algo.** De quién es (cielo, melocotón, limón, lila), lo que entra o crece (menta), lo que espera algo de
+   vosotros (rosa). Las categorías van por familias, siempre con su icono y su nombre al lado.
+3. **Gastar no es un error.** Los gastos van en el color del texto con su signo; el verde, solo para lo que entra o gana, y el
+   rojo para lo que pierde la cartera, una cuenta en negativo, un error o borrar.
+4. **Encima de un bloque, siempre `Noche`.** Los pasteles no se leen sobre blanco: de día, el texto y las líneas usan la versión
+   honda del mismo color (`primary`, `acento`).
+5. **Cada cosa se dice una vez** y en un solo sitio. Una explicación que siempre es la misma va plegada (`AyudaPlegada`).
+6. **Menos texto.** Una frase corta mejor que un párrafo; un botón que hace las dos cosas mejor que explicar cuál tocar.
+7. **Nada por debajo de 13 sp** ni en gris más claro que `onSurfaceVariant`.
+8. **Lo mismo se ve igual**: un importe, una fecha, una fila y una vuelta atrás se pintan siempre con el mismo componente.
+9. **Accesible de serie**: 48 dp para tocar, AA en los dos temas, la letra al 130 % sin cortes, encabezados marcados y nada
    que dependa solo del color.
 
 ## Dónde está
@@ -41,65 +41,80 @@ ciruela de lo que es de los dos. Todo lo demás es papel y tinta negra, como un 
 
 | Archivo | Qué hay |
 | --- | --- |
-| `Colores.kt` | Las tintas (`tintaDe`), el esquema de Material de cada vista (`esquemaDe`) y `Conjunta.colores` |
-| `Tema.kt` | `TemaConjunta`, letras (`LetraTexto`, `LetraCenida`), escala, formas, `Espacio` y `Movimiento` |
-| `componentes/Frase.kt` | `Frase`, `conNegritas`, `FilaLibro`, `Dato`, `Cifras`, `Tira`, `lineaDeLibro`, `ImporteDeFila` |
-| `componentes/Componentes.kt` | `Seccion`, `CabeceraSeccion`, `Raya`, `Tarjeta`, `aSangre`, `SelectorVista`, `Segmentado`, `ChipOpcion`, `BarraProgreso`, `BarraComposicion`, `ChipVariacion`, `BotonVolver` |
-| `componentes/Circulos.kt` | `Circulos`, `CirculosDeFila`, `LogoConjunta`, `dosCirculos`, `vistaDe` |
-| `componentes/Menu.kt` | `PantallaInterior`, `CabeceraInterior`, `GrupoMenu`, `FilaMenu`, `Entrar` |
+| `Colores.kt` | `Noche`, el color de cada vista (`tintaDe`), el esquema de Material (`esquemaDe`) y `Conjunta.colores` |
+| `Tema.kt` | `TemaConjunta`, letras (`LetraCifras`, `LetraTexto`), escala, formas, `Espacio` y `Movimiento` |
+| `componentes/Portada.kt` | `Portada`, `BloqueDePortada`, `BloqueDeColor`, `RejillaDeFichas` |
+| `componentes/Componentes.kt` | `Tarjeta`, `Seccion`, `TrozoDeTarjeta`, `CabeceraSeccion`, `FichaIcono`, `FichaDia`, `Pastilla`, `SelectorVista`, `Segmentado`, `ChipOpcion`, `BarraProgreso`, `BotonRedondo`, `BotonVolver` |
+| `componentes/Frase.kt` | `Frase`, `conNegritas`, `FilaLibro`, `Dato`, `Cifras`, `Tira`, `ImporteDeFila` |
+| `componentes/Menu.kt` | `PantallaInterior`, `CabeceraInterior`, `GrupoMenu`, `FilaMenu`, `RejillaDeAtajos` |
+| `componentes/Categorias.kt` | `VisualCategoria` (icono y bloque de cada categoría), `IconoCategoria` |
 | `componentes/Avisos.kt` | `BandaAviso`, `BandaPendiente`, `PastillaEnCurso` |
-| `componentes/Botones.kt`, `Interruptores.kt` | `Boton`, `BotonContorno`, `BotonTexto`, `FilaInterruptor`, `InterruptorDeLibro` |
+| `componentes/Botones.kt`, `Interruptores.kt` | `Boton`, `BotonContorno`, `BotonPequeno`, `BotonTexto`, `Interruptor`, `InterruptorDeLibro` |
 | `componentes/Hojas.kt` | `HojaInferior`, `DialogoConfirmar`, `DialogoFormulario`, `AvisoBreve` |
+| `componentes/Circulos.kt` | `LogoConjunta`, `PuntoDeVista`, `dosCirculos`, `vistaDe` |
 | `componentes/Ventana.kt` | `Ventana`: la app como una hoja centrada, con los lados apartados |
 | `componentes/Cifras.kt`, `Importes.kt` | `TextoImporte`, `enPantalla()`, `importeEnPantalla()` |
 | `componentes/Transiciones.kt` | `ConInterior`, `CabeceraDePestana` |
 | `componentes/Calculo.kt`, `EstadoVacio.kt` | `Cargando`, `Esqueleto`, `EstadoVacio`, `animacionesReducidas` |
-| `graficos/` | `GraficoLineas`, `GraficoBarras`, `TarjetaEvolucion`, `SelectorPeriodo`, `textoCambio` |
+| `graficos/` | `GraficoLineas`, `GraficoBarras`, `TarjetaEvolucion`, `curvaSuave`, `SelectorPeriodo`, `textoCambio` |
 
-`CapturasDosTintasTest` (fotos `tintas-*`) recorre toda la app con datos inventados; es lo primero que hay que mirar tras
+`CapturasBloquesTest` (fotos `bloques-*`) recorre toda la app con datos inventados; es lo primero que hay que mirar tras
 cambiar algo de aquí.
 
 ## Color
 
 Todos salen del tema: `MaterialTheme.colorScheme.*` o `Conjunta.colores.*`. Nunca un `Color(0x…)` en una pantalla.
 
+**Los bloques**, iguales en los dos temas y siempre con `Noche` (`#1B1626`) encima:
+
+| Bloque | | Para qué |
+| --- | --- | --- |
+| Lila (`total`) | `#CBB8FF` | El total; en las categorías, la casa |
+| Cielo (`uno`) | `#9FD0FF` | La primera persona; moverse |
+| Melocotón (`dos`) | `#FFB492` | La segunda persona; el supermercado |
+| Limón (`conjunta`) | `#F5DF76` | La cuenta conjunta; luz, teléfono y suscripciones |
+| Menta (`menta`) | `#A9EBC4` | Lo que entra y lo que crece: ingresos y cartera |
+| Rosa | `#FFC7DE` | Lo que espera algo de vosotros; restaurantes, salud y regalos |
+| Laguna | `#9FE3E0` | Compras y tiempo libre |
+| Arena | `#DDD3C2` | Lo neutro: traspasos, Bizum, comisiones, lo que no se sabe |
+
+Los círculos que se pisan dan `#FFDBE6` (`ambos`). El color de una categoría es solo el de su ficha: el nombre va siempre escrito,
+y un color que coincide con el de una persona no dice de quién es el gasto (eso lo dice la cuenta).
+
+**Lo tranquilo:**
+
 | | Claro | Oscuro | Para qué |
 | --- | --- | --- | --- |
-| Papel (`background`) | `#FFFFFF` | `#101116` | Todas las pantallas |
-| Tinta (`onSurface`, `raya`) | `#15171C` | `#EFF0F3` | Texto, rayas, ejes |
-| Gris (`onSurfaceVariant`) | `#5C606B` | `#A9ADB8` | Lo secundario |
-| Línea (`trazo`) | `#E1E4EA` | `#282B34` | Entre filas y la columna de importes |
-| Hueco (`hueco`) | `#D9DBE1` | `#363A45` | El círculo que no toca, lo que falta en una barra |
-| Persona 1 (`uno`) | `#2453D6` | `#7EA2FF` | Su círculo y su vista |
-| Persona 2 (`dos`) | `#F08A24` | `#FFA24D` | Su círculo y su vista (para texto y botones, `#A94E08` en claro) |
-| Los dos (`ambos`) | `#54274F` | `#8E4A86` | Lo que se pisan los círculos |
-| Atención (`atencion`) | `#6B2C64` | `#D7A3D0` | Lo que espera una decisión |
-| Gana (`positivo`) | `#0C7A4D` | `#5FD39C` | Solo la cartera |
-| Pierde (`negativo`) | `#C02A2A` | `#FF8A80` | La cartera, un saldo bajo cero, un error, borrar |
+| Fondo (`background`) | `#F2EFF7` | `#16131C` | Todas las pantallas |
+| Tarjeta (`surfaceContainerLow`) | `#FFFFFF` | `#231F2D` | Lo que descansa sobre el fondo |
+| Un punto por encima (`surfaceContainer`) | `#EBE6F3` | `#322C3F` | Lo de dentro de una tarjeta: una ficha, un selector |
+| Texto (`onSurface`) | `#1B1626` | `#F8F5FC` | |
+| Gris (`onSurfaceVariant`) | `#625B73` | `#B0A8C0` | Lo secundario |
+| Entra o gana (`positivo`) | `#14693F` | `#A9EBC4` | Con su signo |
+| Pierde (`negativo`) | `#B3261E` | `#FF9A94` | La cartera, un saldo bajo cero, un error, borrar |
+| Atención (`atencion`) | `#9E1F5C` | `#FFA9CC` | Lo que espera una decisión, sobre `atencionSuave` |
 
-Si en el móvil se ha pedido más contraste (Android 14, *Accesibilidad*), los grises se acercan a la tinta y las líneas y los
-bordes se oscurecen; las tintas no cambian. `ContrasteTest` comprueba que todo lo que se lee llega a AA en las cuatro vistas.
-
-`primary` es la tinta de la vista que se mira. Los contrastes están en `Colores.kt`; el naranja vivo no llega a AA sobre el
-papel, así que solo va en dibujos y con letra en tinta encima. Un reparto usa `Conjunta.colores.serie(i)`: la tinta de la
-vista cada vez más clara, nunca una paleta de colores.
+Cada vista tiene tres tonos (`Tinta`): el `bloque`, el `acento` para líneas y barras sobre una tarjeta y el `primary` para lo que
+se lee y se toca. De noche son el mismo; de día, cada uno más hondo. `ContrasteTest` comprueba que todo lo que se lee llega a AA
+en las cuatro vistas. Si en el móvil se ha pedido más contraste (Android 14, *Accesibilidad*), los grises se acercan al texto y
+los bordes se ven. Un reparto usa `Conjunta.colores.serie(i)`; el de categorías, el bloque de cada una.
 
 ## Letra
 
-**Archivo** (OFL, `res/font/`), en dos anchos. La **ceñida** (`LetraCenida`) para las frases, los títulos y las cifras
-grandes, en dos pesos: fino lo que se dice, negrita lo que importa. La **normal** (`LetraTexto`) para filas y textos, con
-cifras de ancho fijo. Las genera `herramientas/diseno/fuentes.py`.
+**Gabarito** para los títulos y las cifras: redonda, con unos números que se reconocen de lejos. **Figtree** para leer. Las dos
+son OFL (`res/font/`, con sus licencias en la APK) y las genera `herramientas/diseno/fuentes.py`.
 
 | Estilo | sp | Para qué |
 | --- | --- | --- |
-| `displayLarge` · `Medium` · `Small` | 48 · 40 · 34 | La única cifra enorme (un movimiento, el código de emparejar), la bienvenida |
-| `headlineLarge` | 30 | La frase de una pantalla (`Frase`) |
-| `headlineMedium` | 25 | Una frase dentro de una pantalla |
-| `headlineSmall` | 22 | Las cifras de `Cifras` |
-| `titleLarge` | 24 | El título de una pantalla, en la cabecera |
-| `titleMedium` | 19 | El título de una sección, sobre su raya |
-| `titleSmall` | 16 | El nombre de una fila y su importe |
-| `bodyLarge` · `Medium` · `Small` | 16 · 15 · 14 | Texto corrido, lo de debajo de una frase, el detalle de una fila |
+| `displayLarge` | 68 | La cifra de una portada |
+| `displayMedium` · `Small` | 48 · 36 | El código de emparejar, la bienvenida, la cifra de una tarjeta |
+| `headlineLarge` · `Medium` | 27 · 23 | Una frase, con lo que importa en negrita |
+| `headlineSmall` | 25 | La cifra de una ficha |
+| `titleLarge` | 26 | El título de una pantalla |
+| `titleMedium` | 21 | El título de una tarjeta |
+| `titleSmall` | 16 | El nombre de una fila |
+| `EstiloImporte` | 18 | El importe de una fila |
+| `bodyLarge` · `Medium` · `Small` | 16 · 15 · 14 | Texto corrido, ayudas, el detalle de una fila |
 | `labelLarge` · `Medium` · `Small` | 15 · 14 · 13 | Botones, etiquetas, ejes |
 
 ## Números
@@ -122,13 +137,12 @@ cifras de ancho fijo. Las genera `herramientas/diseno/fuentes.py`.
 - **Cifras de ancho fijo** en filas y columnas (todos los estilos llevan `tnum`): los importes de una
   lista se alinean solos a la derecha.
 - **Céntimos pequeños en las cifras grandes**: `TextoImporte(texto, estilo = …)` pinta `,04 €` sobre la misma línea
-  base, al 55 % en las cifras de portada (40 sp o más) y al 60 % en las de tarjeta y baldosa (`proporcionCentimos`):
-  así la parte entera manda arriba y los céntimos de una baldosa no se quedan en nada. Solo en `display*` y
-  `headline*`; en las filas, el importe entero al mismo tamaño (`proporcion = 1f` si se usa `TextoImporte`). El texto
+  base, a la mitad en una portada y algo mayores en una ficha (`proporcionCentimos`): así la parte entera manda y los céntimos
+  de una ficha no se quedan en nada. Solo en `display*` y `headline*`; en las filas, el importe entero al mismo tamaño. El texto
   para lectores y pruebas no cambia.
 - **El signo siempre explícito** cuando hay dirección: `+1.052,89 €` para lo que entra, `-1.710,90 €` para lo que sale.
   En el código es el guion de `formatear()` (las pruebas buscan ese texto); en pantalla la letra lo dibuja como «−»
-  (ver *Tipografía*). Con color y, si cabe, flecha.
+  (ver *Letra*). Con color y, si cabe, flecha.
 - **Una cifra grande nunca se corta**: `TextoImporte` encoge la letra hasta que cabe en una línea (millones, letra al
   200 %).
 - **Una ganancia o una pérdida** de la cartera va con signo, flecha y color (`ChipVariacion`, `GananciaDeFila`). Un
@@ -154,75 +168,75 @@ La app habla a los dos: «vuestras cuentas», «Tocad», «Volved a probar». Lo
 o con su nombre. Un botón se llama como lo que hace, y en el otro móvil se llama igual. Un fallo dice qué ha pasado y qué
 hacer, sin pedir perdón ni signos de exclamación.
 
-## La hoja
+## La pantalla
 
-- **Margen** de 20 dp a los lados (`Espacio.margen`): todo empieza en la misma vertical. Las rayas, las filas y los gráficos
-  cruzan el margen hasta el borde (`Modifier.aSangre()`).
-- **Entre secciones**, 36 dp (24 en Ajustes); el resto, en la rejilla de 4.
-- **A escuadra.** Solo se redondea lo que se toca o flota: botones y campos (8 dp), hojas y diálogos (16).
+- **Margen** de 18 dp a los lados (`Espacio.margen`), el mismo que el de dentro de una tarjeta. **12 dp entre tarjetas**; el
+  resto, en la rejilla de 4.
+- **Esquinas**: 36 dp una portada o una hoja, 28 una tarjeta o una ficha, 16 a 20 lo de dentro; botones, pastillas y selectores,
+  redondos del todo.
+- **Sin sombras** salvo la de la barra de abajo, que es lo único que flota.
 - **640 dp de ancho como mucho** (`Ventana`): con el móvil tumbado o en una tableta la hoja va centrada, y la cámara y las
   barras de los lados se apartan para todo a la vez. Con el teclado abierto, lo de en medio se acorta y el campo y su botón
   siguen a la vista: lo hace el armazón, ninguna pantalla pone `imePadding`.
-- **Tres pestañas** con su nombre y sin icono, abajo sobre una raya. Ajustes, en el botón de la cabecera. El selector de
-  vista (los círculos y el nombre) va arriba y vale para toda la app.
+- **Tres pestañas** en una barra que flota, con su icono y su nombre; la elegida, en una pastilla del color de la vista que se
+  desliza. Lo que pasa por debajo se funde. Ajustes, en el botón redondo de la cabecera. El selector de vista va arriba y vale
+  para toda la app.
 
-### Una pestaña
+### Inicio
 
-Cabecera (el nombre o, en Movimientos, el mes con sus flechas), el selector de vista, la frase, su dibujo si ayuda y las
-secciones.
+1. El día, el ojo y los ajustes. 2. La vista. 3. **La portada**: «Dinero en las cuentas», con lo que suma con la cartera en una
+pastilla. 4. **Una ficha por cuenta**, del color de su titular, y la de la cartera en menta (`cartera/ElDinero.kt`). 5. Si hay que
+hacer algo, dicho. 6. Las tarjetas de cada uno, en su orden (`Personalizar`). 7. El resto, en una rejilla de atajos.
 
-### Una pantalla interior
+### Una pestaña o una pantalla interior
 
 ```kotlin
-PantallaInterior(volverA, alVolver, titulo = "Colchón") {
-    Frase("Tenéis para **7 meses** sin cobrar.")
-    Seccion("De dónde sale") {
-        FilaLibro("Cuenta nómina", "4.210,00 €", icono = { CirculosDeFila(Vista.P1) }) { abrir() }
-        FilaLibro("Total", "9.830,00 €", total = true)
+PantallaInterior(volverA, alVolver, titulo = "Recibos y suscripciones") {
+    Portada("Recibos al mes", "≈ 1.146 €", vista) { Pastilla("≈ 13.752 € al año") }
+    Seccion("Suscripciones") {
+        FilaLibro("Netflix", "13,99 €", detalle = "cada mes · 4 ene", icono = { IconoCategoria(SUSCRIPCIONES) }) { abrir() }
     }
 }
 ```
 
-La cabecera (la flecha y el título) no se desplaza: la punta de la flecha cae en el margen y el título, en la vertical de los
-nombres de las filas con icono. Entra desde la derecha con `ConInterior`. La flecha y el botón atrás llevan a donde se estaba:
-si se ha entrado directamente (desde los primeros pasos de Inicio o un aviso), a esa pantalla y no a un menú que no se ha visto.
+La portada lleva una cifra (`Portada`) o, si lo que hay que decir es más que una cifra, una frase (`BloqueDePortada` con una
+`Frase`). La de un movimiento, un recibo o una categoría es del color de su categoría (`BloqueDeColor`). La cabecera no se
+desplaza. Entra desde la derecha con `ConInterior`; la flecha y el botón atrás llevan a donde se estaba.
 
-### Filas
+### Tarjetas y filas
 
 | Componente | Cuándo |
 | --- | --- |
-| `FilaLibro` | Algo con su importe: nombre, detalle en gris, importe en la columna |
-| `Dato` | Una ficha: qué es, en gris a la izquierda, y lo que vale al lado |
+| `Tarjeta` / `Seccion` | Todo lo que va junto, con su título dentro. Una dentro de otra no se dibuja: solo agrupa |
+| `TrozoDeTarjeta` | Las filas de una lista larga, que forman una tarjeta sin pintarla entera |
+| `FilaLibro` | Algo con su importe: su ficha, nombre, detalle en gris y el importe a la derecha |
+| `Dato` | Qué es, en gris a la izquierda, y lo que vale al lado |
 | `FilaMenu` / `GrupoMenu` | Algo que se abre, con cómo está ahora debajo |
 | `InterruptorDeLibro` | Algo que se enciende o se apaga; se toca la fila entera |
-| `Cifras` | Dos o tres cifras hermanas en columnas |
-| `Tira` | De qué está hecho un total, con cada nombre debajo de su trozo y siempre a su tamaño |
+| `Cifras` | Dos o tres cifras hermanas, cada una en su ficha |
+| `Tira` | De qué está hecho un total: trozos de color y su leyenda debajo |
 
-Toda fila mide al menos 56 dp. La que se toca y no lleva importe tiene su flecha. La columna de los importes mide lo mismo en
-toda la app y crece con la letra del móvil (`columnaDeImportes`). Lo que ya dice el título de una lista no se repite en cada
-fila (`LoSabido`).
-
-La pantalla de una cifra (una categoría, una etiqueta, los gastos del mes) abre con `FraseDeCifra`: la frase, lo que hay que
-saber de ella y, plegado, qué cuenta y qué no.
+Las filas se separan con aire, sin líneas; solo la suma de una lista lleva una encima. Toda fila mide al menos 56 dp. La que se
+toca y no lleva importe tiene su flecha. Lo que ya dice el título de una lista no se repite en cada fila (`LoSabido`).
 
 ### Avisos
 
-`BandaPendiente` (ciruela, se toca entera) para lo que espera una decisión; `BandaAviso` para lo que hay que saber, con el
-botón que lo arregla. Nunca más de una banda a la vez si se puede contar en la frase: «Hay **dos cosas** que mirar.»
+`BandaPendiente` (rosa, se toca entera) para lo que espera una decisión; `BandaAviso` para lo que hay que saber, con el botón que
+lo arregla. Nunca más de una banda a la vez si se puede contar en una frase: «Hay **dos cosas** que mirar.»
 
 ### Botones
 
-Uno relleno por pantalla (`Boton`, en la tinta de la vista): lo que toca hacer. `BotonContorno` para la otra cosa que se
-puede hacer y `BotonTexto` para lo de menos peso; borrar va en rojo. Un botón apagado dice debajo qué falta. Si lo mismo se
-puede hacer para los dos (la clave de cada uno), relleno va solo lo de quien usa el móvil.
+Uno relleno por pantalla (`Boton`, el bloque de la vista): lo que toca hacer. `BotonContorno` para la otra cosa que se puede
+hacer, `BotonPequeno` para una acción dentro de una fila o debajo de una lista y `BotonTexto` para lo de menos peso; borrar va en
+rojo. Un botón apagado dice debajo qué falta.
 
 ### Elegir
 
-`Segmentado` (dos a cuatro opciones, con una raya debajo de la elegida) y `ChipOpcion` para filtros que se combinan.
+`Segmentado` (dos a cuatro opciones, con una pastilla que se desliza) y `ChipOpcion` para filtros que se combinan.
 
 ## Emparejar y sincronizar
 
-Los dos círculos, enormes, uno por móvil: el azul siempre a la izquierda en los dos móviles, para que las pantallas se
+Los dos círculos, enormes, uno por móvil: el cielo siempre a la izquierda en los dos móviles, para que las pantallas se
 comparen de un vistazo. Se acercan con cada paso y se pisan al terminar (`ArosEmparejar`, `cercania`). El código de seis
 cifras va dentro, tres en cada uno. Debajo, siempre en el mismo sitio, una frase y lo que toca hacer; mientras se busca, una
 fila por camino (Bluetooth y wifi de casa) que dice cómo va o qué le falta y que, al tocarla, abre el ajuste que lo arregla.
@@ -230,48 +244,48 @@ Si falla, cada círculo vuelve a su lado.
 
 ## Gráficos
 
-- **Línea** de 2 dp en la tinta de la vista sobre un área muy suave; lo aportado, en gris y a trazos. **Barras** a escuadra;
-  la elegida entera y las demás más claras.
-- La base es una raya de tinta; la rejilla, líneas de `trazo`, tres como mucho, con sus cifras a la derecha en `labelSmall`.
-- Van de borde a borde y, si dicen lo mismo que la frase de encima, no repiten la cifra.
+- **Línea** curva de 4 dp (`curvaSuave`: pasa por todos los puntos sin inventar picos) con un área que se apaga hacia abajo y un
+  anillo en el último día; lo aportado, en gris y a puntos. **Barras** redondas; la elegida entera y las demás más claras.
+- La cartera va en menta y todo lo demás en el color de la vista. La rejilla, tres líneas muy suaves como mucho, con sus cifras a
+  la derecha en `labelSmall`.
+- Van de borde a borde de su tarjeta y, si dicen lo mismo que la portada, no repiten la cifra.
 - Tocar y arrastrar elige el día más cercano; tocar otra vez cerca de su guía lo suelta. Lo que sale encima al elegir un día
   tiene su sitio guardado desde el principio (`SinEncoger`, `reserva`): el gráfico no se mueve bajo el dedo. Con los importes
   tapados queda la forma sin cifras.
 - Cada gráfico lleva su descripción para lectores de pantalla y se recorre como un control que sube y baja, día a día.
-- La leyenda (`LeyendaDeLinea`) enseña cada línea tal como va dibujada, sin repetir la cifra que ya dice la frase.
-- Un trozo de una `Tira` mide lo que es del total, por pequeño que sea; el que se corre es su nombre. Si la tira dice los
-  tantos por ciento, las filas de debajo no los repiten.
+- La leyenda (`LeyendaDeLinea`) enseña cada línea tal como va dibujada, sin repetir la cifra que ya dice la portada.
+- Un trozo de una `Tira` mide lo que es del total, por pequeño que sea. Si la tira dice los tantos por ciento, las filas de
+  debajo no los repiten.
 
 ## Iconos
 
-Los de `res/drawable/ic_*.xml`: rejilla de 24, trazo de 1,75 dp, extremos redondos, sin relleno. Los genera
-`herramientas/diseno/iconos.py`. Se usan poco: en acciones de la cabecera, en categorías y en avisos. Un título o una fila
-no llevan icono porque sí.
+Los de `res/drawable/ic_*.xml`: rejilla de 24, trazo de 2 dp, extremos redondos, sin relleno. Los genera
+`herramientas/diseno/iconos.py`. Van en una ficha de color (`FichaIcono`): la de una categoría, una cuenta o una entrada de menú.
+Sobre un bloque, la ficha es `Noche` al 12 %.
 
-El icono de la app (`mipmap-anydpi/ic_launcher.xml`) son los dos círculos sobre papel blanco, con una versión de un solo
-color para los iconos temáticos. El arranque (`arranque_circulos`, `values-v31/themes.xml`) usa los mismos sobre el papel de
-cada tema, igual que la pantalla de bloqueo, así que de uno a otra no hay salto.
+El icono de la app (`mipmap-anydpi/ic_launcher.xml`) son los dos círculos sobre `Noche`, con una versión de un solo color para
+los iconos temáticos. El arranque (`arranque_circulos`, `values-v31/themes.xml`) usa los mismos sobre el fondo de cada tema, igual
+que la pantalla de bloqueo, así que de uno a otra no hay salto.
 
 ## Widgets
 
-Los widgets no son Compose: copian a mano los colores en `colors_escritorio.xml` y `colors.xml` (claro y noche) y usan la
-letra del sistema, porque `RemoteViews` no carga fuentes propias. Papel, los círculos de la vista arriba a la izquierda y
-las cifras en tinta; solo la última sesión de la cartera lleva verde o rojo. En «Cuentas», cada fila lleva los círculos de
-su titular.
+Los widgets no son Compose: copian a mano los colores en `colors_escritorio.xml` y `colors.xml` (claro y noche) y usan la letra del
+sistema, porque `RemoteViews` no carga fuentes propias. «Cuentas» es un bloque del color de la vista, con sus cuentas en un panel
+claro y el punto de su titular; «Cartera», un bloque menta; «Este mes», una tarjeta con su barra.
 
 ## Movimiento
 
 | Token | Valor | Para qué |
 | --- | --- | --- |
 | `Movimiento.CORTO` | 120 ms | Un color que cambia, lo que se va |
-| `Movimiento.MEDIO` | 220 ms | Un fundido, la raya del `Segmentado`, cambiar de vista |
+| `Movimiento.MEDIO` | 220 ms | Un fundido, la pastilla de un selector, cambiar de vista |
 | `Movimiento.LARGO` | 340 ms | Entrar y salir de una pantalla interior |
 | `Movimiento.GRAFICO` | 900 ms | Un gráfico que se dibuja al aparecer |
 
-Se mueve lo que la persona toca, poco y deprisa. Hay un solo momento que se mueve solo: los círculos que llegan cada uno
-desde su lado en el bloqueo y en la bienvenida. Nada de contadores que suben ni animaciones en bucle, salvo el brillo del
-esqueleto y el indicador de que se está buscando. Con las animaciones del móvil quitadas (`animacionesReducidas()`), todo
-sale ya en su sitio.
+Se mueve lo que la persona toca, poco y deprisa: un bloque que se toca cede un poco (`pulsable`) y la pastilla del selector se
+desliza. Hay un solo momento que se mueve solo: los círculos que llegan cada uno desde su lado en el bloqueo y en la bienvenida.
+Nada de contadores que suben ni animaciones en bucle, salvo el brillo del esqueleto y el indicador de que se está buscando. Con
+las animaciones del móvil quitadas (`animacionesReducidas()`), todo sale ya en su sitio.
 
 ## Notificaciones
 
@@ -280,9 +294,11 @@ Llevan la marca (`ic_marca`, los dos círculos en un solo color) y tocarlas abre
 
 ## Vacío, carga y errores
 
-- **Mientras carga, esqueleto**; nunca ceros. Los `Hueso` van a escuadra y donde irá el texto.
-- **Vacío solo cuando se sabe que no hay**: una frase que dice qué pasa y, si se puede hacer algo, el botón. En Inicio, una
-  sección sin nada que decir no sale.
+- **Mientras carga, esqueleto** con la forma de lo que va a llegar; nunca ceros.
+- **Sin leer no es sin gastar.** Si una cuenta lleva días sin leerse, se dice hasta cuándo se sabe y cómo arreglarlo, en vez de
+  «0 €» (`AvisoSinLeer`, `mesSinLeer`).
+- **Vacío solo cuando se sabe que no hay**: una tarjeta con su icono que dice qué pasa y, si se puede hacer algo, el botón. En
+  Inicio, una tarjeta sin nada que decir no sale.
 - **Un error** va donde ha pasado, con lo que hay que hacer.
 
 ## Hápticos
@@ -305,17 +321,17 @@ Nada de vibraciones al llegar datos, al terminar una lectura ni en errores.
 
 - **48 dp** para todo lo que se toca. Filas enteras como un solo botón, con lo que hacen (`onClickLabel`).
 - **Letra grande** al 130 % sin cortes (`CifrasConLetraGrandeTest`): las cifras grandes se encogen; el resto se parte en
-  líneas. Nada de alturas fijas con texto. Desde el 140 % (`LETRA_ENORME`) lo que va en dos columnas se apila: en un
-  `FilaLibro` el importe baja debajo del nombre y en un `Dato` el nombre sube encima (`LetraEnormeTest`).
+  líneas. Nada de alturas fijas con texto. Desde el 140 % (`LETRA_ENORME`) lo que va en dos columnas se apila: las fichas van de
+  una en una, en un `FilaLibro` el importe baja debajo del nombre y en un `Dato` el nombre sube encima (`LetraEnormeTest`).
   `CapturasExtremosTest` pinta la app al 200 %, en un móvil pequeño, tumbado y en una tableta.
-- **TalkBack**: encabezados en frases, títulos y secciones; filas que se leen de una vez; el código de emparejar, entero.
+- **TalkBack**: encabezados en portadas, frases y títulos; filas que se leen de una vez; el código de emparejar, entero.
   Lo que cambia solo (buscando, conectando) se anuncia sin interrumpir.
-- **Nada solo por color**: signo, flecha, palabra o la forma del círculo que falta.
+- **Nada solo por color**: signo, flecha, icono o palabra.
 
 ## Lo que no se hace
 
-- Tarjetas, baldosas de icono, sombras, degradados, cristal.
-- Una cifra enorme con una etiqueta pequeña encima: la cifra va en la frase.
-- Un color por categoría o por serie.
-- Emojis, exclamaciones, mayúsculas sostenidas, flechas escritas en los botones.
+- Un pastel como color de texto, texto gris sobre un bloque, dos bloques grandes seguidos.
+- Degradados, cristal, sombras por adorno, bordes alrededor de una tarjeta.
+- Líneas entre filas.
+- Emojis, exclamaciones, mayúsculas sostenidas, flechas escritas en los botones, enlaces subrayados.
 - Componentes de Material a pelo donde hay uno nuestro (`TopAppBar`, `NavigationBar`, `FilterChip`, `HorizontalDivider`).

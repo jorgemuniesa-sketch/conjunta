@@ -3,13 +3,16 @@ package es.carteraconjunta.app.ui.componentes
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
@@ -24,19 +27,9 @@ import es.carteraconjunta.core.modelo.Titular
 import es.carteraconjunta.core.modelo.Vista
 
 /*
- * El signo de la app: dos círculos de tinta que se pisan. El azul es la persona 1, el naranja la persona 2 y lo que
- * pisan los dos, lo que es de ambos. Dice de quién es algo rellenando la parte que toca; lo demás queda en hueco.
+ * La marca de la app: dos círculos que se pisan, el de cada persona. En las filas, de quién es algo lo dice el color de su
+ * ficha: el de esa persona, el de la conjunta o el del total.
  */
-
-/** Qué partes de los dos círculos van con tinta. */
-private class Partes(val uno: Boolean, val dos: Boolean, val ambos: Boolean)
-
-private fun partes(vista: Vista) = when (vista) {
-    Vista.P1 -> Partes(uno = true, dos = false, ambos = false)
-    Vista.P2 -> Partes(uno = false, dos = true, ambos = false)
-    Vista.CONJUNTA -> Partes(uno = false, dos = false, ambos = true)
-    Vista.TOTAL -> Partes(uno = true, dos = true, ambos = true)
-}
 
 /** La vista en la que están las cosas de [titular]: el mismo signo para una cuenta y para el botón que la enseña. */
 fun vistaDe(titular: Titular): Vista = when (titular) {
@@ -45,24 +38,10 @@ fun vistaDe(titular: Titular): Vista = when (titular) {
     Titular.CONJUNTA -> Vista.CONJUNTA
 }
 
-/** Los dos círculos con la parte de [vista] rellena. Decorativo: el nombre de quién es va siempre escrito al lado. */
+/** De quién es una fila: un punto grande del color de [vista]. Decorativo: el nombre va siempre escrito al lado. */
 @Composable
-fun Circulos(vista: Vista, modifier: Modifier = Modifier, alto: Dp = 14.dp) {
-    val c = Conjunta.colores
-    val p = partes(vista)
-    Canvas(modifier.size(alto * PROPORCION, alto)) {
-        val uno = if (p.uno) c.uno else c.hueco
-        val dos = if (p.dos) c.dos else c.hueco
-        // En la vista de una persona su círculo va entero: lo que comparte también es suyo.
-        val medio = if (p.ambos) c.ambos else if (p.uno) c.uno else if (p.dos) c.dos else c.hueco
-        dosCirculos(uno, dos, medio, juntos = 1f)
-    }
-}
-
-/** El hueco de los círculos en una fila, centrados en el sitio de su icono. */
-@Composable
-fun CirculosDeFila(vista: Vista, modifier: Modifier = Modifier) {
-    Box(modifier.size(ANCHO_ICONO, 24.dp), contentAlignment = Alignment.CenterStart) { Circulos(vista) }
+fun PuntoDeVista(vista: Vista, modifier: Modifier = Modifier, lado: Dp = 12.dp) {
+    Box(modifier.size(lado).clip(CircleShape).background(Conjunta.colores.de(vista)))
 }
 
 /**

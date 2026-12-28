@@ -121,11 +121,11 @@ internal fun PantallaDeObjetivos(app: AppConjunta, alVolver: () -> Unit, modifie
 @Composable
 private fun TarjetaObjetivo(progreso: ProgresoObjetivo, cuentas: List<Cuenta>, nombres: Map<Vista, String>, alEditar: () -> Unit) {
     val objetivo = progreso.objetivo
-    Column(verticalArrangement = Arrangement.spacedBy(Espacio.l)) {
+    Tarjeta(separacion = Espacio.l) {
         CabeceraSeccion(objetivo.nombre, accion = { AccionCabecera(stringResource(R.string.objetivos_editar_corto), alPulsar = alEditar) })
         if (progreso.sinCuenta) {
             BandaAviso(stringResource(R.string.objetivos_sin_cuenta))
-            return@Column
+            return@Tarjeta
         }
         Frase(
             if (progreso.cumplido) {

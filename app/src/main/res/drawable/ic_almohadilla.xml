@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Almohadilla de una etiqueta. Trazo de 1.75 en la rejilla de 24 de la app (ver docs/DISENO.md, Iconografía). -->
+<!-- Almohadilla de una etiqueta. Trazo de 2 en la rejilla de 24 de la app (ver docs/DISENO.md, Iconos). -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
@@ -7,25 +7,25 @@
     android:viewportHeight="24">
     <path
         android:strokeColor="#FF000000"
-        android:strokeWidth="1.75"
+        android:strokeWidth="2"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"
         android:pathData="M9.5,4L7.5,20" />
     <path
         android:strokeColor="#FF000000"
-        android:strokeWidth="1.75"
+        android:strokeWidth="2"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"
         android:pathData="M16.5,4l-2,16" />
     <path
         android:strokeColor="#FF000000"
-        android:strokeWidth="1.75"
+        android:strokeWidth="2"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"
         android:pathData="M4.5,9h15" />
     <path
         android:strokeColor="#FF000000"
-        android:strokeWidth="1.75"
+        android:strokeWidth="2"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"
         android:pathData="M4,15h15" />

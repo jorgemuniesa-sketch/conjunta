@@ -62,7 +62,7 @@ class PantallaPatrimonioTest {
     fun loDeHoyEsLoDeInicioYSeVePorTipoYPorCuenta() {
         app.preferencias.elegirVista(Vista.TOTAL)
         abrir()
-        esperar("Entre los dos tenéis", subcadena = true)
+        esperar("Todo lo que tenéis")
         esperar(deInicio(Vista.TOTAL))
         esperar("En qué está hoy")
         // El mismo nombre que en Inicio: «Cuentas», no «Efectivo» (que es la categoría del dinero sacado del cajero).
@@ -80,7 +80,7 @@ class PantallaPatrimonioTest {
     fun sigueLaVistaElegidaYLaConjuntaSoloTieneSusCuentas() {
         app.preferencias.elegirVista(Vista.TOTAL)
         abrir()
-        esperar("Entre los dos tenéis", subcadena = true)
+        esperar("Todo lo que tenéis")
         pantalla.onNode(hasText("Conjunta") and hasClickAction()).performClick()
         esperar(deInicio(Vista.CONJUNTA))
         assertEquals(Vista.CONJUNTA, app.preferencias.vista.value)

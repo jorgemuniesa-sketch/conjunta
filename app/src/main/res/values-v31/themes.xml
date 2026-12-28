@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!--
-      Android 12 o posterior: la pantalla de arranque del sistema, con los dos círculos sobre el papel. Es lo mismo que se ve
+      Android 12 o posterior: la pantalla de arranque del sistema, con los dos círculos sobre el fondo. Es lo mismo que se ve
       con la app bloqueada, así que de una se pasa a la otra sin salto.
     -->
     <style name="Tema.Conjunta" parent="android:Theme.Material.Light.NoActionBar">

@@ -24,7 +24,6 @@ import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
 import es.carteraconjunta.app.ui.componentes.Cargando
 import es.carteraconjunta.app.ui.componentes.FilaLibro
 import es.carteraconjunta.app.ui.componentes.LocalCalculo
-import es.carteraconjunta.app.ui.componentes.Raya
 import es.carteraconjunta.app.ui.componentes.Tarjeta
 import es.carteraconjunta.app.ui.componentes.aSangre
 import es.carteraconjunta.app.ui.componentes.enPantalla
@@ -81,7 +80,6 @@ internal fun ColchonEnInicio(app: AppConjunta, vista: Vista, modifier: Modifier,
             MesesCubiertos(colchon, meses)
         }
         if (coste != null || colchon.anuales.proximo != null) Column {
-            Raya()
             if (coste != null) FilaLibro(stringResource(R.string.colchon_cuesta_un_mes), coste.total.enPantalla(), Modifier.aSangre())
             val anuales = colchon.anuales
             anuales.proximo?.let { proximo ->

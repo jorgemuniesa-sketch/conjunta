@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -33,6 +34,7 @@ import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.componentes.AvisoBreve
 import es.carteraconjunta.app.ui.componentes.BandaPendiente
 import es.carteraconjunta.app.ui.componentes.BotonContorno
+import es.carteraconjunta.app.ui.componentes.BotonPequeno
 import es.carteraconjunta.app.ui.componentes.CabeceraInterior
 import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
 import es.carteraconjunta.app.ui.componentes.Cargando
@@ -41,6 +43,7 @@ import es.carteraconjunta.app.ui.componentes.FilaLibro
 import es.carteraconjunta.app.ui.componentes.IconoCategoria
 import es.carteraconjunta.app.ui.componentes.LocalCalculo
 import es.carteraconjunta.app.ui.componentes.SelectorVista
+import es.carteraconjunta.app.ui.componentes.TrozoDeTarjeta
 import es.carteraconjunta.app.ui.componentes.aSangre
 import es.carteraconjunta.app.ui.componentes.nombresVista
 import es.carteraconjunta.app.ui.graficos.Formato
@@ -217,8 +220,8 @@ private fun LazyListScope.contenido(
                             )
         }
     }
-    items(grupos, key = { g -> g.categoria.id + "\u0000" + g.clave }) { grupo ->
-        FilaGrupo(grupo, Modifier.aSangre()) { alGrupo(grupo) }
+    itemsIndexed(grupos, key = { _, g -> g.categoria.id + "\u0000" + g.clave }) { i, grupo ->
+        TrozoDeTarjeta(i == 0, i == grupos.lastIndex) { FilaGrupo(grupo) { alGrupo(grupo) } }
     }
 
     val sinConcepto = revision.sinConceptoALaVista
@@ -234,14 +237,10 @@ private fun LazyListScope.contenido(
                 ).joinToString(" "),
             )
         }
-        items(sinConcepto, key = { m -> "sin\u0000" + m.cuentaId + "\u0000" + m.id }) { m ->
-            FilaSinConcepto(
-                m,
-                bandeja.cuentas.firstOrNull { it.id == m.cuentaId },
-                Modifier.aSangre(),
-                alTocar = { alTocar(m) },
-                alBizum = { alBizum(m) },
-            )
+        itemsIndexed(sinConcepto, key = { _, m -> "sin\u0000" + m.cuentaId + "\u0000" + m.id }) { i, m ->
+            TrozoDeTarjeta(i == 0, i == sinConcepto.lastIndex) {
+                FilaSinConcepto(m, bandeja.cuentas.firstOrNull { it.id == m.cuentaId }, alTocar = { alTocar(m) }, alBizum = { alBizum(m) })
+            }
         }
     }
 
@@ -254,8 +253,8 @@ private fun LazyListScope.contenido(
                 subtitulo = stringResource(R.string.movimientos_por_revisar_supuestos_ayuda),
             )
         }
-        items(supuestos, key = { g -> "supuesto\u0000" + g.clave }) { grupo ->
-            FilaGrupo(grupo, Modifier.aSangre()) { alGrupo(grupo) }
+        itemsIndexed(supuestos, key = { _, g -> "supuesto\u0000" + g.clave }) { i, grupo ->
+            TrozoDeTarjeta(i == 0, i == supuestos.lastIndex) { FilaGrupo(grupo) { alGrupo(grupo) } }
         }
     }
 }
@@ -265,10 +264,9 @@ private fun LazyListScope.contenido(
  * la derecha lo que suma. Lleva a crear su regla.
  */
 @Composable
-private fun FilaGrupo(grupo: GrupoPorRevisar, modifier: Modifier = Modifier, alTocar: () -> Unit) = FilaLibro(
+private fun FilaGrupo(grupo: GrupoPorRevisar, alTocar: () -> Unit) = FilaLibro(
     titulo = NombreVisible.de(grupo.nombre),
     importe = conSigno(if (grupo.esGasto) -grupo.total else grupo.total),
-    modifier = modifier,
     detalle = pluralStringResource(
         R.plurals.movimientos_por_revisar_grupo,
         grupo.cantidad,
@@ -284,16 +282,13 @@ private fun FilaGrupo(grupo: GrupoPorRevisar, modifier: Modifier = Modifier, alT
  * Bizum enviado desde Trade Republic no deja notificación). Tocar la fila abre su detalle, para cualquier otra categoría.
  */
 @Composable
-private fun FilaSinConcepto(m: Movimiento, cuenta: Cuenta?, modifier: Modifier, alTocar: () -> Unit, alBizum: () -> Unit) = FilaLibro(
+private fun FilaSinConcepto(m: Movimiento, cuenta: Cuenta?, alTocar: () -> Unit, alBizum: () -> Unit) = FilaLibro(
     titulo = conceptoDe(m),
     importe = conSigno(m.importe),
-    modifier = modifier,
     detalle = listOfNotNull(cuenta?.let(::nombreCuenta), Formato.fecha(m.fecha, AppConjunta.hoyMadridFecha())).joinToString(" · "),
     icono = { IconoCategoria(m.categoria) },
     debajo = {
-        BotonContorno(onClick = alBizum, modifier = Modifier.padding(vertical = Espacio.xs).heightIn(min = 48.dp)) {
-            Text(stringResource(R.string.movimientos_por_revisar_es_bizum))
-        }
+        BotonPequeno(stringResource(R.string.movimientos_por_revisar_es_bizum), Modifier.padding(vertical = Espacio.xs), R.drawable.ic_cat_bizum, onClick = alBizum)
     },
     alTocar = alTocar,
 )

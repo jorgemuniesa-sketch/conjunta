@@ -1,40 +1,25 @@
 package es.carteraconjunta.app.movimientos
 
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
+import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
-import androidx.compose.runtime.SideEffect
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.text
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextDecoration
-import es.carteraconjunta.app.ui.Movimiento as Animacion
-import es.carteraconjunta.app.ui.componentes.AvisarInterior
-import es.carteraconjunta.app.ui.componentes.BotonTexto
-import es.carteraconjunta.app.ui.componentes.CabeceraInterior
-import es.carteraconjunta.app.ui.componentes.Esqueleto
-import es.carteraconjunta.app.ui.componentes.Hueso
-import es.carteraconjunta.app.ui.componentes.HuesoDeFila
-import es.carteraconjunta.app.ui.componentes.LocalCabecera
-import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
-import androidx.annotation.DrawableRes
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -43,25 +28,29 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import es.carteraconjunta.app.AppConjunta
@@ -74,16 +63,26 @@ import es.carteraconjunta.app.presupuestos.PantallaDiaADia
 import es.carteraconjunta.app.presupuestos.PantallaPresupuestos
 import es.carteraconjunta.app.presupuestos.TarjetasPresupuesto
 import es.carteraconjunta.app.ui.Espacio
+import es.carteraconjunta.app.ui.Movimiento as Animacion
 import es.carteraconjunta.app.ui.PersonalizarAlFinal
-import es.carteraconjunta.app.ui.componentes.TextoImporte
-import es.carteraconjunta.app.ui.recordarDisposicion
+import es.carteraconjunta.app.ui.componentes.AvisarInterior
+import es.carteraconjunta.app.ui.componentes.BotonRedondo
+import es.carteraconjunta.app.ui.componentes.BotonTexto
+import es.carteraconjunta.app.ui.componentes.CabeceraInterior
+import es.carteraconjunta.app.ui.componentes.Esqueleto
 import es.carteraconjunta.app.ui.componentes.EstadoVacio
+import es.carteraconjunta.app.ui.componentes.Hueso
+import es.carteraconjunta.app.ui.componentes.HuesoDeFila
+import es.carteraconjunta.app.ui.componentes.LocalCabecera
 import es.carteraconjunta.app.ui.componentes.LocalCalculo
 import es.carteraconjunta.app.ui.componentes.SelectorVista
+import es.carteraconjunta.app.ui.componentes.TextoImporte
+import es.carteraconjunta.app.ui.componentes.colorDePieza
 import es.carteraconjunta.app.ui.componentes.nombresVista
 import es.carteraconjunta.app.ui.componentes.vistaElegida
 import es.carteraconjunta.app.ui.graficos.Formato
 import es.carteraconjunta.app.ui.graficos.Meses
+import es.carteraconjunta.app.ui.recordarDisposicion
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.analisis.Analisis
 import es.carteraconjunta.core.analisis.CifraDelMes
@@ -524,9 +523,9 @@ private fun AnalisisDelMes(
     val nombres = nombresVista { app.preferencias.nombre(it) }
     Column(modifier.fillMaxSize()) {
         Column(Modifier.padding(horizontal = Espacio.margen)) {
-            CabeceraInterior(stringResource(R.string.movimientos_volver), alVolver, stringResource(R.string.analisis_titulo_pantalla, mesEnFrase(mes))) {
-                BotonMes(R.drawable.ic_chevron_izquierda, stringResource(R.string.movimientos_mes_anterior), true) { alCambiarMes(mes.minusMonths(1)) }
-                BotonMes(R.drawable.ic_chevron_derecha, stringResource(R.string.movimientos_mes_siguiente), mes < mesActual, Modifier.offset(x = 12.dp)) { alCambiarMes(mes.plusMonths(1)) }
+            CabeceraInterior(stringResource(R.string.movimientos_volver), alVolver, mesDeCabecera(mes, mesActual), sobre = stringResource(R.string.movimientos_analisis)) {
+                BotonRedondo(R.drawable.ic_chevron_izquierda, stringResource(R.string.movimientos_mes_anterior), Modifier.padding(end = Espacio.s)) { alCambiarMes(mes.minusMonths(1)) }
+                BotonRedondo(R.drawable.ic_chevron_derecha, stringResource(R.string.movimientos_mes_siguiente), activo = mes < mesActual) { alCambiarMes(mes.plusMonths(1)) }
             }
             SelectorVista(vista, nombres, alCambiarVista)
         }
@@ -629,9 +628,7 @@ private fun ListaMovimientos(
             )
         }
         val buscar = stringResource(R.string.movimientos_buscar)
-        IconButton({ alAbrir(Subpantalla.BUSCADOR) }, Modifier.semantics { text = AnnotatedString(buscar) }) {
-            Icon(painterResource(R.drawable.ic_buscar), contentDescription = null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(24.dp))
-        }
+        BotonRedondo(R.drawable.ic_buscar, buscar) { alAbrir(Subpantalla.BUSCADOR) }
     }
     val cabecera = LocalCabecera.current
     if (cabecera != null) SideEffect { cabecera.contenido = delMesYBuscar }
@@ -640,7 +637,7 @@ private fun ListaMovimientos(
         modifier = modifier.fillMaxSize(),
         state = estadoLista,
         contentPadding = PaddingValues(start = Espacio.margen, end = Espacio.margen, bottom = Espacio.xl),
-        verticalArrangement = Arrangement.spacedBy(Espacio.l),
+        verticalArrangement = Arrangement.spacedBy(Espacio.entreSecciones),
     ) {
         if (cabecera == null) item(key = "mes") { Row(verticalAlignment = Alignment.CenterVertically, content = delMesYBuscar) }
         item(key = "vista") { SelectorVista(vista, nombres, alCambiarVista) }
@@ -708,19 +705,20 @@ internal fun EsqueletoLista(modifier: Modifier = Modifier) {
 /** Los otros sitios de Movimientos: el análisis del mes, las etiquetas y las palabras con las que se clasifica solo. */
 @Composable
 private fun AccionesLista(alAbrir: (Subpantalla) -> Unit) {
-    // Los textos empiezan en el margen: el relleno del primer botón queda por fuera.
-    FlowRow(Modifier.fillMaxWidth().offset(x = (-8).dp), horizontalArrangement = Arrangement.spacedBy(Espacio.xs)) {
+    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Espacio.s), verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
         Acceso(stringResource(R.string.movimientos_analisis)) { alAbrir(Subpantalla.ANALISIS) }
         Acceso(stringResource(R.string.movimientos_etiquetas)) { alAbrir(Subpantalla.ETIQUETAS) }
         Acceso(stringResource(R.string.movimientos_palabras_clave)) { alAbrir(Subpantalla.PALABRAS) }
     }
 }
 
+/** Una pastilla que lleva a otra pantalla. */
 @Composable
 private fun Acceso(texto: String, alPulsar: () -> Unit) {
-    BotonTexto(alPulsar, Modifier.heightIn(min = 48.dp)) {
-        Text(texto, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, textDecoration = TextDecoration.Underline)
-    }
+    Box(
+        Modifier.clip(CircleShape).background(colorDePieza()).clickable(role = Role.Button, onClick = alPulsar).heightIn(min = 48.dp).padding(horizontal = 17.dp),
+        contentAlignment = Alignment.Center,
+    ) { Text(texto, style = MaterialTheme.typography.labelLarge) }
 }
 
 /**
@@ -730,13 +728,12 @@ private fun Acceso(texto: String, alPulsar: () -> Unit) {
  */
 @Composable
 private fun NavegadorMes(mes: YearMonth, mesActual: YearMonth, alAnterior: () -> Unit, alSiguiente: () -> Unit, alElegir: () -> Unit) {
-    // La flecha, pegada al margen: el aire del botón queda por fuera.
-    Row(Modifier.offset(x = (-14).dp), verticalAlignment = Alignment.CenterVertically) {
-        BotonMes(R.drawable.ic_chevron_izquierda, stringResource(R.string.movimientos_mes_anterior), true, alPulsar = alAnterior)
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
+        BotonRedondo(R.drawable.ic_chevron_izquierda, stringResource(R.string.movimientos_mes_anterior), alPulsar = alAnterior)
         AnimatedContent(
             targetState = mes,
             transitionSpec = { fadeIn(tween(Animacion.MEDIO, easing = Animacion.Llegada)) togetherWith fadeOut(tween(Animacion.CORTO)) },
-            contentAlignment = Alignment.CenterStart,
+            contentAlignment = Alignment.Center,
             label = "mes",
             modifier = Modifier.weight(1f, fill = false),
         ) { elegido ->
@@ -749,21 +746,14 @@ private fun NavegadorMes(mes: YearMonth, mesActual: YearMonth, alAnterior: () ->
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 TextoImporte(
-                    if (elegido.year == mesActual.year) nombreMes(elegido).substringBefore(" de ") else nombreMes(elegido).replace(" de ", " "),
+                    mesDeCabecera(elegido, mesActual),
                     Modifier.weight(1f, fill = false),
                     estilo = MaterialTheme.typography.titleLarge,
                 )
                 Icon(painterResource(R.drawable.ic_chevron_abajo), contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 4.dp).size(16.dp))
             }
         }
-        BotonMes(R.drawable.ic_chevron_derecha, stringResource(R.string.movimientos_mes_siguiente), mes < mesActual, alPulsar = alSiguiente)
-    }
-}
-
-@Composable
-private fun BotonMes(@DrawableRes icono: Int, descripcion: String, activo: Boolean, modifier: Modifier = Modifier, alPulsar: () -> Unit) {
-    IconButton(onClick = alPulsar, modifier = modifier, enabled = activo) {
-        Icon(painterResource(icono), contentDescription = descripcion, modifier = Modifier.size(24.dp))
+        BotonRedondo(R.drawable.ic_chevron_derecha, stringResource(R.string.movimientos_mes_siguiente), activo = mes < mesActual, alPulsar = alSiguiente)
     }
 }
 
@@ -793,6 +783,10 @@ internal fun conceptoDe(m: Movimiento): String = NombreVisible.de(m) ?: stringRe
 internal fun TextoSuave(texto: String) {
     Text(texto, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
+
+/** `Octubre`, o `Octubre 2025` si no es de este año: el mes como título de una pantalla. */
+internal fun mesDeCabecera(mes: YearMonth, actual: YearMonth): String =
+    if (mes.year == actual.year) nombreMes(mes).substringBefore(" de ") else nombreMes(mes).replace(" de ", " ")
 
 /** `Octubre de 2026`. */
 internal fun nombreMes(mes: YearMonth): String = Formato.mesLargo(mes).replaceFirstChar { it.uppercaseChar() }

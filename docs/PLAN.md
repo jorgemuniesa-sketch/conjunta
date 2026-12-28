@@ -2,7 +2,7 @@
 
 Versión del 2 de octubre de 2026. Repositorio: `jorgemuniesa-sketch/conjunta`. Sustituye al plan del 1 de octubre, que era una web.
 
-> **Nota del 27 de diciembre de 2026: la app se rehace por fuera.** Lo que los apartados anteriores a la *Versión 4* digan del aspecto o de dónde está cada cosa (tarjetas, letra, pestañas, botones) queda como historia: hoy mandan *Versión 4* y `docs/DISENO.md`. Las reglas de dinero, los datos y la sincronización de esos apartados siguen valiendo.
+> **Nota del 27 de diciembre de 2026: la app se rehace por fuera.** Lo que los apartados anteriores a la *Versión 4* digan del aspecto o de dónde está cada cosa (tarjetas, letra, pestañas, botones) queda como historia: hoy mandan *Versión 5*, *Versión 4* en lo que aquella no cambie, y `docs/DISENO.md`. Las reglas de dinero, los datos y la sincronización de esos apartados siguen valiendo.
 
 > **Nota del 13 de octubre de 2026: se quita el buzón cifrado.** El 2 de octubre se había añadido un buzón cifrado en internet (un Cloudflare Worker, carpeta `buzon/`) para que los móviles se pasaran los cambios sin coincidir. El dueño pidió quitarlo: «no quiero que tenga nada de salida a internet para que nadie pueda acceder a la app desde fuera de nuestros dispositivos móviles». Se quitan el servicio, su CI, el cliente, las pasadas automáticas y su tarjeta de *Ajustes* → *Sincronizar*. La app solo sale a internet para hablar con Enable Banking y con EODHD, y los dos móviles se sincronizan estando juntos (Nearby Connections) o en la misma wifi de casa. El servicio nunca llegó a desplegarse, así que no hubo datos que migrar. Lo que queda abajo ya no cuenta con él.
 
@@ -489,6 +489,8 @@ Los dos móviles (Nothing con Android 16) aplazan las tareas de una app que se a
 
 ### Versión 4 · «Dos tintas»: la app rehecha desde cero
 
+El aspecto (papel y tinta, sin tarjetas) se sustituyó el 28 de diciembre de 2026 por «Bloques» (ver *Versión 5*). Lo que se hace en cada pantalla sigue siendo lo de este apartado.
+
 Pedido por el dueño el 27 de diciembre de 2026: «elimina todo y empieza desde "0" para quedarte con el mejor diseño y manejabilidad […] no te dejes influenciar por el aspecto que tiene ahora, valora que es para ti la perfección y hazla». Se rehace todo lo que se ve; los datos, las reglas de dinero y la base de datos (versión 10) no cambian. La guía es `docs/DISENO.md`.
 
 - **La idea:** un color por persona (azul y naranja) y, donde se pisan, lo de los dos (ciruela), sobre papel y tinta. Sin tarjetas: secciones con su título sobre una raya, filas de libro de cuentas y todos los importes en la misma columna. Cada pantalla abre con una frase que dice lo que pasa. El verde y el rojo, solo para lo que gana o pierde la cartera.
@@ -512,6 +514,17 @@ Pedido por el dueño el 27 de diciembre de 2026: «elimina todo y empieza desde 
 - **Presupuestos.** Tocar un tope lleva a los movimientos que suman, también el del gasto total de Inicio. Al poner un límite se dice lo que se gasta de media.
 - **Buscar.** El buscador se abre en todas las fechas y listo para escribir; si no hay nada en un periodo más corto, un botón lo busca en todas. Las palabras clave también se buscan.
 - **El detalle de un movimiento** es una sola ficha.
+
+### Versión 5 · «Bloques»: el diseño nuevo, con el dinero delante
+
+Pedido por el dueño el 28 de diciembre de 2026: «es muy feo, haz un rediseño visual para que sea la aplicación de 10 visualmente a tu gusto», «crea el diseño visual desde 0 sin dejarte influenciar» y «falta el dato más importante, el dinero total que hay en cada una de las cuentas y conjuntamente, ese tiene que ser el dato principal». Cambia lo que se ve; los datos, las reglas de dinero y la base de datos (versión 10) no. La guía es `docs/DISENO.md`.
+
+- **Inicio abre con el dinero.** Arriba, siempre y sin poder quitarlo, lo que suman las cuentas de la vista, en grande, con lo que hacen con la cartera en una pastilla; debajo, una ficha por cuenta con su saldo, del color de su titular, y la de la cartera con lo que gana. Tocar cada cosa abre su pantalla. La tarjeta «Patrimonio» deja de estar entre las que se ordenan (`TarjetaInicio`): un orden guardado que la lleve la ignora. En la vista de una persona, su dinero; en la conjunta, el de la cuenta conjunta.
+- **Un color por cada uno, en bloques:** cielo la primera persona, melocotón la segunda, limón la conjunta y lila el total, siempre con texto oscuro encima. Menta para lo que entra o crece y rosa para lo que espera algo de vosotros. Las categorías llevan su icono sobre el color de su familia.
+- **Cada pantalla abre con una portada**, un bloque de color con la cifra o la frase que se viene a mirar, y sigue con tarjetas redondas. La barra de abajo flota y lleva iconos; los selectores son pastillas que se deslizan; los gráficos, curvas.
+- **Letra nueva:** Gabarito para títulos y cifras y Figtree para leer.
+- **Icono, arranque y widgets** con los colores nuevos. «Cuentas» y «Cartera» son bloques de color; en «Cuentas» manda la suma.
+- **Un mes sin leer los bancos no es un mes sin gastos.** Si las cuentas de una vista llevan días sin leerse, Inicio, Movimientos, el análisis y el widget lo dicen (hasta qué día se sabe) y ofrecen arreglarlo, en vez de enseñar 0 €; mientras, no se avisa de ingresos que faltan ni sale el resumen de la semana (`CuentasParadas`, `AvisoSinLeer`). «Reconectar» sale también en una cuenta parada con el permiso en regla.
 
 ## Prompts para pegar en Claude Code
 

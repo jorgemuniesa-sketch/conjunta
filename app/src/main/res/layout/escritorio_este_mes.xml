@@ -103,13 +103,14 @@
                 android:autoSizeMinTextSize="14sp"
                 android:autoSizeStepGranularity="1sp"
                 android:autoSizeTextType="uniform"
-                android:fontFamily="sans-serif-medium"
+                android:fontFamily="sans-serif"
                 android:fontFeatureSettings="tnum"
                 android:gravity="center_vertical"
                 android:includeFontPadding="false"
                 android:letterSpacing="-0.02"
                 android:maxLines="1"
                 android:text="@string/escritorio_previa_gastado"
+                android:textStyle="bold"
                 android:textColor="@color/escritorio_texto" />
 
             <LinearLayout
@@ -210,18 +211,18 @@
     <FrameLayout
         android:id="@+id/escritorio_barra"
         android:layout_width="match_parent"
-        android:layout_height="12dp"
-        android:layout_marginTop="10dp">
+        android:layout_height="14dp"
+        android:layout_marginTop="8dp">
 
         <ProgressBar
             android:id="@+id/escritorio_barra_progreso"
             style="@android:style/Widget.ProgressBar.Horizontal"
             android:layout_width="match_parent"
-            android:layout_height="6dp"
+            android:layout_height="10dp"
             android:layout_gravity="center_vertical"
             android:max="1000"
-            android:maxHeight="6dp"
-            android:minHeight="6dp"
+            android:maxHeight="10dp"
+            android:minHeight="10dp"
             android:progress="560"
             android:progressDrawable="@drawable/escritorio_barra_mes"
             android:secondaryProgress="500" />

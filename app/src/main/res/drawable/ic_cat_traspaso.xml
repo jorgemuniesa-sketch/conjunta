@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Traspaso: de una cuenta a otra. Trazo de 1.75 en la rejilla de 24 de la app (ver docs/DISENO.md, Iconografía). -->
+<!-- Traspaso: de una cuenta a otra. Trazo de 2 en la rejilla de 24 de la app (ver docs/DISENO.md, Iconos). -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
@@ -7,25 +7,25 @@
     android:viewportHeight="24">
     <path
         android:strokeColor="#FF000000"
-        android:strokeWidth="1.75"
+        android:strokeWidth="2"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"
         android:pathData="M4,8.5h14" />
     <path
         android:strokeColor="#FF000000"
-        android:strokeWidth="1.75"
+        android:strokeWidth="2"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"
         android:pathData="M14.5,5L18,8.5L14.5,12" />
     <path
         android:strokeColor="#FF000000"
-        android:strokeWidth="1.75"
+        android:strokeWidth="2"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"
         android:pathData="M20,15.5H6" />
     <path
         android:strokeColor="#FF000000"
-        android:strokeWidth="1.75"
+        android:strokeWidth="2"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"
         android:pathData="M9.5,12L6,15.5L9.5,19" />

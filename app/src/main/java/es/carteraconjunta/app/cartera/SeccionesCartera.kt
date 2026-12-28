@@ -4,15 +4,15 @@ import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -32,26 +32,25 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
 import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
+import es.carteraconjunta.app.ui.componentes.BotonPequeno
 import es.carteraconjunta.app.ui.componentes.BotonTexto
-import es.carteraconjunta.app.ui.componentes.CirculosDeFila
 import es.carteraconjunta.app.ui.componentes.DialogoConfirmar
+import es.carteraconjunta.app.ui.componentes.FichaPersona
 import es.carteraconjunta.app.ui.componentes.FilaLibro
 import es.carteraconjunta.app.ui.componentes.HojaInferior
 import es.carteraconjunta.app.ui.componentes.aSangre
-import es.carteraconjunta.app.ui.componentes.lineaDeLibro
 import es.carteraconjunta.app.ui.graficos.Formato
 import es.carteraconjunta.core.Decimales
 import es.carteraconjunta.core.Fechas
 import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.inversiones.MotivoEtf
-import es.carteraconjunta.core.inversiones.SavebackYRedondeos
 import es.carteraconjunta.core.inversiones.PropuestaCsv
+import es.carteraconjunta.core.inversiones.SavebackYRedondeos
 import es.carteraconjunta.core.modelo.Compra
 import es.carteraconjunta.core.modelo.Fondo
 import es.carteraconjunta.core.modelo.Precio
@@ -124,9 +123,7 @@ private fun FilaCompra(c: Compra, nombre: (Persona) -> String, nombreFondo: ((St
                 )
             }
             if (c.isin == null) {
-                BotonTexto(onClick = { alAsignar(c) }, modifier = Modifier.offset(x = (-8).dp).heightIn(min = 48.dp)) {
-                    Text(stringResource(R.string.cartera_asignar), fontWeight = FontWeight.SemiBold, textDecoration = TextDecoration.Underline)
-                }
+                BotonPequeno(stringResource(R.string.cartera_asignar), Modifier.padding(vertical = Espacio.xs)) { alAsignar(c) }
             }
         },
     )
@@ -219,7 +216,6 @@ private fun FilaDeHoja(
         Modifier
             .fillMaxWidth()
             .aSangre()
-            .lineaDeLibro(columna = false)
             .then(pulsable)
             .heightIn(min = 60.dp)
             .padding(horizontal = Espacio.margen, vertical = Espacio.s),
@@ -274,7 +270,7 @@ internal fun DialogoPersonaCsv(nombre: (Persona) -> String, alCerrar: () -> Unit
         Column {
             Persona.entries.forEach { p ->
                 FilaDeHoja(alPulsar = { alElegir(p) }) {
-                    CirculosDeFila(if (p == Persona.P1) Vista.P1 else Vista.P2)
+                    FichaPersona(p, nombre(p))
                     Text(nombre(p), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
                     Flecha()
                 }

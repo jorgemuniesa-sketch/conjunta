@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- El fondo de los widgets: el papel, con las esquinas del sistema desde Android 12. -->
+<!-- El fondo de «Este mes» y de los widgets sin cifras: una tarjeta, con las esquinas del sistema desde Android 12. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
     <solid android:color="@color/escritorio_fondo" />
     <corners android:radius="@dimen/escritorio_radio" />

@@ -91,7 +91,7 @@ class GanadoAlVenderTest {
     @Test
     fun sinVentasNoSale() {
         pantalla.setContent { TemaConjunta { PantallaPrincipal(app) } }
-        esperar("Lo que hay")
+        esperar("Dinero en las cuentas")
         pestana("Cartera")
         esperar("Vuestros ETF")
         assertTrue(nodos("al vender").isEmpty())
@@ -104,7 +104,7 @@ class GanadoAlVenderTest {
         pantalla.setContent { TemaConjunta { PantallaPrincipal(app) } }
 
         // Inicio dice lo que hay, no lo que ya se vendió.
-        esperar("Lo que hay")
+        esperar("Dinero en las cuentas")
         assertTrue(nodos("al vender").isEmpty())
 
         pestana("Cartera")

@@ -6,18 +6,16 @@ import es.carteraconjunta.core.pantallas.SeccionPantalla
 /**
  * Las secciones de la pestaña Inicio, en su orden de fábrica. El [id] es lo que se guarda: no se cambia.
  *
- * De fábrica Inicio contesta, por orden, a lo que se quiere saber al abrirlo: cómo va el mes, qué hay que mirar, qué falta
- * por llegar, qué tenéis y cómo va la bolsa. Las demás vienen ocultas ([visibleDeFabrica] a false): se llega a ellas por
- * el menú del final, y quien las quiera a diario las enseña en Personalizar.
+ * Lo primero es siempre el dinero que hay, en total y en cada cuenta: no es una sección que se quite. Debajo, de fábrica,
+ * Inicio contesta por orden a cómo va el mes, qué hay que mirar, qué falta por llegar y cómo va la bolsa. Las demás vienen
+ * ocultas ([visibleDeFabrica] a false): se llega a ellas por el menú del final, y quien las quiera a diario las enseña en
+ * Personalizar.
  */
 enum class TarjetaInicio(override val id: String, override val visibleDeFabrica: Boolean = true) : SeccionPantalla {
-    /** La frase del mes con su gráfico y sus cifras. */
+    /** Lo gastado en el mes, con su gráfico y sus cifras. */
     ESTE_MES("este_mes"),
     DESTACADOS("destacados"),
     PROXIMOS("proximos"),
-
-    /** Las cuentas, la cartera y lo que suman. */
-    PATRIMONIO("patrimonio"),
     MERCADO("mercado"),
     OBJETIVOS("objetivos"),
 
@@ -35,7 +33,7 @@ enum class TarjetaInicio(override val id: String, override val visibleDeFabrica:
  * para que al volver a mostrarlas salgan donde estaban.
  *
  * Es la [Disposicion] de Inicio, la primera pantalla que se personalizó: se queda con su forma y su texto guardado
- * (`patrimonio,-este_mes,…`, en la preferencia de siempre) y hace lo mismo que la de cualquier otra pantalla.
+ * (`mercado,-este_mes,…`, en la preferencia de siempre) y hace lo mismo que la de cualquier otra pantalla.
  */
 data class DisposicionInicio(val orden: List<TarjetaInicio>, val ocultas: Set<TarjetaInicio>) {
 
@@ -65,7 +63,7 @@ data class DisposicionInicio(val orden: List<TarjetaInicio>, val ocultas: Set<Ta
     /** Un puesto más abajo; si ya es la última, no cambia nada. */
     fun bajar(tarjeta: TarjetaInicio): DisposicionInicio = de(general.bajar(tarjeta))
 
-    /** Los ids en orden, separados por comas; una tarjeta oculta lleva un guion delante: `patrimonio,-este_mes,…`. */
+    /** Los ids en orden, separados por comas; una tarjeta oculta lleva un guion delante: `mercado,-este_mes,…`. */
     fun aTexto(): String = general.aTexto()
 
     companion object {

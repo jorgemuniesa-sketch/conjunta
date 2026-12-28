@@ -64,7 +64,7 @@ class PantallaPrincipalTest {
     @Test
     fun elOjoDeInicioTapaSusImportesSeRecuerdaYSoloEstaEnInicio() {
         pantalla.setContent { TemaConjunta { PantallaPrincipal(app) } }
-        esperar("Lo que hay")
+        esperar("Dinero en las cuentas")
         assertEquals(0, pantalla.onAllNodesWithText(OCULTO).fetchSemanticsNodes().size)
 
         pantalla.onNode(hasContentDescription("Ocultar importes")).performClick()
@@ -162,7 +162,7 @@ class PantallaPrincipalTest {
         esperar("Emparejar")
         assertNull(AperturaDesdeAviso.ajuste.value)
         volverA("Inicio")
-        esperar("Lo que hay")
+        esperar("Dinero en las cuentas")
     }
 
     /** Con el teclado abierto, lo que se escribe y su botón caben en lo que queda de pantalla. */
@@ -191,7 +191,7 @@ class PantallaPrincipalTest {
 
     /** Ajustes se abre con el botón de la cabecera de Inicio. */
     private fun abrirAjustes() {
-        esperar("Lo que hay")
+        esperar("Dinero en las cuentas")
         pantalla.onNode(hasText("Ajustes") and hasClickAction() and !ES_PESTANA).performClick()
         esperar("Vosotros")
     }

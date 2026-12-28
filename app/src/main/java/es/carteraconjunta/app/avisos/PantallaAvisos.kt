@@ -197,6 +197,7 @@ private fun SeccionInteligentes(app: AppConjunta, activados: Boolean) {
                 todas = it == 1
                 ajustes.todasLasCuentas = todas
             },
+            modifier = Modifier.padding(horizontal = Espacio.m),
         )
         Text(
             if (todas) {
@@ -204,7 +205,7 @@ private fun SeccionInteligentes(app: AppConjunta, activados: Boolean) {
             } else {
                 stringResource(R.string.avisos_int_cuentas_ayuda_mias, yo?.let(preferencias::nombre).orEmpty())
             },
-            Modifier.padding(horizontal = Espacio.margen).padding(top = Espacio.m),
+            Modifier.padding(horizontal = Espacio.margen).padding(top = Espacio.m, bottom = Espacio.s),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

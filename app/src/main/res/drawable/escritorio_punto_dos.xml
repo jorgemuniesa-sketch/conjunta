@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- De quién es una cuenta, en su fila del widget «Cuentas»: un punto de su color, con borde para que se vea sobre él mismo. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="oval">
+    <solid android:color="@color/escritorio_bloque_dos" />
+    <stroke android:width="1.5dp" android:color="@color/escritorio_noche" />
+</shape>

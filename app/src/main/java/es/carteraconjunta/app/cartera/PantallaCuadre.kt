@@ -40,7 +40,6 @@ import es.carteraconjunta.app.ui.componentes.EntradaMenu
 import es.carteraconjunta.app.ui.componentes.EstadoVacio
 import es.carteraconjunta.app.ui.componentes.FilaMenu
 import es.carteraconjunta.app.ui.componentes.PantallaInterior
-import es.carteraconjunta.app.ui.componentes.Raya
 import es.carteraconjunta.app.ui.componentes.Segmentado
 import es.carteraconjunta.app.ui.componentes.Separador
 import es.carteraconjunta.app.ui.componentes.Tarjeta
@@ -61,7 +60,7 @@ import java.math.RoundingMode
  * [es.carteraconjunta.core.inversiones.Tenencia]); aquí solo se escribe y se enseña la diferencia.
  *
  * Es una tarea tranquila: nada se pone en rojo por escribir, cada ETF dice lo que calcula la app y, al escribir, lo
- * que se apartan las dos cifras con palabras. Solo se avisa en ciruela si la diferencia no la explica el cierre del día.
+ * que se apartan las dos cifras con palabras. Solo se avisa en rosa si la diferencia no la explica el cierre del día.
  */
 
 /** Bajo el resumen de la pestaña, cuando toca cuadrar: hace semanas del último dato real, o puede haber habido un split. */
@@ -100,7 +99,6 @@ internal fun TarjetaCuadre(estado: EstadoCuadre, detalle: String, alCuadrar: () 
         BandaPendiente(stringResource(R.string.cartera_cuadre_con_compras), detalle, alTocar = alCuadrar)
     } else {
         Tarjeta(relleno = 0.dp, separacion = 0.dp) {
-            Raya()
             FilaMenu(
                 EntradaMenu(
                     stringResource(if (estado == EstadoCuadre.AL_DIA) R.string.cartera_cuadre_al_dia else R.string.cartera_cuadre_exactas),
@@ -246,7 +244,7 @@ private fun LineaDeCuadre(
 
 /**
  * Lo que se apartan lo escrito y lo calculado, con su icono: la marca de visto si coinciden, la de
- * información si es poco y, en ciruela, si es más de lo que explica el cierre del día.
+ * información si es poco y, en rosa, si es más de lo que explica el cierre del día.
  */
 @Composable
 private fun TextoDiferencia(diferencia: DiferenciaCuadre) {

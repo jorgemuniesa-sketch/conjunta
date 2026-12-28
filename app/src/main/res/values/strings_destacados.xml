@@ -132,7 +132,7 @@
     <string name="recibos_tipo_seguros">Seguros</string>
     <string name="recibos_tipo_impuestos">Impuestos, tasas y comisiones</string>
     <string name="recibos_tipo_otros">Otros recibos</string>
-    <string name="recibos_cada_mes">Cada mes</string>
+    <string name="recibos_cada_mes">cada mes</string>
     <string name="recibos_cada_dos_meses">Cada 2 meses</string>
     <string name="recibos_cada_tres_meses">Cada 3 meses</string>
     <string name="recibos_cada_ano">Cada año</string>
@@ -262,13 +262,11 @@
     <string name="proximos_en_60_dias">En los próximos 60 días</string>
     <string name="proximos_lo_mas_bajo">Lo más bajo, %1$s</string>
     <string name="proximos_en_negativo_desde">En negativo desde %1$s</string>
-    <string name="recibos_frase">Los recibos cuestan **%1$s al mes** y **%2$s** al año.</string>
     <string name="recibos_tipo">Qué es</string>
     <string name="calendario_antes_de_la_nomina">Antes de la nómina</string>
     <string name="calendario_al_final">En 60 días</string>
     <string name="proximos_calendario">Calendario</string>
-    <string name="recibos_frase_mes">Cuesta **%1$s** cada mes, %2$s al año.</string>
-    <string name="recibos_frase_meses">Cuesta **%1$s** cada %2$d meses: %3$s al mes, %4$s al año.</string>
-    <string name="recibos_frase_ano">Cuesta **%1$s** cada año, %2$s al mes.</string>
     <string name="recibos_ver_cargos">Ver los %1$d</string>
+    <string name="recibos_portada">Recibos al mes</string>
+    <string name="recibos_portada_al_ano">%1$s al año</string>
 </resources>

@@ -202,13 +202,13 @@ class CapturasExperienciaTest : CapturasBase() {
             esperar("Todo lo demás")
             pulsar("Conjunta")
             // La conjunta no tiene cartera: Inicio no pinta nada de ella, ni un aviso.
-            esperar("De la cuenta conjunta", subcadena = true)
+            esperar("Dinero en la conjunta")
             foto("exp-inicio-conjunta", alta = true)
             pulsar("Luis")
-            esperar("Luis aún no ha gastado nada", subcadena = true)
+            esperar("Dinero de Luis")
             foto("exp-inicio-luis", alta = true)
             pulsar("Total")
-            esperar("Lleváis", subcadena = true)
+            esperar("Dinero en las cuentas")
         }
     }
 
@@ -293,7 +293,7 @@ class CapturasExperienciaTest : CapturasBase() {
             foto("exp-ajustes-copias", alta = true)
             pulsar("Ajustes")
             pulsar("Cuentas y bancos")
-            esperar("en 3 cuentas", subcadena = true)
+            esperar("En 3 cuentas")
             foto("exp-ajustes-cuentas")
         }
     }

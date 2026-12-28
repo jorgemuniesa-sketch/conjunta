@@ -118,11 +118,12 @@ class EsteMesAntesDeCobrarTest {
     }
 
     @Test
-    fun unMesSinGastosLoDiceConPalabras() {
+    fun unMesSinGastosDiceCeroSinSigno() {
         val sinGastos = TotalesMes(mes, Dinero(25_289), Dinero.CERO, Dinero(10_000), emptyMap(), emptyMap())
         pantalla.setContent { TemaConjunta { TarjetaEsteMes(mes, sinGastos, null) } }
         pantalla.waitForIdle()
-        assertEquals(true, hay("Aún no habéis gastado nada este mes."))
+        assertEquals(true, hay("Gastado"))
+        assertEquals(true, hay("0\u00A0€"))
         assertEquals(false, hay("-0"))
         assertEquals(true, hay("+253\u00A0€"))
     }

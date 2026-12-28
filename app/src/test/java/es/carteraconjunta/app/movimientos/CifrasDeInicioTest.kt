@@ -77,7 +77,7 @@ class CifrasDeInicioTest {
     @Test
     fun losGastosDeEsteMesLlevanASusMovimientosYAtrasVuelveAInicio() {
         pantalla.setContent { TemaConjunta { PantallaPrincipal(app) } }
-        esperar("Lo que hay")
+        esperar("Dinero en las cuentas")
         verLosGastos()
 
         // Los gastos del mes: su total, lo que suma cada categoría y sus movimientos. La inversión no está.
@@ -89,16 +89,16 @@ class CifrasDeInicioTest {
 
         // Con atrás se vuelve a Inicio, y la pestaña Movimientos se abre otra vez en la lista.
         atras()
-        esperar("Lo que hay")
+        esperar("Dinero en las cuentas")
         pantalla.onNode(hasText("Movimientos") and ES_PESTANA).performClick()
-        esperar("Buscar")
+        esperar("Palabras clave")
         assertEquals(0, pantalla.onAllNodesWithText("Gastos por categoría").fetchSemanticsNodes().size)
     }
 
     @Test
     fun delAhorroSeLlegaALosGastosYSeVuelvePasoAPaso() {
         pantalla.setContent { TemaConjunta { PantallaPrincipal(app) } }
-        esperar("Lo que hay")
+        esperar("Dinero en las cuentas")
         pulsarCifra("Ahorro")
 
         // Cómo sale: ingresos menos gastos, y aparte lo que no es gasto: lo invertido, que sale de lo que ahorráis.
@@ -115,7 +115,7 @@ class CifrasDeInicioTest {
         pantalla.onNode(hasText("Ahorro") and hasClickAction()).performClick()
         esperar("Cómo sale")
         pantalla.onNode(hasText("Inicio") and hasClickAction() and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button)).performClick()
-        esperar("Lo que hay")
+        esperar("Dinero en las cuentas")
     }
 
     @Test
@@ -124,14 +124,14 @@ class CifrasDeInicioTest {
         // total (42,50 − 20,00 = 22,50) sin salir de ninguna categoría, y la leyenda lo dice al final.
         mov("m5", 2_000, "BIZUM DE UNA AMIGA", "bizum", par = "devolucion")
         pantalla.setContent { TemaConjunta { PantallaPrincipal(app) } }
-        esperar("Lo que hay")
+        esperar("Dinero en las cuentas")
         verLosGastos()
         esperar("Gastos por categoría")
         esperar("se han gastado 22,50\u00A0€", subcadena = true)
         esperar("Bizum recibido")
         esperar("-20,00\u00A0€")
         atras()
-        esperar("Lo que hay")
+        esperar("Dinero en las cuentas")
         pulsarCifra("Ingresos")
         esperar("Ingresos por categoría")
         esperar("21,89\u00A0€ de ingresos", subcadena = true)
@@ -142,7 +142,7 @@ class CifrasDeInicioTest {
     @Test
     fun loInvertidoLlevaASusMovimientosPorCuenta() {
         pantalla.setContent { TemaConjunta { PantallaPrincipal(app) } }
-        esperar("Lo que hay")
+        esperar("Dinero en las cuentas")
         pulsarCifra("Invertido")
         esperar("se han invertido 90,00\u00A0€, en 1\u00A0movimiento.", subcadena = true)
         // Qué cuenta y qué no, que es siempre lo mismo, va plegado.
@@ -151,13 +151,13 @@ class CifrasDeInicioTest {
         esperar("Por cuenta")
         esperar("90,00\u00A0€")
         atras()
-        esperar("Lo que hay")
+        esperar("Dinero en las cuentas")
     }
 
     @Test
     fun lasCifrasDelAnalisisTambienSeTocan() {
         pantalla.setContent { TemaConjunta { PantallaPrincipal(app) } }
-        esperar("Lo que hay")
+        esperar("Dinero en las cuentas")
         pantalla.onNode(hasText("Movimientos") and ES_PESTANA).performClick()
         esperar("Análisis")
         pantalla.onAllNodes(hasText("Análisis") and hasClickAction()).onFirst().performClick()

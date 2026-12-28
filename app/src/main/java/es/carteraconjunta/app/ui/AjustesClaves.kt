@@ -48,7 +48,6 @@ import es.carteraconjunta.app.ui.componentes.DialogoConfirmar
 import es.carteraconjunta.app.ui.componentes.DialogoFormulario
 import es.carteraconjunta.app.ui.componentes.PantallaInterior
 import es.carteraconjunta.app.ui.componentes.Seccion
-import es.carteraconjunta.app.ui.componentes.lineaDeLibro
 import es.carteraconjunta.core.Fechas
 import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.banco.ClaveNoValida
@@ -225,12 +224,12 @@ private fun guardado(guardar: () -> Unit): Boolean = try {
 
 /**
  * Una clave en su fila: de quién es, si está guardada y, debajo, [acciones]. Si falta y hay que ponerla aquí ([haceFalta]) va
- * en ciruela, y lo dice el texto.
+ * en rosa, y lo dice el texto.
  */
 @Composable
 private fun FilaDeClave(titulo: String, estado: EstadoClave, haceFalta: Boolean, acciones: @Composable ColumnScope.() -> Unit) {
     Column(
-        Modifier.fillMaxWidth().lineaDeLibro(columna = false).padding(horizontal = Espacio.margen).padding(top = 14.dp, bottom = 10.dp),
+        Modifier.fillMaxWidth().padding(horizontal = Espacio.margen).padding(top = 14.dp, bottom = 10.dp),
         verticalArrangement = Arrangement.spacedBy(Espacio.s),
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {

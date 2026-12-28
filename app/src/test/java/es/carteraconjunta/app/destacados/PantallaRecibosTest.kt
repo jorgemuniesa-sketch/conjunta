@@ -67,7 +67,9 @@ class PantallaRecibosTest {
         hay("≈\u00A0455,00\u00A0€")
         hay("4 recibos · 1 sube de precio")
         // 13,99 + 11,99 + 34,90 + 455,00 / 12 = 98,80 € al mes.
-        hay("Los recibos cuestan unos 99\u00A0€ al mes y unos 1.186\u00A0€ al año.")
+        hay("Recibos al mes")
+        hay("≈\u00A099\u00A0€")
+        hay("≈\u00A01.186\u00A0€ al año")
     }
 
     @Test
@@ -83,8 +85,8 @@ class PantallaRecibosTest {
         assertTrue(subtitulo, Regex("desde el \\d{1,2}\u00A0(ene|feb|mar|abr|may|jun|jul|ago|sept|oct|nov|dic)").containsMatchIn(subtitulo))
         hay("Precio nuevo")
         hay("Cuenta inventada de Ana", subcadena = true)
-        // A la vista, los tres últimos cargos; los demás, al pedirlos.
-        assertEquals(1, pantalla.onAllNodesWithText("11,99\u00A0€").fetchSemanticsNodes().size)
+        // A la vista, lo que cuesta ahora y los tres últimos cargos; los demás, al pedirlos.
+        assertEquals(2, pantalla.onAllNodesWithText("11,99\u00A0€").fetchSemanticsNodes().size)
         assertEquals(2, pantalla.onAllNodesWithText("10,99\u00A0€").fetchSemanticsNodes().size)
         pulsar("Ver los 7")
         assertEquals(6, pantalla.onAllNodesWithText("10,99\u00A0€").fetchSemanticsNodes().size)

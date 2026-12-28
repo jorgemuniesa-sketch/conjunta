@@ -100,6 +100,7 @@ class PantallaCuentasTest {
     fun laListaVaPorTitularConSuSubtotalYSoloAvisaDeLoQueToca() {
         montarCuentas()
         esperar(RESUMEN)
+        assertEquals(1, cuantos("10.763,63\u00A0€"))
 
         // La conjunta primero, luego cada persona; el subtotal de Ana suma sus dos cuentas.
         val conjunta = arribaDe("Conjunta")
@@ -313,8 +314,8 @@ class PantallaCuentasTest {
         esperar("Cuenta de casa")
 
         esperar("Banco Inventado ···7740 · Conjunta")
-        esperar("Último saldo · ${Formato.fecha(hoy, hoy)}")
-        esperar("Hay 3.482,15\u00A0€.")
+        esperar("Saldo del ${Formato.fecha(hoy, hoy)}")
+        esperar("3.482,15\u00A0€")
         // Junto al saldo, cuándo se leyó, dicho como lo diría una persona.
         esperar("Leída hace 35 minutos")
         // Este mes: lo de hoy siempre; lo de ayer, si ayer era ya este mes.
@@ -336,7 +337,7 @@ class PantallaCuentasTest {
     @Test
     fun elGraficoDelSaldoCuadraConLosMovimientos() {
         montarCuentas(cuentaInicial = CASA)
-        esperar("Último saldo · ${Formato.fecha(hoy, hoy)}")
+        esperar("Saldo del ${Formato.fecha(hoy, hoy)}")
 
         // Hoy 3.482,15 €. Antes de los 50 € de hoy, 3.532,15 € (el máximo); antes de los 1.000 € de ayer, 2.532,15 € (el
         // mínimo); y antes del recibo de 200 € de hace 40 días, 2.732,15 €, que es el saldo de hace 90 días.
@@ -354,14 +355,15 @@ class PantallaCuentasTest {
         assertEquals(0, cuantos("2.732,15\u00A0€"))
 
         // Tocar el principio del gráfico enseña el saldo de ese día, con su fecha.
-        grafico.performTouchInput { click(Offset(2f, centerY)) }
-        esperar("El ${Formato.fecha(primero, hoy)} había 2.732,15\u00A0€.")
+        grafico.performTouchInput { click(Offset(1f, centerY)) }
+        esperar("Saldo del ${Formato.fecha(primero, hoy)}")
+        esperar("2.732,15\u00A0€")
         // El eje dice sus extremos sin año salvo si el periodo cruza de año.
         esperar(Formato.extremos(primero, hoy).first)
-        assertEquals(0, cuantos("Hay 3.482,15\u00A0€."))
+        assertEquals(0, cuantos("Saldo del ${Formato.fecha(hoy, hoy)}"))
         // Y tocar su guía otra vez vuelve al último saldo.
-        grafico.performTouchInput { click(Offset(2f, centerY)) }
-        esperar("Hay 3.482,15\u00A0€.")
+        grafico.performTouchInput { click(Offset(1f, centerY)) }
+        esperar("Saldo del ${Formato.fecha(hoy, hoy)}")
     }
 
     @Test
@@ -532,8 +534,9 @@ class PantallaCuentasTest {
         pantalla.setContent { TemaConjunta { CompositionLocalProvider(LocalImportesOcultos provides ocultos) { PantallaPanel(app) } } }
         esperar("Cuenta de casa")
         assertEquals(1, cuantos("3.482,15\u00A0€"))
-        assertEquals(1, cuantos("El permiso caduca en 6 días"))
-        assertEquals(1, cuantos("Banco Inventado ···7740"))
+        // En la esquina de su ficha, en dos palabras: el resto está en su pantalla.
+        assertEquals(1, cuantos("quedan 6 d"))
+        assertEquals(1, cuantos("Conjunta · Banco Inventado"))
 
         pantalla.runOnIdle { ocultos = true }
         esperar("••••")
@@ -547,14 +550,15 @@ class PantallaCuentasTest {
                 CompositionLocalProvider(LocalImportesOcultos provides true) { PantallaCuentasInterior(app, "Inicio", {}) }
             }
         }
-        esperar("Hay •••• en 4 cuentas.")
+        esperar(RESUMEN)
+        esperar("••••")
         esperar("Cuenta de casa")
         assertEquals(0, cuantos("10.763,63\u00A0€"))
         assertEquals(0, cuantos("3.482,15\u00A0€"))
         assertEquals(0, cuantos("6.017,40\u00A0€"))
 
         pantalla.onNode(hasText("Cuenta de casa") and hasClickAction()).performClick()
-        esperar("Último saldo · ${Formato.fecha(hoy, hoy)}")
+        esperar("Saldo del ${Formato.fecha(hoy, hoy)}")
         esperar(NombreVisible.de("PANADERIA INVENTADA"), enLista = true)
         assertEquals(0, cuantos("3.482,15\u00A0€"))
         assertEquals(0, cuantos("-50,00\u00A0€"))
@@ -602,7 +606,7 @@ class PantallaCuentasTest {
 
     private companion object {
         /** La frase que abre la lista. */
-        const val RESUMEN = "Hay 10.763,63\u00A0€ en 4 cuentas."
+        const val RESUMEN = "En 4 cuentas"
         const val CASA = "casa"
         const val NOMINA = "nomina"
         const val AHORRO = "ahorro"

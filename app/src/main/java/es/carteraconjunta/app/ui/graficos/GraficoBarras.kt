@@ -10,7 +10,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -20,6 +21,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -37,12 +40,13 @@ import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.Movimiento
 import es.carteraconjunta.app.ui.componentes.aSangre
+import es.carteraconjunta.app.ui.componentes.colorTarjeta
 import es.carteraconjunta.core.Dinero
 import java.time.YearMonth
 
 /**
- * Lo que entra y lo que sale cada mes, de borde a borde: detrás, ancho y en gris, con su filo de tinta arriba, lo que entra;
- * delante, más estrecho y en la tinta de la vista, lo que se ha ido de ello. Tocar un mes lo elige ([alSeleccionar]); el
+ * Lo que entra y lo que sale cada mes: dos barras redondas por mes, en menta lo que entra y en el color de la vista lo que
+ * sale. Tocar un mes lo elige ([alSeleccionar]); el
  * elegido se ve entero y el resto, más suave. [colores] son los de las dos series cuando comparan otra cosa.
  */
 @Composable
@@ -58,7 +62,7 @@ fun BarrasMensuales(
     colores: Pair<Color, Color>? = null,
 ) {
     val c = Conjunta.colores
-    val (colorIngresos, colorGastos) = colores ?: (c.hueco to c.acento)
+    val (colorIngresos, colorGastos) = colores ?: (c.cartera to c.acento)
     val escala = remember(ingresos, gastos) { Escalas.de(ingresos + gastos, objetivo = 3, desdeCero = true) }
     val medidor = rememberTextMeasurer()
     val estilo = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -70,8 +74,7 @@ fun BarrasMensuales(
     val borde = with(LocalDensity.current) { Espacio.margen.toPx() }
     val margenEje = remember(etiquetas, borde) { (etiquetas.maxOfOrNull { it.size.width } ?: 0) + borde }
     val rejilla = Conjunta.colores.trazo
-    val tinta = Conjunta.colores.raya
-    val papel = MaterialTheme.colorScheme.background
+    val papel = colorTarjeta()
     val progreso = remember(ingresos, gastos) { Animatable(0f) }
     LaunchedEffect(progreso) { progreso.animateTo(1f, tween(Movimiento.GRAFICO, easing = Movimiento.Llegada)) }
     val elegir by rememberUpdatedState(alSeleccionar)
@@ -108,22 +111,20 @@ fun BarrasMensuales(
             drawText(m, topLeft = Offset(size.width - borde - m.size.width, if (marca == 0L) y(marca) - m.size.height - 1.dp.toPx() else y(marca) - m.size.height / 2f))
         }
 
-        val ancha = (hueco * 0.7f).coerceAtMost(28.dp.toPx())
-        val estrecha = ancha * 0.5f
+        val ancha = (hueco * 0.36f).coerceAtMost(14.dp.toPx())
+        val aire = (hueco * 0.08f).coerceAtMost(4.dp.toPx())
         val cero = y(0)
         // Si los nombres de los meses no caben todos, se escribe uno de cada dos (siempre el último).
         val anchoNombre = nombres.maxOf { it.size.width }
         val salto = if (anchoNombre > hueco * 0.95f) 2 else 1
-        drawLine(tinta, Offset(0f, cero), Offset(size.width, cero), strokeWidth = 1.5.dp.toPx())
         meses.indices.forEach { i ->
             val centro = izquierda + hueco * i + hueco / 2f
             val suave = seleccion != null && seleccion != i
             // Cada mes crece un poco después del anterior: la animación se lee de izquierda a derecha.
             val suyo = ((progreso.value * 1.4f) - i * 0.4f / meses.size.coerceAtLeast(1)).coerceIn(0f, 1f)
-            // Más claras mezclando con el papel, no transparentes: si no, el filo de lo que entra se ve a través de lo que sale.
             fun Color.suavizado() = if (suave) lerp(papel, this, 0.4f) else this
-            barra(centro - ancha / 2, ancha, cero, y(ingresos[i]), suyo, colorIngresos.suavizado(), filo = tinta.suavizado())
-            barra(centro - estrecha / 2, estrecha, cero, y(gastos[i]), suyo, colorGastos.suavizado())
+            barra(centro - ancha - aire / 2, ancha, cero, y(ingresos[i]), suyo, colorIngresos.suavizado())
+            barra(centro + aire / 2, ancha, cero, y(gastos[i]), suyo, colorGastos.suavizado())
             if (i == seleccion || (meses.lastIndex - i) % salto == 0 && !pegadoAlElegido(i, seleccion, salto)) {
                 val m = if (i == seleccion) nombresElegidos[i] else nombres[i]
                 drawText(m, topLeft = Offset(centro - m.size.width / 2f, size.height - m.size.height))
@@ -139,23 +140,24 @@ fun BarrasMensuales(
 internal fun pegadoAlElegido(i: Int, seleccion: Int?, salto: Int): Boolean =
     salto > 1 && seleccion != null && kotlin.math.abs(i - seleccion) == 1
 
-/** Una barra a escuadra que crece desde el cero; con [filo], su borde de arriba marcado, para que un gris claro se vea. */
-private fun DrawScope.barra(x: Float, ancho: Float, cero: Float, tope: Float, progreso: Float, color: Color, filo: Color? = null) {
+/** Una barra de puntas redondas que crece desde el cero. */
+private fun DrawScope.barra(x: Float, ancho: Float, cero: Float, tope: Float, progreso: Float, color: Color) {
     val alto = (cero - tope) * progreso
     if (alto <= 0.5f) return
-    drawRect(color, Offset(x, cero - alto), Size(ancho, alto))
-    if (filo != null) drawRect(filo, Offset(x, cero - alto), Size(ancho, 2.dp.toPx()))
+    // Por poco que sea, se ve un punto.
+    val visto = alto.coerceAtLeast(ancho)
+    drawRoundRect(color, Offset(x, cero - visto), Size(ancho, visto), CornerRadius(ancho / 2))
 }
 
 /** Leyenda de dos colores para [BarrasMensuales]; con [colores], los mismos que se le pasen a las barras. */
 @Composable
 fun LeyendaIngresosGastos(ingresos: String, gastos: String, colores: Pair<Color, Color>? = null) {
     val c = Conjunta.colores
-    val (colorIngresos, colorGastos) = colores ?: (c.hueco to c.acento)
+    val (colorIngresos, colorGastos) = colores ?: (c.cartera to c.acento)
     Row(horizontalArrangement = Arrangement.spacedBy(Espacio.l), verticalAlignment = Alignment.CenterVertically) {
         listOf(ingresos to colorIngresos, gastos to colorGastos).forEach { (texto, color) ->
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Box(Modifier.width(12.dp).height(12.dp).background(color))
+                Box(Modifier.size(12.dp).clip(RoundedCornerShape(5.dp)).background(color))
                 Text(texto, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }

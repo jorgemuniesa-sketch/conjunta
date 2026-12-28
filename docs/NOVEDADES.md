@@ -1,6 +1,16 @@
 # Novedades
 
-## Versión 4 · «Dos tintas» (rama `version-18`)
+## Versión 5 · «Bloques»
+
+Todo lo que se ve, nuevo; los datos y las cuentas son los mismos (base de datos 10) y no hay que hacer nada al actualizar.
+
+- **Inicio abre con el dinero que hay**: el de todas las cuentas juntas, en grande, y debajo el de cada una.
+- **Un color por persona:** la primera en azul cielo, la segunda en melocotón, la conjunta en amarillo y el total en lila.
+- **Cada pantalla, con su portada** de color y tarjetas redondas; barra de abajo con iconos; gráficos, icono y widgets nuevos.
+- **Si un banco deja de leerse, se dice.** Antes un mes sin leer salía como 0 € gastados; ahora dice hasta qué día se sabe y
+  lleva a la cuenta para volver a conectarla.
+
+## Versión 4 (1.0.170)
 
 La app rehecha desde cero por fuera; los datos y las cuentas son los mismos (base de datos 10).
 

@@ -94,10 +94,11 @@ class InicioTest {
     }
 
     @Test
-    fun elMesSaleEnUnaFraseYSusCifrasLlevanAMovimientos() {
+    fun elMesDiceLoGastadoYSusCifrasLlevanAMovimientos() {
         var abiertos = 0
         pantalla.setContent { TemaConjunta { PantallaPanel(app, alAbrirMovimientos = { abiertos++ }) } }
         esperar(MES)
+        pantalla.onNode(hasText("Gastado") and hasText("13\u00A0€")).assertExists()
         pantalla.onNode(hasText("Ingresos") and hasClickAction()).performScrollTo().performClick()
         assertEquals(1, abiertos)
     }
@@ -118,8 +119,8 @@ class InicioTest {
         esperar("sin leer desde el $dia", subcadena = true)
         esperar("La lectura la hace el móvil de Benito", subcadena = true)
         esperar("Aún no hay datos de", subcadena = true)
-        // Ni ceros ni «no se ha gastado nada», y la frescura no lo repite.
-        pantalla.onAllNodesWithText("no habéis gastado nada", substring = true).assertCountEquals(0)
+        // Ni un cero que parezca un mes sin gastos, y la frescura no lo repite.
+        pantalla.onAllNodesWithText("Gastado").assertCountEquals(0)
         pantalla.onAllNodesWithText("Ingresos").assertCountEquals(0)
         pantalla.onAllNodesWithText("Actualizado hace", substring = true).assertCountEquals(0)
         // Se puede ver el último mes del que sí se sabe.
@@ -131,12 +132,13 @@ class InicioTest {
     }
 
     @Test
-    fun unMesLeidoSinGastosSigueDiciendoQueNoSeHaGastadoNada() {
+    fun unMesLeidoSinGastosSiDiceCero() {
         val sql = app.db.openHelper.writableDatabase
         sql.execSQL("DELETE FROM movements")
         sql.execSQL("UPDATE accounts SET last_sync = ?", arrayOf<Any>(System.currentTimeMillis() - 60_000))
         pantalla.setContent { TemaConjunta { PantallaPanel(app) } }
-        esperar("Aún no habéis gastado nada este mes.")
+        esperar(MES)
+        pantalla.onNode(hasText("Gastado") and hasText("0\u00A0€")).assertExists()
         pantalla.onAllNodesWithText("sin leer desde", substring = true).assertCountEquals(0)
     }
 
@@ -160,7 +162,7 @@ class InicioTest {
     @Test
     fun sinNadaPendienteNoHayAvisoDeCartera() {
         pantalla.setContent { TemaConjunta { PantallaPanel(app, alAbrirCartera = {}) } }
-        esperar("Lo que hay")
+        esperar(DINERO)
         assertEquals(0, pantalla.onAllNodesWithText("Pendiente en Cartera").fetchSemanticsNodes().size)
     }
 
@@ -177,7 +179,7 @@ class InicioTest {
 
         pantalla.esperarTexto(MES, falta = true)
         // Lo demás sigue como viene de fábrica: lo que no se mira a diario, en su sitio y oculto.
-        assertEquals("-este_mes,destacados,proximos,patrimonio,mercado,objetivos,-conjunta,-colchon", app.preferencias.disposicionInicio)
+        assertEquals("-este_mes,destacados,proximos,mercado,objetivos,-conjunta,-colchon", app.preferencias.disposicionInicio)
     }
 
     @Test
@@ -188,22 +190,22 @@ class InicioTest {
         esperar("Volver a lo de fábrica")
 
         pantalla.onNode(hasContentDescription("Bajar Este mes")).performClick()
-        assertEquals("destacados,este_mes,proximos,patrimonio,mercado,objetivos,-conjunta,-colchon", app.preferencias.disposicionInicio)
+        assertEquals("destacados,este_mes,proximos,mercado,objetivos,-conjunta,-colchon", app.preferencias.disposicionInicio)
         // Una de las que vienen ocultas también se mueve en el editor, y sigue oculta.
         pantalla.onNode(hasContentDescription("Bajar Cuenta conjunta")).performClick()
-        assertEquals("destacados,este_mes,proximos,patrimonio,mercado,objetivos,-colchon,-conjunta", app.preferencias.disposicionInicio)
+        assertEquals("destacados,este_mes,proximos,mercado,objetivos,-colchon,-conjunta", app.preferencias.disposicionInicio)
 
         pantalla.onNodeWithText("Volver a lo de fábrica").performClick()
-        assertEquals("este_mes,destacados,proximos,patrimonio,mercado,objetivos,-conjunta,-colchon", app.preferencias.disposicionInicio)
+        assertEquals("este_mes,destacados,proximos,mercado,objetivos,-conjunta,-colchon", app.preferencias.disposicionInicio)
     }
 
     @Test
     fun lasCuentasSalenEnInicioYDesdeAhiSeAbreSuPantalla() {
         pantalla.setContent { TemaConjunta { PantallaPanel(app) } }
         // La cuenta inventada es conjunta: sale en Total y no en la vista de una persona.
-        esperar("Banco Inventado")
+        esperar("Conjunta · Banco Inventado")
         pantalla.onNodeWithText("Ana").performClick()
-        esperar("No hay cuentas en esta vista.")
+        esperar("Sin cuentas todavía")
 
         pantalla.onNodeWithText("Cuentas y bancos").performScrollTo().performClick()
         esperar("Conectar banco")
@@ -215,12 +217,13 @@ class InicioTest {
     fun alCambiarDeVistaTodoLoSuyoYaEstaCalculado() {
         pantalla.setContent { TemaConjunta { PantallaPanel(app) } }
         esperar(MES)
-        esperar("Banco Inventado")
+        esperar("Conjunta · Banco Inventado")
 
         pantalla.onNodeWithText("Conjunta").performClick()
         // Las cifras de las cuatro vistas se calculan a la vez, fuera del hilo de la pantalla: al llegar a otra vista no
         // hay nada cargando ni cifras a cero, y sus secciones ya tienen lo suyo.
-        esperar("De la cuenta conjunta se han gastado 13\u00A0€ este mes.")
+        esperar("Dinero en la conjunta")
+        assertEquals(1, cuantos("13\u00A0€"))
         assertEquals(0, cuantos("Cargando…"))
         // Debajo del mes, lo que entra y sale de la cuenta, en bruto, en lugar de lo ganado y lo ahorrado: una vez.
         assertEquals(1, pantalla.onAllNodes(hasText("Cuenta conjunta") and !hasClickAction()).fetchSemanticsNodes().size)
@@ -232,7 +235,7 @@ class InicioTest {
         pantalla.onNode(hasText("Banco Inventado", substring = true) and hasClickAction()).performScrollTo().performClick()
         esperar("Leer ahora")
         volverAInicio()
-        esperar("Lo que hay")
+        esperar("Dinero en la conjunta")
     }
 
     @Test
@@ -255,7 +258,7 @@ class InicioTest {
         pantalla.mainClock.autoAdvance = false
         pantalla.setContent { TemaConjunta { PantallaPanel(app) } }
         val limite = System.nanoTime() + 20_000_000_000L
-        while (cuantos("Lo que hay") == 0) {
+        while (cuantos(DINERO) == 0) {
             assertTrue("Inicio no llega", System.nanoTime() < limite)
             Thread.sleep(50)
             pantalla.mainClock.advanceTimeByFrame()
@@ -263,7 +266,7 @@ class InicioTest {
 
         // En el mismo fotograma que el patrimonio están ya el presupuesto del mes, las cuentas, la cuenta conjunta y los
         // objetivos: nada llega después empujando lo de debajo, y nada sale cargando.
-        listOf(MES, "Gasto total del mes", "Banco Inventado", "Cuenta conjunta", "Viaje inventado").forEach {
+        listOf(MES, "Gasto total del mes", "Conjunta · Banco Inventado", "Cuenta conjunta", "Viaje inventado").forEach {
             assertTrue(it, pantalla.onAllNodesWithText(it).fetchSemanticsNodes().isNotEmpty())
         }
         assertEquals(0, pantalla.onAllNodesWithText("Cargando…").fetchSemanticsNodes().size)
@@ -277,7 +280,7 @@ class InicioTest {
         esperar("Primeros pasos")
         esperar("Lleváis 0 de 5")
         // Nada de patrimonio a cero ni de «aún no hay…» sueltos: solo por dónde se empieza.
-        listOf("Lo que hay", "Aún no habéis gastado nada este mes.", "Personalizar Inicio", "No hay cuentas en esta vista.").forEach {
+        listOf(DINERO, MES, "Personalizar Inicio", "Sin cuentas todavía").forEach {
             assertEquals(it, 0, pantalla.onAllNodesWithText(it).fetchSemanticsNodes().size)
         }
 
@@ -298,7 +301,7 @@ class InicioTest {
         pantalla.setContent { TemaConjunta { PantallaPanel(app, alAbrirCartera = { cartera++ }, alAbrirAjustes = { ajustes += it }) } }
         // Hay una cuenta: ese paso ya está hecho y los demás van delante de lo demás.
         esperar("Lleváis 1 de 5")
-        esperar("Lo que hay")
+        esperar(DINERO)
         pantalla.onNode(hasText("Conectad un banco") and hasClickAction()).assertDoesNotExist()
 
         pantalla.onNodeWithText("Importad vuestra clave de Enable Banking").performScrollTo().performClick()
@@ -324,33 +327,34 @@ class InicioTest {
     @Test
     fun conLosImportesOcultosInicioNoEnsenaNingunaCifraPeroSiLosPorcentajes() {
         conCartera(haceDias = 365)
-        app.preferencias.disposicionInicio = "patrimonio,mercado,este_mes"
+        app.preferencias.disposicionInicio = "mercado,este_mes"
         var ocultos by mutableStateOf(false)
         pantalla.setContent {
             TemaConjunta { CompositionLocalProvider(LocalImportesOcultos provides ocultos) { PantallaPanel(app) } }
         }
 
         // A la vista: 1.500 € en la cuenta y 1.100 € en cartera, lo que suman y el gasto del mes.
-        esperar("2.600,00\u00A0€")
+        esperar("1.500,00\u00A0€")
+        esperar("2.600\u00A0€ con la cartera")
         esperar(MES)
-        esperar("Gana 300,00\u00A0€, un 37,5\u00A0%")
+        esperar("Gana 300\u00A0€, un 37,5\u00A0%")
         assertEquals(0, cuantos("••••"))
 
         pantalla.runOnIdle { ocultos = true }
         esperar("••••", subcadena = true)
-        listOf("2.600,00", "1.500,00", "1.100,00", "12,50", "13\u00A0€", "800,00", "300,00").forEach { cifra -> assertEquals(cifra, 0, cuantos(cifra)) }
+        listOf("2.600", "1.500", "1.100", "12,50", "13\u00A0€", "800,00", "300").forEach { cifra -> assertEquals(cifra, 0, cuantos(cifra)) }
         // Los porcentajes no delatan ninguna cifra: se quedan.
         assertTrue(cuantos("un 37,5\u00A0%") > 0)
     }
 
-    /** Lo que gana la cartera se dice con palabras, en su fila: no parece una subida del patrimonio (revisión A13). */
+    /** Lo que gana la cartera se dice con palabras, en su ficha: no parece una subida del patrimonio (revisión A13). */
     @Test
-    fun loQueGanaLaCarteraSeLeeEnSuFilaYLlevaAElla() {
+    fun loQueGanaLaCarteraSeLeeEnSuFichaYLlevaAElla() {
         conCartera(haceDias = 30)
         var abiertas = 0
         pantalla.setContent { TemaConjunta { PantallaPanel(app, alAbrirCartera = { abiertas++ }) } }
-        esperar("Lo que hay")
-        val fila = hasText("Cartera") and hasText("Gana 300,00\u00A0€, un 37,5\u00A0%") and hasText("1.100,00\u00A0€") and hasClickAction()
+        esperar(DINERO)
+        val fila = hasText("Cartera") and hasText("Gana 300\u00A0€, un 37,5\u00A0%") and hasText("1.100,00\u00A0€") and hasClickAction()
         pantalla.onNode(fila).performScrollTo().performClick()
         assertEquals(1, abiertas)
     }
@@ -364,7 +368,7 @@ class InicioTest {
         esperar("Actualizado hace 35 min")
         // En la vista de Ana no hay cuentas: no hay frescura de la que hablar.
         pantalla.onNode(hasText("Ana") and isSelectable()).performClick()
-        esperar("No hay cuentas en esta vista.")
+        esperar("Sin cuentas todavía")
         assertEquals(0, pantalla.onAllNodesWithText("Actualizado", substring = true).fetchSemanticsNodes().size)
     }
 
@@ -375,7 +379,7 @@ class InicioTest {
             ActualizadorInicio(hayRed = { true }, bancos = { lecturas++; FinPaso.HECHO }, precios = { FinPaso.NADA })
         }
         pantalla.setContent { TemaConjunta { PantallaPanel(app) } }
-        esperar("Lo que hay")
+        esperar(DINERO)
 
         pantalla.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)).performTouchInput { swipeDown() }
         esperar("Todo al día")
@@ -407,8 +411,10 @@ class InicioTest {
     private fun esperar(texto: String, subcadena: Boolean = false) = pantalla.esperarTexto(texto, subcadena)
 
     private companion object {
-        /** La frase del mes con el único gasto inventado, de 12,50 €. */
         const val DIA_MS = 24L * 60 * 60 * 1000
-        const val MES = "Lleváis gastados 13\u00A0€ este mes."
+
+        /** Lo que se lee encima de lo gastado en «Este mes», y encima del dinero que hay, en la portada. */
+        const val MES = "Gastado"
+        const val DINERO = "Dinero en las cuentas"
     }
 }

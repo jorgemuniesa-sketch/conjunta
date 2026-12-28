@@ -2,7 +2,7 @@
 
 App de Android (APK) para dos personas: cartera de ETF, cuentas de Ibercaja y Trade Republic, ingresos, gastos, inversiones, ganancias y pérdidas. Cada móvil guarda sus datos en Room, lee los bancos con Enable Banking y los precios con EODHD. Los dos móviles se pasan los cambios, cifrados y sin pasar por internet, solo de móvil a móvil: estando juntos (Nearby Connections) o en la misma wifi de casa; por ahí viajan también las claves y sesiones de los bancos. Todo lo posible es automático: las compras de ETF se deducen de las salidas de efectivo de Trade Republic y el CSV es opcional.
 
-La especificación es `docs/PLAN.md`; el aspecto lo manda `docs/DISENO.md` (sistema «Dos tintas»). Léelo antes de cambiar nada: las fases, el modelo de datos y las reglas de cálculo de dinero de ese archivo mandan sobre cualquier otra idea.
+La especificación es `docs/PLAN.md`; el aspecto lo manda `docs/DISENO.md` (sistema «Bloques»). Léelo antes de cambiar nada: las fases, el modelo de datos y las reglas de cálculo de dinero de ese archivo mandan sobre cualquier otra idea.
 
 ## Reglas fijas
 
@@ -79,7 +79,7 @@ En la nube no hay acceso a Maven ni al SDK de Android, y los minutos de GitHub A
 
 - `.github/workflows/cache-dev.yml` empaqueta lo que Gradle descarga (dependencias, SDK, JDK y Gradle) y lo deja como borrador `herramientas-cache` en *Releases*. Solo corre al empujar una rama `herramientas/...`; hay que repetirlo cuando cambian las versiones de `gradle/libs.versions.toml`.
 - `herramientas/descargar-paquete.sh` lo baja y lo monta en `/opt/android-dev`; `herramientas/gradle-local.sh <tareas>` ejecuta Gradle sin conexión desde el repo o un worktree, de una en una. Antes de abrir un PR se pasa en local todo lo que ejecuta CI: `herramientas/ci-local.sh` lanza lo mismo que CI. La prueba de estabilidad (recorre todas las pantallas con tres juegos de datos) solo corre con `ESTABILIDAD=1`; CI la pasa en un paso aparte cuando el PR cambia `app/src/main`.
-- Para ver la app sin móvil: `CAPTURAS=1 herramientas/gradle-local.sh :app:testDebugUnitTest --tests 'es.carteraconjunta.app.capturas.*' --rerun` pinta cada pantalla con datos inventados, en claro y en oscuro, y deja los PNG en `app/build/capturas/` (con `CAPTURAS_ALTAS=1`, además, las pantallas que se desplazan enteras). `CapturasDosTintasTest` recorre la app entera (fotos `tintas-*`); cada módulo tiene además su clase `Capturas<Modulo>Test`, que hereda de `CapturasBase`. Mejor de clase en clase: todas en una sola JVM no caben en memoria. Sin esa variable las pruebas se saltan: no corren en CI, pero tienen que compilar.
+- Para ver la app sin móvil: `CAPTURAS=1 herramientas/gradle-local.sh :app:testDebugUnitTest --tests 'es.carteraconjunta.app.capturas.*' --rerun` pinta cada pantalla con datos inventados, en claro y en oscuro, y deja los PNG en `app/build/capturas/` (con `CAPTURAS_ALTAS=1`, además, las pantallas que se desplazan enteras). `CapturasBloquesTest` recorre la app entera (fotos `bloques-*`); cada módulo tiene además su clase `Capturas<Modulo>Test`, que hereda de `CapturasBase`. Mejor de clase en clase: todas en una sola JVM no caben en memoria. Sin esa variable las pruebas se saltan: no corren en CI, pero tienen que compilar.
 - Varios agentes en paralelo trabajan cada uno en su worktree, no abren PR y los junta un integrador en una sola rama: un PR por tanda en vez de uno por rama, y se explica en el PR.
 
 ## Estructura

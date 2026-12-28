@@ -1,25 +1,26 @@
 package es.carteraconjunta.app.movimientos
 
 import androidx.annotation.DrawableRes
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.runtime.Immutable
-import androidx.compose.ui.res.painterResource
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -29,13 +30,16 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
+import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
+import es.carteraconjunta.app.ui.Noche
 import es.carteraconjunta.app.ui.componentes.AyudaPlegada
+import es.carteraconjunta.app.ui.componentes.BloqueDeColor
 import es.carteraconjunta.app.ui.componentes.BotonTexto
+import es.carteraconjunta.app.ui.componentes.FichaIcono
 import es.carteraconjunta.app.ui.componentes.FilaLibro
 import es.carteraconjunta.app.ui.componentes.Frase
 import es.carteraconjunta.app.ui.componentes.IconoCategoria
-import es.carteraconjunta.app.ui.componentes.Raya
 import es.carteraconjunta.app.ui.componentes.Tarjeta
 import es.carteraconjunta.app.ui.graficos.Formato
 import es.carteraconjunta.core.Dinero
@@ -126,16 +130,15 @@ private fun textoCategoria(m: Movimiento, sabida: Categoria?): String? {
 
 /**
  * La cabecera de un día de una lista: «Hoy · lunes, 12 de octubre», «Ayer · …» o el día a secas (con el año si no es el de
- * ahora) sobre su raya, anunciada como encabezado. Con [total], a la derecha, lo que suma ese día.
+ * ahora), anunciada como encabezado. Con [total], a la derecha, lo que suma ese día.
  */
 @Composable
 fun CabeceraDia(fecha: LocalDate, modifier: Modifier = Modifier, total: String? = null) {
     Column(modifier.fillMaxWidth().semantics(mergeDescendants = true) { heading() }) {
-        Row(Modifier.padding(top = Espacio.m, bottom = 8.dp), Arrangement.spacedBy(Espacio.m), Alignment.CenterVertically) {
+        Row(Modifier.padding(start = 2.dp, end = 2.dp, top = Espacio.m, bottom = 10.dp), Arrangement.spacedBy(Espacio.m), Alignment.CenterVertically) {
             Text(nombreDelDia(fecha, AppConjunta.hoyMadridFecha()), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
             if (total != null) Text(total, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Normal, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Raya()
     }
 }
 
@@ -174,15 +177,19 @@ internal fun DiaDeMovimientos(
 }
 
 /**
- * Lo que abre la pantalla de una cifra: la [frase] que la dice con lo que importa en negrita, debajo lo que hay que saber de
- * ella ([notas]) y, plegado, qué cuenta y qué no ([ayuda]), que es siempre lo mismo.
+ * Lo que abre la pantalla de una cifra: un bloque de color ([bloque]: el de la categoría, el del dinero que entra o el de la
+ * vista) con la [frase] que la dice, lo que importa en negrita, y debajo lo que hay que saber de ella ([notas]) y, plegado,
+ * qué cuenta y qué no ([ayuda]), que es siempre lo mismo.
  */
 @Composable
-internal fun FraseDeCifra(frase: String, notas: List<String> = emptyList(), ayuda: String? = null) {
-    Column(Modifier.padding(top = Espacio.s), verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
-        Frase(frase)
-        notas.forEach { TextoSuave(it) }
-        if (ayuda != null) AyudaPlegada(ayuda, etiqueta = stringResource(R.string.movimientos_cifra_que_cuenta))
+internal fun FraseDeCifra(frase: String, notas: List<String> = emptyList(), ayuda: String? = null, bloque: Color = Conjunta.colores.bloque, @DrawableRes icono: Int? = null) {
+    BloqueDeColor(bloque) {
+        if (icono != null) FichaIcono(icono, Noche.copy(alpha = 0.12f))
+        Column(verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
+            Frase(frase)
+            notas.forEach { Text(it, style = MaterialTheme.typography.bodyMedium, color = Noche.copy(alpha = 0.76f)) }
+            if (ayuda != null) AyudaPlegada(ayuda, etiqueta = stringResource(R.string.movimientos_cifra_que_cuenta), color = Noche.copy(alpha = 0.76f))
+        }
     }
 }
 

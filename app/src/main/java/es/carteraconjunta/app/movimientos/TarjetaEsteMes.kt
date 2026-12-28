@@ -16,16 +16,16 @@ import es.carteraconjunta.app.R
 import es.carteraconjunta.app.analisis.FormatoAnalisis
 import es.carteraconjunta.app.destacados.InicioDeVista
 import es.carteraconjunta.app.presupuestos.FilaDeTope
+import es.carteraconjunta.app.presupuestos.presupuestos
+import es.carteraconjunta.app.ui.Espacio
+import es.carteraconjunta.app.ui.componentes.AyudaPlegada
+import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
+import es.carteraconjunta.app.ui.componentes.Cargando
 import es.carteraconjunta.app.ui.componentes.Cifra
 import es.carteraconjunta.app.ui.componentes.Cifras
 import es.carteraconjunta.app.ui.componentes.Frase
-import es.carteraconjunta.app.presupuestos.presupuestos
-import es.carteraconjunta.app.ui.Espacio
-import es.carteraconjunta.app.ui.componentes.Cargando
 import es.carteraconjunta.app.ui.componentes.LocalCalculo
-import es.carteraconjunta.app.ui.componentes.Separador
 import es.carteraconjunta.app.ui.componentes.Tarjeta
-import es.carteraconjunta.app.ui.componentes.AyudaPlegada
 import es.carteraconjunta.app.ui.componentes.aSangre
 import es.carteraconjunta.app.ui.componentes.conNegritas
 import es.carteraconjunta.app.ui.componentes.importeEnPantalla
@@ -34,11 +34,11 @@ import es.carteraconjunta.core.categorias.TotalesMes
 import es.carteraconjunta.core.inicio.AhorroPrevisto
 import es.carteraconjunta.core.modelo.Vista
 import es.carteraconjunta.core.presupuestos.ProgresoPresupuesto
+import java.time.LocalDate
+import java.time.YearMonth
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
-import java.time.YearMonth
-import java.time.LocalDate
 
 /**
  * Las cifras de [mes] en las cuatro vistas, calculadas fuera del hilo de la pantalla; null mientras llega la primera
@@ -74,23 +74,21 @@ fun recordarPresupuestosDelMes(app: AppConjunta, mes: YearMonth): State<Map<Vist
 }
 
 /**
- * El mes en curso de una vista, lo primero de Inicio: la frase que dice cómo va el gasto ([fraseDelMes]), su dibujo
- * ([DibujoDelMes]) y debajo lo que ha entrado, lo que se ahorra y lo invertido; si la vista tiene un tope para el gasto
- * total, cómo va. Las cifras son las mismas de la pestaña Movimientos. [totales] son las de la vista en [mes] (ver
- * [recordarTotalesDelMes]), o null si aún se están calculando; [deLaVista], lo previsto y el dibujo del mes; y
- * [presupuesto], el de su gasto total (ver [recordarPresupuestosDelMes]).
+ * El mes en curso de una vista: lo gastado y si es más o menos de lo habitual ([LoGastado]), su curva ([DibujoDelMes]) y
+ * debajo lo que ha entrado, lo que se ahorra y lo invertido; si la vista tiene un tope para el gasto total, cómo va. Las
+ * cifras son las mismas de la pestaña Movimientos. [totales] son las de la vista en [mes] (ver [recordarTotalesDelMes]), o
+ * null si aún se están calculando; [deLaVista], lo previsto y la curva del mes; y [presupuesto], el de su gasto total (ver
+ * [recordarPresupuestosDelMes]).
  *
- * Todo se toca: el dibujo lleva a los gastos del mes y cada cifra a sus movimientos, ya filtrados (ver [IrAMovimientos]);
+ * Todo se toca: la curva lleva a los gastos del mes y cada cifra a sus movimientos, ya filtrados (ver [IrAMovimientos]);
  * de ahí se vuelve a Inicio con atrás ([alAbrir] cambia de pestaña).
  *
  * Antes de cobrar, con lo que falta por entrar y la previsión de gasto a fin de mes ([AhorroPrevisto]), dice cómo acabaría
  * el ahorro: «Con la nómina del 28 y el gasto previsto, el ahorro del mes acabaría en +413 €.».
  *
- * Sin ninguna cuenta en la vista ([hayCuentas]) no hay mes que contar, y se dice eso: «Ana aún no ha gastado nada» no se
- * sabe si es verdad.
- *
- * En la vista conjunta no van las cifras: allí lo que entra son traspasos, que no son ingresos, y lo cuenta la sección de la
- * cuenta conjunta, que va justo debajo.
+ * De un mes sin leer ([sinLeerDesde], el día de la última lectura) no se sabe nada: se dice eso y se ofrece el último que se
+ * conoce. En la vista conjunta no van las cifras: allí lo que entra son traspasos, que no son ingresos, y lo cuenta la tarjeta
+ * de la cuenta conjunta, que va justo debajo.
  */
 @Composable
 fun TarjetaEsteMes(
@@ -100,27 +98,16 @@ fun TarjetaEsteMes(
     modifier: Modifier = Modifier,
     alAbrir: (() -> Unit)? = null,
     vista: Vista = Vista.TOTAL,
-    nombre: String = "",
     deLaVista: InicioDeVista? = null,
-    hayCuentas: Boolean = true,
     sinLeerDesde: LocalDate? = null,
 ) {
     val ir = abrirEnMovimientos(alAbrir)
     val abrir: (CifraDelMes) -> (() -> Unit)? = { cifra -> ir?.let { { it(DestinoMovimientos.Cifra(cifra, mes)) } } }
-    Tarjeta(modifier, separacion = Espacio.l) {
+    Tarjeta(modifier, separacion = Espacio.m) {
+        CabeceraSeccion(stringResource(R.string.mes_titulo))
         // Mientras llegan las cifras no se pintan ceros, que parecerían un mes sin movimientos.
         if (totales == null) {
             Cargando(compacto = true)
-            return@Tarjeta
-        }
-        if (!hayCuentas) {
-            Frase(
-                when (vista) {
-                    Vista.TOTAL -> stringResource(R.string.mes_sin_cuentas_total)
-                    Vista.CONJUNTA -> stringResource(R.string.mes_sin_cuentas_conjunta)
-                    else -> stringResource(R.string.mes_sin_cuentas_persona, nombre)
-                },
-            )
             return@Tarjeta
         }
         if (sinLeerDesde != null && totales.sinNada) {
@@ -130,16 +117,13 @@ fun TarjetaEsteMes(
             return@Tarjeta
         }
         val acumulado = deLaVista?.acumulado
-        Frase(
-            fraseDelMes(vista, nombre, totales.gastos, deLaVista?.habitual, deLaVista?.prevision?.hoy?.dayOfMonth ?: 1, deCategorias = totales.gastosDeCategorias),
-        )
+        LoGastado(totales.gastos, deLaVista?.habitual, deLaVista?.prevision?.hoy?.dayOfMonth ?: 1, deCategorias = totales.gastosDeCategorias)
         if (acumulado != null && totales.gastos.centimos > 0) {
             val alTocar = abrir(CifraDelMes.GASTOS)
             val verGastos = stringResource(R.string.mes_ver_gastos)
             DibujoDelMes(
                 acumulado,
                 deLaVista.habitual,
-                vista,
                 if (alTocar == null) Modifier else Modifier.clickable(interactionSource = null, indication = null, onClickLabel = verGastos, role = Role.Button, onClick = alTocar),
             )
         }
@@ -172,7 +156,6 @@ fun TarjetaEsteMes(
  */
 @Composable
 internal fun PresupuestoDelMes(presupuesto: ProgresoPresupuesto, alTocar: (() -> Unit)? = null) = Column(Modifier.aSangre()) {
-    Separador()
     FilaDeTope(presupuesto, alTocar = alTocar)
 }
 

@@ -36,7 +36,7 @@ import kotlinx.coroutines.flow.flowOn
 import java.time.YearMonth
 
 /**
- * El color de un tope: la tinta de la vista mientras cabe y ciruela, que es lo que hay que mirar, cuando se ha pasado. Lo
+ * El color de un tope: el color de la vista mientras cabe y rosa, que es lo que hay que mirar, cuando se ha pasado. Lo
  * dice también el texto.
  */
 @Composable

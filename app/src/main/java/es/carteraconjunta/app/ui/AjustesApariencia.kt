@@ -12,10 +12,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
@@ -31,6 +33,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -46,8 +49,8 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
@@ -136,7 +139,7 @@ internal fun Inicial(nombre: String, color: Color, tamano: Dp = 32.dp) {
         Text(
             nombre.trim().take(1).uppercase(),
             style = if (tamano >= 40.dp) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleSmall,
-            color = if (color.luminance() > 0.3f) Color(0xFF15171C) else Color.White,
+            color = Noche,
         )
     }
 }
@@ -192,7 +195,7 @@ private fun ElegirTema(tema: ModoTema, alElegir: (ModoTema) -> Unit) {
         ModoTema.entries.forEach { modo ->
             val elegida = tema == modo
             val raya by animateColorAsState(
-                if (elegida) Conjunta.colores.acento else Color.Transparent,
+                if (elegida) Conjunta.colores.acento else MaterialTheme.colorScheme.outlineVariant,
                 tween(Movimiento.CORTO),
                 label = "raya",
             )
@@ -208,7 +211,7 @@ private fun ElegirTema(tema: ModoTema, alElegir: (ModoTema) -> Unit) {
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(Espacio.s),
             ) {
-                MuestraTema(modo, Modifier.fillMaxWidth().aspectRatio(0.8f).border(1.dp, MaterialTheme.colorScheme.outlineVariant))
+                MuestraTema(modo, Modifier.fillMaxWidth().aspectRatio(0.62f).border(3.dp, raya, FORMA_MUESTRA).padding(6.dp).clip(FORMA_DENTRO))
                 Text(
                     stringResource(nombreDeOpcion(modo)),
                     style = MaterialTheme.typography.labelLarge,
@@ -216,13 +219,12 @@ private fun ElegirTema(tema: ModoTema, alElegir: (ModoTema) -> Unit) {
                     color = if (elegida) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
                 )
-                Box(Modifier.fillMaxWidth().height(3.dp).background(raya))
             }
         }
     }
 }
 
-/** La app en pequeño con los colores de [modo]: su frase, su gráfico y dos filas. Decorativa. */
+/** Inicio en pequeño con los colores de [modo]. Decorativa. */
 @Composable
 private fun MuestraTema(modo: ModoTema, modifier: Modifier) {
     val vista = LocalContext.current.let { (it.applicationContext as? AppConjunta)?.preferencias?.vista?.value } ?: Vista.TOTAL
@@ -241,24 +243,34 @@ private fun MuestraTema(modo: ModoTema, modifier: Modifier) {
     }
 }
 
-/** Pinta la muestra de un tema en una rejilla de 20 unidades de ancho. */
+/** Las esquinas de una muestra y las de lo que lleva dentro de su borde. */
+private val FORMA_MUESTRA = RoundedCornerShape(22.dp)
+private val FORMA_DENTRO = RoundedCornerShape(17.dp)
+
+/** Pinta Inicio en pequeño con los colores de un tema, en una rejilla de 20 unidades de ancho: portada, fichas, tarjeta y barra. */
 private fun DrawScope.pintarMuestra(esquema: ColorScheme, colores: ColoresConjunta) {
     val u = size.width / 20f
+    fun bloque(color: Color, x: Float, y: Float, ancho: Float, alto: Float, radio: Float) =
+        drawRoundRect(color, Offset(x * u, y * u), Size(ancho * u, alto * u), CornerRadius(radio * u))
     drawRect(esquema.background)
-    // La frase.
-    drawRect(esquema.onSurface, Offset(2f * u, 2.4f * u), Size(13f * u, 1.3f * u))
-    drawRect(esquema.onSurface, Offset(2f * u, 4.6f * u), Size(9f * u, 1.3f * u))
-    // El gráfico, en escalera, con su eje.
-    listOf(1f, 1.6f, 1.6f, 3.4f, 4.2f).forEachIndexed { i, alto ->
-        drawRect(colores.acento.copy(alpha = 0.22f), Offset(i * 2.6f * u, (13f - alto) * u), Size(2.6f * u, alto * u))
-        drawRect(colores.acento, Offset(i * 2.6f * u, (13f - alto) * u), Size(2.6f * u, 0.45f * u))
+    // La portada, con su cifra.
+    bloque(colores.bloque, 1.5f, 1.5f, 17f, 8f, 2.4f)
+    bloque(Noche, 3f, 4.6f, 9f, 2.2f, 0.7f)
+    // Dos fichas.
+    bloque(colores.conjunta, 1.5f, 10.5f, 8f, 5f, 1.8f)
+    bloque(colores.uno, 10.5f, 10.5f, 8f, 5f, 1.8f)
+    // Una tarjeta con dos filas.
+    bloque(esquema.surfaceContainerLow, 1.5f, 16.5f, 17f, 8.4f, 2f)
+    for ((y, color) in listOf(18f to colores.dos, 21.4f to colores.menta)) {
+        bloque(color, 3f, y, 2.2f, 2.2f, 0.7f)
+        bloque(esquema.onSurfaceVariant, 6.2f, y + 0.7f, 5f, 0.8f, 0.4f)
+        bloque(esquema.onSurface, 13.6f, y + 0.7f, 3.4f, 0.8f, 0.4f)
     }
-    drawRect(colores.raya, Offset(0f, 13f * u), Size(size.width, 0.35f * u))
-    // Dos filas con su importe.
-    for (y in listOf(16f, 20f)) {
-        drawRect(esquema.onSurfaceVariant, Offset(2f * u, y * u), Size(7f * u, 1f * u))
-        drawRect(esquema.onSurface, Offset(13.5f * u, y * u), Size(4.5f * u, 1f * u))
-        drawRect(colores.trazo, Offset(0f, (y + 2.3f) * u), Size(size.width, 0.2f * u))
+    // La barra de abajo.
+    val abajo = size.height / u - 4.6f
+    if (abajo > 25.2f) {
+        bloque(esquema.surfaceContainer, 1.5f, abajo, 17f, 3.4f, 1.7f)
+        bloque(colores.bloque, 2f, abajo + 0.45f, 5.4f, 2.5f, 1.25f)
     }
 }
 

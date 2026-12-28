@@ -42,7 +42,6 @@
     <string name="cartera_etf_ter">Comisión anual %1$s</string>
     <string name="cartera_etf_sin_ter">Comisión anual sin poner</string>
     <string name="cartera_etf_precio_medio">Precio medio</string>
-    <string name="cartera_etf_frase_a_coste">%1$s **%2$s**, a lo que costó: aún no hay precio.</string>
     <string name="cartera_etf_de_cada_uno">De cada uno</string>
     <string name="cartera_etf_posicion_partes">%1$s part.</string>
     <string name="cartera_etf_posicion_ganado">ganado al vender %1$s</string>
@@ -339,15 +338,6 @@
     <string name="cartera_hoy_no">Todavía no</string>
 
     <!-- La cartera y un ETF en una frase. -->
-    <string name="cartera_frase_sujeto">Vuestros ETF valen</string>
-    <string name="cartera_frase_sujeto_de">Los ETF de %1$s valen</string>
-    <string name="cartera_etf_frase_sujeto">Tenéis</string>
-    <string name="cartera_etf_frase_sujeto_de">%1$s tiene</string>
-    <string name="cartera_frase_gana">%1$s **%2$s**: **%3$s más** de lo invertido, un **%4$s**.</string>
-    <string name="cartera_frase_pierde">%1$s **%2$s**: **%3$s menos** de lo invertido, un **%4$s**.</string>
-    <string name="cartera_frase_gana_sin">%1$s **%2$s**: **%3$s más** de lo invertido.</string>
-    <string name="cartera_frase_pierde_sin">%1$s **%2$s**: **%3$s menos** de lo invertido.</string>
-    <string name="cartera_frase_igual">%1$s **%2$s**, lo mismo que lo invertido.</string>
     <string name="cartera_frase_vendida">Ya no queda nada: está todo vendido.</string>
     <string name="cartera_resumen_atrasados_desde">Con los precios del %1$s: algún ETF lleva más de una semana sin precio.</string>
     <!-- Con un posible split sin cuadrar la cifra puede ser un disparate: se dice pegado a la frase. -->
@@ -375,4 +365,9 @@
     <string name="cartera_rinde_sin_saber">—</string>
     <string name="cartera_rinde_ayuda">¿Por qué no es el mismo porcentaje de arriba?</string>
     <string name="cartera_rinde_explicacion">El de arriba es la ganancia sobre lo que costaron los ETF. Lo que rinde cuenta además el tiempo que lleva dentro cada euro (TIR): lo metido el mes pasado aún no ha tenido un año para crecer.</string>
+    <string name="cartera_portada">Lo que vale vuestra cartera</string>
+    <string name="cartera_portada_de">Lo que vale la cartera de %1$s</string>
+    <string name="cartera_etf_portada">Lo que vale</string>
+    <string name="cartera_etf_portada_de">Lo que vale lo de %1$s</string>
+    <string name="cartera_etf_a_coste">A lo que costó: aún no hay precio</string>
 </resources>

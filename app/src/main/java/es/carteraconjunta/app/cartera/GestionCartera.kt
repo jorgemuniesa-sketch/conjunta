@@ -49,7 +49,6 @@ import es.carteraconjunta.app.ui.componentes.FilaMenu
 import es.carteraconjunta.app.ui.componentes.Tarjeta
 import es.carteraconjunta.app.ui.componentes.aSangre
 import es.carteraconjunta.app.ui.componentes.colorBaldosa
-import es.carteraconjunta.app.ui.componentes.lineaDeLibro
 import es.carteraconjunta.core.Fechas
 import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.modelo.Compra
@@ -293,7 +292,6 @@ private fun Seccion(
     Row(
         Modifier
             .fillMaxWidth()
-            .lineaDeLibro(columna = false)
             .clickable(
                 onClickLabel = stringResource(if (abierta) R.string.cartera_plegar else R.string.cartera_ver),
                 role = Role.Button,
@@ -363,7 +361,6 @@ internal fun FilaGestion(
         Modifier
             .fillMaxWidth()
             .aSangre()
-            .lineaDeLibro(columna = false)
             .clickable(onClickLabel = accion ?: stringResource(R.string.cartera_editar), role = Role.Button, onClick = alTocar)
             .heightIn(min = 56.dp)
             .padding(horizontal = Espacio.margen, vertical = Espacio.s),

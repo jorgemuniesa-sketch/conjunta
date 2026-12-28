@@ -18,19 +18,21 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
+import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.componentes.CabeceraInterior
 import es.carteraconjunta.app.ui.componentes.Cargando
 import es.carteraconjunta.app.ui.componentes.EstadoVacio
 import es.carteraconjunta.app.ui.componentes.LocalCalculo
 import es.carteraconjunta.app.ui.componentes.SelectorVista
+import es.carteraconjunta.app.ui.componentes.VisualCategoria
 import es.carteraconjunta.app.ui.componentes.nombresVista
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.modelo.Categoria
 import es.carteraconjunta.core.modelo.Vista
+import java.time.LocalDate
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
-import java.time.LocalDate
 
 /** Guarda lo que se pidió ver (o que no hay nada pedido) entre recreaciones de la pantalla. */
 internal val GuardaFiltroLista: Saver<FiltroLista?, Any> = listSaver<FiltroLista?, String>(
@@ -147,5 +149,7 @@ private fun TotalFiltrados(f: Filtrados) {
                 null
             },
         ),
+        bloque = f.categoria?.let { VisualCategoria.bloque(it) } ?: Conjunta.colores.bloque,
+        icono = f.categoria?.let { VisualCategoria.icono(it) },
     )
 }

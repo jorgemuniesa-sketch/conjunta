@@ -69,12 +69,9 @@
     <!-- Pantalla de una cuenta -->
     <string name="bancos_cuenta_saldo">Saldo</string>
     <!-- La frase de una cuenta: lo que hay, y lo que había el día que se toca en el gráfico. -->
-    <string name="bancos_cuenta_frase">Hay **%1$s**.</string>
-    <string name="bancos_cuenta_frase_dia">El %1$s había **%2$s**.</string>
     <string name="bancos_cuenta_ver_detalle">ver el detalle</string>
     <string name="bancos_cuenta_leer_ahora">Leer ahora</string>
     <string name="bancos_cuenta_leida">Leída %1$s</string>
-    <string name="bancos_cuenta_ultimo_saldo_el">Último saldo · %1$s</string>
     <string name="bancos_cuenta_sin_grafico">El gráfico del saldo sale cuando hay movimientos guardados de dos días o más.</string>
     <string name="bancos_cuenta_grafico_resumen">Saldo de %1$s: de %2$s el %3$s a %4$s el %5$s. Máximo %6$s y mínimo %7$s. Al tocar el gráfico se ve el saldo de un día.</string>
     <string name="bancos_cuenta_grafico_como">¿De dónde sale el saldo de cada día?</string>
@@ -214,9 +211,9 @@
         <item quantity="other">El banco no dejó leerla %1$d veces: había llegado a su límite de lecturas</item>
     </plurals>
     <plurals name="bancos_en_cuentas">
-        <item quantity="one">Hay **%2$s** en %1$d cuenta.</item>
-        <item quantity="many">Hay **%2$s** en %1$d cuentas.</item>
-        <item quantity="other">Hay **%2$s** en %1$d cuentas.</item>
+        <item quantity="one">En %1$d cuenta</item>
+        <item quantity="many">En %1$d cuentas</item>
+        <item quantity="other">En %1$d cuentas</item>
     </plurals>
     <!-- Una cuenta que lleva días sin leerse. -->
     <string name="bancos_aviso_sin_leer">Sin leer desde el %1$s</string>
@@ -233,4 +230,5 @@
     <string name="bancos_sin_leer_ver_varias">Ver las cuentas</string>
     <string name="bancos_permiso">Permiso</string>
     <string name="bancos_permiso_renovar">Toca renovarlo</string>
+    <string name="bancos_cuenta_saldo_del">Saldo del %1$s</string>
 </resources>

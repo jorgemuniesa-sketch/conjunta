@@ -32,7 +32,6 @@ import es.carteraconjunta.app.movimientos.unaSolaCuenta
 import es.carteraconjunta.app.ui.componentes.CabeceraInterior
 import es.carteraconjunta.app.ui.componentes.FilaLibro
 import es.carteraconjunta.app.ui.componentes.LocalImportesOcultos
-import es.carteraconjunta.app.ui.componentes.Raya
 import es.carteraconjunta.app.movimientos.DiaDeMovimientos
 import es.carteraconjunta.app.movimientos.RepartoPorCategoria
 import es.carteraconjunta.app.movimientos.notas
@@ -215,7 +214,6 @@ private fun CifraDiaADia(gasto: GastoDelDiaADia) = Column(verticalArrangement = 
     // Cómo se saca lo habitual, una vez y en su fila: la del mes entero si no hay presupuesto; si lo hay, la de hoy.
     val comoSale = if (gasto.mesesPrevios > 0) pluralStringResource(R.plurals.dia_a_dia_meses, gasto.mesesPrevios, gasto.mesesPrevios) else null
     Tarjeta(relleno = 0.dp, separacion = 0.dp) {
-        Raya()
         gasto.limite?.let { limite ->
             if (gasto.conPresupuesto) {
                 FilaLibro(stringResource(R.string.dia_a_dia_limite), limite.formatear())

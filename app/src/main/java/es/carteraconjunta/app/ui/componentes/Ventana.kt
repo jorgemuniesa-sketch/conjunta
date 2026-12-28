@@ -19,7 +19,7 @@ import androidx.compose.ui.unit.dp
 internal val ANCHO_DE_HOJA = 640.dp
 
 /**
- * La ventana entera: el papel hasta los bordes y, en medio, la app como una hoja que no pasa de [ANCHO_DE_HOJA]. En un móvil
+ * La ventana entera: el fondo hasta los bordes y, en medio, la app como una hoja que no pasa de [ANCHO_DE_HOJA]. En un móvil
  * de pie la ocupa toda; tumbado o en una tableta va centrada. Lo que el sistema ponga a los lados (la cámara, la barra de tres
  * botones con el móvil tumbado) se aparta aquí para todas las pantallas a la vez, así que la cabecera, las filas y la barra de
  * abajo empiezan siempre en la misma vertical.

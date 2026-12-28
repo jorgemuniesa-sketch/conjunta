@@ -13,7 +13,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.TemaConjunta
-import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -29,16 +28,12 @@ class LetraEnormeTest {
     @get:Rule
     val pantalla = createComposeRule()
 
-    /** Con la letra grande la columna crece: antes la línea le pasaba por encima al importe. */
+    /** Con la letra grande el importe sigue entero y el nombre no se le mete debajo. */
     @Test
-    fun elImporteCabeEnSuColumnaConLaLetraGrande() {
-        var columna = 0.dp
-        conLetra(1.4f) {
-            columna = columnaDeImportes()
-            FilaLibro("Cuenta nómina de Ana", "-12.345,67\u00A0€", detalle = "Banco Inventado")
-        }
+    fun elImporteCabeEnteroConLaLetraGrande() {
+        conLetra(1.4f) { FilaLibro("Cuenta nómina de Ana", "-12.345,67\u00A0€", detalle = "Banco Inventado") }
         val importe = dondeEsta("-12.345,67\u00A0€")
-        assertTrue("$importe con la columna de $columna", importe.left > ANCHO - Espacio.margen - columna)
+        assertTrue("$importe", importe.left >= dondeEsta("Cuenta nómina de Ana").right)
         assertTrue("$importe", importe.right <= ANCHO - Espacio.margen + 1.dp)
     }
 
@@ -49,13 +44,6 @@ class LetraEnormeTest {
         val importe = dondeEsta("-12.345,67\u00A0€")
         assertTrue("$importe", importe.top >= dondeEsta("Supermercado · Cuenta de casa").bottom)
         assertTrue("$importe", importe.right <= ANCHO - Espacio.margen + 1.dp)
-    }
-
-    @Test
-    fun conLaLetraNormalLaColumnaEsLaDeSiempre() {
-        var columna = 0.dp
-        conLetra(1f) { columna = columnaDeImportes() }
-        assertEquals(120.dp, columna)
     }
 
     /** En una ficha, el nombre del dato va encima cuando ya no cabe al lado: no «Notificacio|nes». */

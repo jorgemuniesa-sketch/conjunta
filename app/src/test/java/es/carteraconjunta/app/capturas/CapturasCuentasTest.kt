@@ -70,7 +70,7 @@ class CapturasCuentasTest : CapturasBase() {
         escena {
             inicioListo()
             pulsar("Cuentas y bancos")
-            esperar("en 3 cuentas", subcadena = true)
+            esperar("En 3 cuentas")
             foto("cuentas", alta = true)
             pulsar("Conectar banco")
             esperar("¿Quién conecta?")
@@ -84,7 +84,7 @@ class CapturasCuentasTest : CapturasBase() {
         escena {
             inicioListo()
             pulsar("Cuentas y bancos")
-            esperar("en 3 cuentas", subcadena = true)
+            esperar("En 3 cuentas")
             pulsar("Cuenta de casa")
             // Primero, que ya esté la pantalla de la cuenta: hasta entonces la lista que se desplaza es la de cuentas.
             esperar("Leer ahora")
@@ -267,7 +267,7 @@ class CapturasCuentasTest : CapturasBase() {
         escena {
             esperar("Todo lo demás")
             pulsar("Cuentas y bancos")
-            esperar("en 3 cuentas", subcadena = true)
+            esperar("En 3 cuentas")
             pulsar("Historial de lecturas", enLista = true)
             esperar("Cada cuenta")
             foto("cuentas-historial-lecturas", alta = true)

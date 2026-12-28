@@ -23,7 +23,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.foundation.layout.width
 import androidx.annotation.StringRes
-import es.carteraconjunta.app.ui.componentes.lineaDeLibro
 import es.carteraconjunta.app.ui.componentes.EntradaMenu
 import es.carteraconjunta.app.ui.componentes.FilaMenu
 import es.carteraconjunta.app.ui.componentes.Dato
@@ -207,7 +206,7 @@ private fun Lectura(@StringRes que: Int, @StringRes texto: Int) {
 @Composable
 private fun PasoActivar(numero: Int, titulo: String, detalle: String?, accion: @Composable () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().lineaDeLibro(columna = false).padding(horizontal = Espacio.margen, vertical = 14.dp),
+        Modifier.fillMaxWidth().padding(horizontal = Espacio.margen, vertical = 14.dp),
         horizontalArrangement = Arrangement.spacedBy(Espacio.m),
     ) {
         Text(numero.toString(), Modifier.width(20.dp), style = MaterialTheme.typography.headlineMedium)
@@ -234,7 +233,7 @@ private fun SinEntenderLista(lista: List<SinEntender>, alBorrar: () -> Unit) {
     Seccion(stringResource(R.string.notificaciones_sin_entender), subtitulo = stringResource(R.string.notificaciones_sin_entender_texto)) {
         lista.forEach { s ->
             Row(
-                Modifier.fillMaxWidth().lineaDeLibro(columna = false).padding(start = Espacio.margen, end = Espacio.margen - 8.dp, top = Espacio.s, bottom = Espacio.s),
+                Modifier.fillMaxWidth().padding(start = Espacio.margen, end = Espacio.margen - 8.dp, top = Espacio.s, bottom = Espacio.s),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {

@@ -29,7 +29,7 @@ sealed interface SincronizacionBreve {
     data class Atrasada(val desde: Long) : SincronizacionBreve
 
     companion object {
-        /** A partir de cuánto sin sincronizar se dice «Sin sincronizar desde…», en ciruela. */
+        /** A partir de cuánto sin sincronizar se dice «Sin sincronizar desde…», en rosa. */
         const val ATRASADA_MS = 24 * 60 * 60_000L
 
         /** La línea según lo último que fue bien por cada vía ([bienPor]; 0 si nunca). */

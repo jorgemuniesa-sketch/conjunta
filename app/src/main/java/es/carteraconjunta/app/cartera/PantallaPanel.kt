@@ -8,6 +8,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -35,6 +36,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
@@ -61,6 +63,7 @@ import es.carteraconjunta.app.pareja.TarjetaConjunta
 import es.carteraconjunta.app.pareja.recordarConjuntaDeInicio
 import es.carteraconjunta.app.patrimonio.patrimonio
 import es.carteraconjunta.app.ui.BotonPersonalizar
+import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.EditorDePantalla
 import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.Movimiento
@@ -71,10 +74,10 @@ import es.carteraconjunta.app.ui.componentes.EntradaMenu
 import es.carteraconjunta.app.ui.componentes.EsqueletoDePestana
 import es.carteraconjunta.app.ui.componentes.EstadoVacio
 import es.carteraconjunta.app.ui.componentes.Frase
-import es.carteraconjunta.app.ui.componentes.GrupoMenu
 import es.carteraconjunta.app.ui.componentes.Hace
 import es.carteraconjunta.app.ui.componentes.LocalCalculo
 import es.carteraconjunta.app.ui.componentes.LocalImportesOcultos
+import es.carteraconjunta.app.ui.componentes.RejillaDeAtajos
 import es.carteraconjunta.app.ui.componentes.SelectorVista
 import es.carteraconjunta.app.ui.componentes.colorTarjeta
 import es.carteraconjunta.app.ui.componentes.horaDeAhora
@@ -95,11 +98,11 @@ import es.carteraconjunta.core.inicio.TarjetaInicio
 import es.carteraconjunta.core.modelo.Titular
 import es.carteraconjunta.core.modelo.Vista
 import es.carteraconjunta.core.pantallas.PantallaPersonalizable
+import java.time.YearMonth
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.launch
-import java.time.YearMonth
 
 /**
  * Pestaña Inicio. Contesta, por orden, a lo que se quiere saber al abrir la app: cómo va el mes, qué hay que mirar, qué
@@ -273,23 +276,22 @@ internal fun PanelInicio(
                             if (pasosALaVista != null) Bienvenida(app.preferencias.yo?.let(app.preferencias::nombre))
                             LineaDeEstado(app, actualizacion, susCuentas, vista, alVisto = actualizador::visto)
                         } else {
-                            Column {
-                                // Debajo de la fecha de la cabecera, que es de cuando son los datos.
-                                LineaDeEstado(app, actualizacion, susCuentas, vista, alVisto = actualizador::visto)
-                                SelectorVista(vista, nombres, alElegirVista, Modifier.padding(top = Espacio.s))
-                            }
+                            SelectorVista(vista, nombres, alElegirVista)
                         }
 
-                        if (pasosALaVista != null) {
-                            // Con la app vacía los pasos son lo único que hay y van enteros; con tarjetas debajo, solo lo
-                            // que falta y en una línea, para que no le quiten el sitio al patrimonio.
-                            TarjetaPrimerosPasos(
-                                pasosALaVista,
-                                abrirPaso,
-                                alCerrar = { app.preferencias.cerrarPrimerosPasos(true) },
-                                compacta = !vacio,
-                            )
+                        // Con la app vacía los pasos son lo único que hay y van enteros, aquí. Con cuentas, lo primero es el
+                        // dinero: van debajo, solo lo que falta y en una línea.
+                        val pasos: @Composable () -> Unit = {
+                            if (pasosALaVista != null) {
+                                TarjetaPrimerosPasos(
+                                    pasosALaVista,
+                                    abrirPaso,
+                                    alCerrar = { app.preferencias.cerrarPrimerosPasos(true) },
+                                    compacta = !vacio,
+                                )
+                            }
                         }
+                        if (vacio) pasos()
 
                         if (vacio) {
                             // Con los pasos cerrados queda dicho por qué no hay nada, y cómo volver a ellos.
@@ -302,30 +304,6 @@ internal fun PanelInicio(
                                 )
                             }
                         } else {
-                            val deLaVista = remember(susCuentas, vista) { susCuentas.deVista(vista) }
-                            AvisoSinLeer(
-                                paradas.filter { p -> deLaVista.any { it.id == p.id } },
-                                deLaVista,
-                                leyendo = leyendo || actualizando,
-                                nombre = app.preferencias::nombre,
-                                alVerCuenta = {
-                                    cuentaInterior = it
-                                    interior = InteriorInicio.CUENTAS
-                                },
-                                alActualizar = actualizar,
-                            )
-
-                            // Lo que espera una decisión en Cartera, con las mismas palabras que la línea de allí. Se avisa
-                            // aquí, que es donde se entra a la app.
-                            val porDecidir = estado?.porDecidir ?: 0
-                            if (alAbrirCartera != null && porDecidir > 0) {
-                                // Cartera se abre con lo pendiente ya desplegado y a la vista.
-                                PendienteEnCartera(porDecidir) {
-                                    app.pendientePedido().value = true
-                                    alAbrirCartera()
-                                }
-                            }
-
                             AnimatedContent(
                                 targetState = vista,
                                 transitionSpec = {
@@ -342,18 +320,54 @@ internal fun PanelInicio(
                                 val sinLeerDesde = remember(susCuentas, v, mes) { mesSinLeer(susCuentas, v, mes) }
                                     ?.takeIf { totalesDelMes?.get(v)?.sinNada == true }
                                 Column(verticalArrangement = Arrangement.spacedBy(Espacio.entreSecciones)) {
+                                    ElDinero(
+                                        app,
+                                        susCuentas,
+                                        cifras,
+                                        v,
+                                        nombres,
+                                        alAbrirCuenta = {
+                                            cuentaInterior = it
+                                            interior = InteriorInicio.CUENTAS
+                                        },
+                                        alAbrirCartera = alAbrirCartera,
+                                        alAbrirPatrimonio = { interior = InteriorInicio.PATRIMONIO },
+                                    )
+                                    LineaDeEstado(app, actualizacion, susCuentas, v, alVisto = actualizador::visto)
+                                    val deLaVista = remember(susCuentas, v) { susCuentas.deVista(v) }
+                                    AvisoSinLeer(
+                                        paradas.filter { p -> deLaVista.any { it.id == p.id } },
+                                        deLaVista,
+                                        leyendo = leyendo || actualizando,
+                                        nombre = app.preferencias::nombre,
+                                        alVerCuenta = {
+                                            cuentaInterior = it
+                                            interior = InteriorInicio.CUENTAS
+                                        },
+                                        alActualizar = actualizar,
+                                    )
+                                    pasos()
+                                    // Lo que espera una decisión en Cartera, con las mismas palabras que la línea de allí. Se
+                                    // avisa aquí, que es donde se entra a la app.
+                                    val porDecidir = estado?.porDecidir ?: 0
+                                    if (alAbrirCartera != null && porDecidir > 0) {
+                                        // Cartera se abre con lo pendiente ya desplegado y a la vista.
+                                        PendienteEnCartera(porDecidir) {
+                                            app.pendientePedido().value = true
+                                            alAbrirCartera()
+                                        }
+                                    }
                                     visibles.forEach { tarjeta ->
                                         when (tarjeta) {
-                                            TarjetaInicio.ESTE_MES -> {
+                                            // Sin cuentas en la vista no hay mes que contar: ya lo dice la portada.
+                                            TarjetaInicio.ESTE_MES -> if (deLaVista.isNotEmpty()) {
                                                 TarjetaEsteMes(
                                                     mes,
                                                     totalesDelMes?.get(v),
                                                     presupuestosDelMes?.get(v),
                                                     alAbrir = alAbrirMovimientos,
                                                     vista = v,
-                                                    nombre = nombres.getValue(v),
                                                     deLaVista = deDestacados?.get(v),
-                                                    hayCuentas = susCuentas.deVista(v).isNotEmpty(),
                                                     sinLeerDesde = sinLeerDesde,
                                                 )
                                                 // En la vista conjunta, lo que entra y sale de su cuenta, en bruto: con los
@@ -362,17 +376,6 @@ internal fun PanelInicio(
                                             }
                                             TarjetaInicio.DESTACADOS -> if (sinLeerDesde == null) TarjetaDestacados(app, v, alAbrirMovimientos = alAbrirMovimientos)
                                             TarjetaInicio.PROXIMOS -> if (sinLeerDesde == null) TarjetaProximosCargos(app, v, alVerRecibos = { interior = InteriorInicio.RECIBOS })
-                                            TarjetaInicio.PATRIMONIO -> LoQueTeneis(
-                                                susCuentas,
-                                                cifras,
-                                                v,
-                                                alAbrirCuenta = {
-                                                    cuentaInterior = it
-                                                    interior = InteriorInicio.CUENTAS
-                                                },
-                                                alAbrirCartera = alAbrirCartera,
-                                                alAbrirPatrimonio = { interior = InteriorInicio.PATRIMONIO },
-                                            )
                                             TarjetaInicio.MERCADO -> TarjetaMercado(listo.mercado[v].orEmpty(), nombres.getValue(v), alAbrir = alAbrirCartera)
                                             TarjetaInicio.CONJUNTA -> if (v != Vista.CONJUNTA || TarjetaInicio.ESTE_MES !in visibles) {
                                                 TarjetaConjunta(app, v, alAbrir = { interior = InteriorInicio.CONJUNTA })
@@ -454,7 +457,7 @@ private const val DURACION_RESULTADO_MS = 4_000L
 private const val ESPERA_TARJETAS_MS = 2_000L
 
 /**
- * Una línea muy discreta debajo del selector de vista: lo frescos que están los datos de las cuentas de [vista]
+ * Una línea muy discreta debajo de las cuentas: lo frescos que están los datos de las cuentas de [vista]
  * («Actualizado hace 35 min») y, mientras se actualiza y un momento después, cómo va o cómo ha ido. Sin nada que decir
  * no ocupa sitio. El resultado se va solo ([alVisto]).
  */
@@ -482,8 +485,10 @@ private fun LineaDeEstado(app: AppConjunta, actualizacion: EstadoActualizacion, 
         texto,
         style = MaterialTheme.typography.labelMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = TextAlign.Center,
         // El resultado de actualizar se anuncia; la frescura, que cambia sola cada minuto, no.
         modifier = Modifier
+            .fillMaxWidth()
             .then(if (actualizacion is EstadoActualizacion.Terminada) Modifier.semantics { liveRegion = LiveRegionMode.Polite } else Modifier),
     )
 }
@@ -519,16 +524,17 @@ private fun PendienteEnCartera(porDecidir: Int, alAbrir: () -> Unit) =
 /** El final de Inicio: todo lo que se abre desde aquí, con su nombre, se vea o no en la pantalla. */
 @Composable
 private fun TodoLoDemas(hayConjunta: Boolean, alCalendario: () -> Unit, alAbrir: (InteriorInicio) -> Unit) {
-    GrupoMenu(
+    val c = Conjunta.colores
+    RejillaDeAtajos(
         stringResource(R.string.inicio_mas),
         listOfNotNull(
-            EntradaMenu(stringResource(R.string.inicio_mas_calendario), null, alAbrir = alCalendario),
-            EntradaMenu(stringResource(R.string.recibos_titulo), null) { alAbrir(InteriorInicio.RECIBOS) },
-            if (hayConjunta) EntradaMenu(stringResource(R.string.inicio_mas_conjunta), null) { alAbrir(InteriorInicio.CONJUNTA) } else null,
-            EntradaMenu(stringResource(R.string.inicio_mas_patrimonio), null) { alAbrir(InteriorInicio.PATRIMONIO) },
-            EntradaMenu(stringResource(R.string.inicio_mas_objetivos), null) { alAbrir(InteriorInicio.OBJETIVOS) },
-            EntradaMenu(stringResource(R.string.inicio_mas_colchon), null) { alAbrir(InteriorInicio.COLCHON) },
-            EntradaMenu(stringResource(R.string.cuentas), null) { alAbrir(InteriorInicio.CUENTAS) },
+            EntradaMenu(stringResource(R.string.inicio_mas_calendario), null, icono = R.drawable.ic_calendario, bloque = c.uno, alAbrir = alCalendario),
+            EntradaMenu(stringResource(R.string.recibos_titulo), null, icono = R.drawable.ic_refrescar, bloque = c.dos) { alAbrir(InteriorInicio.RECIBOS) },
+            if (hayConjunta) EntradaMenu(stringResource(R.string.inicio_mas_conjunta), null, icono = R.drawable.ic_marca, bloque = c.conjunta) { alAbrir(InteriorInicio.CONJUNTA) } else null,
+            EntradaMenu(stringResource(R.string.inicio_mas_patrimonio), null, icono = R.drawable.ic_cat_inversion, bloque = c.menta) { alAbrir(InteriorInicio.PATRIMONIO) },
+            EntradaMenu(stringResource(R.string.inicio_mas_objetivos), null, icono = R.drawable.ic_objetivo_meta, bloque = c.total) { alAbrir(InteriorInicio.OBJETIVOS) },
+            EntradaMenu(stringResource(R.string.inicio_mas_colchon), null, icono = R.drawable.ic_objetivo_colchon, bloque = c.serie(4)) { alAbrir(InteriorInicio.COLCHON) },
+            EntradaMenu(stringResource(R.string.cuentas), null, icono = R.drawable.ic_cuentas, bloque = c.serie(6)) { alAbrir(InteriorInicio.CUENTAS) },
         ),
     )
 }

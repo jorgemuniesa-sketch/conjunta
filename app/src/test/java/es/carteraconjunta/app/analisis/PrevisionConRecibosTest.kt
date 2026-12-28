@@ -30,7 +30,7 @@ import java.time.YearMonth
  * línea plegada. Datos inventados.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35])
+@Config(sdk = [35], qualifiers = "w411dp-h1400dp")
 class PrevisionConRecibosTest {
 
     @get:Rule

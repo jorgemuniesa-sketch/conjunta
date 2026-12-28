@@ -34,18 +34,20 @@ import es.carteraconjunta.app.analisis.FormatoAnalisis
 import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.componentes.AyudaPlegada
+import es.carteraconjunta.app.ui.componentes.BandaAviso
 import es.carteraconjunta.app.ui.componentes.CabeceraInterior
 import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
 import es.carteraconjunta.app.ui.componentes.ChipVariacion
 import es.carteraconjunta.app.ui.componentes.Cifra
 import es.carteraconjunta.app.ui.componentes.Cifras
-import es.carteraconjunta.app.ui.componentes.CirculosDeFila
 import es.carteraconjunta.app.ui.componentes.EntradaMenu
 import es.carteraconjunta.app.ui.componentes.EstadoVacio
+import es.carteraconjunta.app.ui.componentes.FichaPersona
 import es.carteraconjunta.app.ui.componentes.FilaLibro
 import es.carteraconjunta.app.ui.componentes.FilaMenu
 import es.carteraconjunta.app.ui.componentes.Frase
-import es.carteraconjunta.app.ui.componentes.Raya
+import es.carteraconjunta.app.ui.componentes.Pastilla
+import es.carteraconjunta.app.ui.componentes.Portada
 import es.carteraconjunta.app.ui.componentes.Seccion
 import es.carteraconjunta.app.ui.componentes.Tarjeta
 import es.carteraconjunta.app.ui.componentes.TextoImporte
@@ -156,7 +158,7 @@ private fun indiceDelEtf(indice: Indice): String = stringResource(
 )
 
 /**
- * La posición en una frase, sus cifras y, si el ETF lo tienen los dos, la de cada persona. Si hay compras desde el último
+ * Lo que vale la posición, sus cifras y, si el ETF lo tienen los dos, la de cada persona. Si hay compras desde el último
  * dato real, o ya se cuadraron con Trade Republic, se dice y se ofrece cuadrarlas ([alCuadrar], con la persona si el ETF es
  * de una sola). Sin participaciones de nadie, lo que toca es añadirlas ([alAnadir]).
  */
@@ -175,21 +177,24 @@ private fun PosicionEnElEtf(ficha: FichaEtf, nombre: (Persona) -> String, alCuad
     // Si es de una sola persona, la posición total es la suya: se dice de quién y no se repite debajo.
     val unica = ficha.porPersona.keys.singleOrNull()
     val vendida = total.participaciones.signum() == 0 && total.invertido == Dinero.CERO
-    Tarjeta(separacion = Espacio.l) {
-        Column(verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
-            val sujeto = unica?.let { stringResource(R.string.cartera_etf_frase_sujeto_de, nombre(it)) } ?: stringResource(R.string.cartera_etf_frase_sujeto)
-            Frase(
-                // Sin ningún precio no se sabe si gana o pierde: «lo mismo que lo invertido» parecería que sí.
-                if (total.sinPrecio && !vendida) {
-                    stringResource(R.string.cartera_etf_frase_a_coste, sujeto, FormatoAnalisis.eurosRedondos(total.valor))
-                } else {
-                    fraseDeGanancia(sujeto, total.valor, total.ganancia, total.rentabilidad, vendida)
-                },
-            )
-            if (total.porSplit) {
-                Text(stringResource(R.string.cartera_etf_split), style = MaterialTheme.typography.bodyMedium, color = Conjunta.colores.atencion)
+    Column(verticalArrangement = Arrangement.spacedBy(Espacio.entreSecciones)) {
+        Portada(
+            etiqueta = unica?.let { stringResource(R.string.cartera_etf_portada_de, nombre(it)) } ?: stringResource(R.string.cartera_etf_portada),
+            cifra = total.valor.formatear(),
+            vista = when (unica) {
+                Persona.P1 -> Vista.P1
+                Persona.P2 -> Vista.P2
+                null -> Vista.TOTAL
+            },
+        ) {
+            when {
+                vendida -> Pastilla(stringResource(R.string.cartera_frase_vendida))
+                // Sin ningún precio no se sabe si gana o pierde: «ni gana ni pierde» parecería que sí.
+                total.sinPrecio -> Pastilla(stringResource(R.string.cartera_etf_a_coste))
+                else -> PastillaDeGanancia(total.ganancia, total.rentabilidad)
             }
         }
+        if (total.porSplit) BandaAviso(stringResource(R.string.cartera_etf_split))
         Cifras(
             listOf(
                 Cifra(stringResource(R.string.cartera_participaciones), participacionesEnLista(total.participaciones)),
@@ -213,10 +218,11 @@ private fun PosicionEnElEtf(ficha: FichaEtf, nombre: (Persona) -> String, alCuad
                             posicion.realizada.centimos < 0 -> stringResource(R.string.cartera_etf_posicion_perdido, posicion.realizada.formatear())
                             else -> null
                         },
-                    ),
+                        // Con la letra grande no cabe en una línea: se parte antes del precio, no entre la cifra y su «€».
+                    ).replace("part.\u00A0a\u00A0", "part. a\u00A0"),
                     nota = notaDeGanancia(posicion.ganancia, posicion.rentabilidad),
                     colorNota = colorDeGanancia(posicion.ganancia),
-                    icono = { CirculosDeFila(if (persona == Persona.P1) Vista.P1 else Vista.P2) },
+                    icono = { FichaPersona(persona, nombre(persona)) },
                 )
             }
         }
@@ -274,7 +280,7 @@ private fun CierresDelEtf(ficha: FichaEtf, ultimo: Precio, hoy: LocalDate) {
     val (periodo, elegirPeriodo) = recordarPeriodo(Graficas.ETF, Periodo.entries, Periodo.TRIMESTRE) { it.name }
     val visibles = remember(ficha.precios, periodo, hoy) { periodo.recortar(ficha.precios, hoy) { it.fecha } }
     var seleccion by remember(visibles) { mutableStateOf<Int?>(null) }
-    val color = MaterialTheme.colorScheme.primary
+    val color = Conjunta.colores.acento
     val titulo = stringResource(R.string.cartera_precio_grafico)
     val punto = seleccion?.let { visibles.getOrNull(it) } ?: ultimo
     // Lo de encima del gráfico no encoge al arrastrar: el gráfico no se mueve bajo el dedo.
@@ -451,7 +457,6 @@ private val MIL_EUROS = Dinero(100_000)
 @Composable
 private fun AccionesDelEtf(fondo: Fondo, acciones: AccionesCartera) {
     Tarjeta(relleno = 0.dp, separacion = 0.dp) {
-        Raya()
         FilaMenu(EntradaMenu(stringResource(R.string.cartera_precio_a_mano), null) { acciones.precioAMano(fondo) })
         FilaMenu(EntradaMenu(stringResource(R.string.cartera_editar), null) { acciones.editarFondo(fondo) })
         // En rojo, como todo lo que borra.

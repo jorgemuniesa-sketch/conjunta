@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Análisis del gasto mensual: resumen, ritmo, categorías, comercios, año y suscripciones -->
-    <string name="analisis_titulo_pantalla">Análisis de %1$s</string>
 
     <!-- Con el mes a medias: «+21,6 % frente a diciembre a estas alturas» -->
     <string name="analisis_ingresos">Ingresos</string>

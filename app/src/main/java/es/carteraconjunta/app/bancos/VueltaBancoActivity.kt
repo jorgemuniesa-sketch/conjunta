@@ -24,6 +24,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -34,11 +35,16 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.MainActivity
 import es.carteraconjunta.app.R
+import es.carteraconjunta.app.ui.ColoresConjunta
+import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
+import es.carteraconjunta.app.ui.Noche
 import es.carteraconjunta.app.ui.TemaConjunta
 import es.carteraconjunta.app.ui.componentes.BandaAviso
+import es.carteraconjunta.app.ui.componentes.BloqueDeColor
 import es.carteraconjunta.app.ui.componentes.Boton
 import es.carteraconjunta.app.ui.componentes.Esqueleto
+import es.carteraconjunta.app.ui.componentes.FichaIcono
 import es.carteraconjunta.app.ui.componentes.Frase
 import es.carteraconjunta.app.ui.componentes.HuesoDeFila
 import es.carteraconjunta.app.ui.componentes.TituloPantalla
@@ -145,10 +151,11 @@ internal fun PantallaVuelta(estado: EstadoConexion?, alVolver: () -> Unit) {
         ) {
             TituloPantalla(stringResource(R.string.bancos_vuelta_titulo))
             // El resultado llega solo, sin que nadie toque nada: se anuncia.
-            Column(Modifier.semantics { liveRegion = LiveRegionMode.Polite }, verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
-                Frase(dicho.frase)
-                if (dicho.detalle != null) {
-                    Text(dicho.detalle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            BloqueDeColor(bloqueDe(estado), Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
+                FichaIcono(iconoDe(estado), Noche.copy(alpha = 0.12f))
+                Column(verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
+                    Frase(dicho.frase)
+                    if (dicho.detalle != null) Text(dicho.detalle, style = MaterialTheme.typography.bodyMedium)
                 }
             }
             if (dicho.avisos.isNotEmpty()) BandaAviso(dicho.avisos.joinToString("\n"))
@@ -164,6 +171,18 @@ internal fun PantallaVuelta(estado: EstadoConexion?, alVolver: () -> Unit) {
         }
     }
 }
+
+/** Si las cuentas han llegado, el color de lo que entra; si algo ha fallado, el de lo que pide atención. */
+@Composable
+private fun bloqueDe(estado: EstadoConexion?): Color = when {
+    estado is EstadoConexion.Fallo -> ColoresConjunta.ROSA
+    estado !is EstadoConexion.Hecha -> Conjunta.colores.bloque
+    (estado.resultado as? ConexionBancos.Resultado.Conectado)?.let { it.cuentas > 0 } == true -> Conjunta.colores.menta
+    else -> ColoresConjunta.ROSA
+}
+
+private fun iconoDe(estado: EstadoConexion?): Int =
+    if (((estado as? EstadoConexion.Hecha)?.resultado as? ConexionBancos.Resultado.Conectado)?.let { it.cuentas > 0 } == true) R.drawable.ic_check else R.drawable.ic_cuentas
 
 /** Lo que se dice de una vuelta: la [frase], qué hacer o qué ha llegado ([detalle]) y lo que no fue del todo bien ([avisos]). */
 private class Dicho(val frase: String, val detalle: String?, val avisos: List<String> = emptyList())

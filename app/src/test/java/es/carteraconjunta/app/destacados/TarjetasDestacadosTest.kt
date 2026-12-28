@@ -260,11 +260,11 @@ class TarjetasDestacadosTest {
         // 36,00 + 74,10 + 10,99 + 52,30 + 47,10 + 8,99, con dos importes aproximados.
         hay("≈\u00A0-229,48\u00A0€")
         hay("Telefono Inventado")
-        hay("lun 5 · Cuenta de casa inventada · con retraso")
+        hay("Cuenta de casa inventada · con retraso")
         hay("Electrica Inventada Recibo Luz")
         hay("≈\u00A0-74,10\u00A0€")
         hay("Musica Inventada")
-        hay("dom 11 · Cuenta inventada de Ana")
+        hay("Cuenta inventada de Ana")
         hay("Gas Inventado Recibo")
         noHay("Agua Inventada")
         noHay("Canal Inventado Plus")

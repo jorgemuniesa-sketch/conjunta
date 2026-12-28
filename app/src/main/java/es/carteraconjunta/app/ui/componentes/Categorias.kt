@@ -1,17 +1,18 @@
 package es.carteraconjunta.app.ui.componentes
 
 import androidx.annotation.DrawableRes
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.Modifier
 import es.carteraconjunta.app.R
+import es.carteraconjunta.app.ui.ColoresConjunta
 import es.carteraconjunta.core.modelo.Categoria
 
 /**
- * El icono de cada categoría. No llevan color: treinta colores distintos no se distinguen ni se recuerdan, y el color aquí
- * dice de quién es el dinero.
+ * El icono de cada categoría y el color de su ficha. Los colores van por familias (la casa, la comida, moverse, lo de cada
+ * uno…): treinta distintos no se distinguirían, y el icono y el nombre ya dicen cuál es.
  */
 object VisualCategoria {
 
@@ -50,9 +51,21 @@ object VisualCategoria {
         Categoria.OTROS_INGRESOS -> R.drawable.ic_cat_otros_ingresos
         Categoria.OTROS_GASTOS, null -> R.drawable.ic_cat_otros_gastos
     }
+
+    /** El bloque de la ficha de [c]. */
+    fun bloque(c: Categoria?): Color = when (c) {
+        Categoria.VIVIENDA, Categoria.HOGAR, Categoria.SEGUROS -> ColoresConjunta.LILA
+        Categoria.SUPERMERCADO, Categoria.MASCOTAS, Categoria.EFECTIVO -> ColoresConjunta.MELOCOTON
+        Categoria.RESTAURANTES, Categoria.CUIDADO_PERSONAL, Categoria.REGALOS, Categoria.SALUD -> ColoresConjunta.ROSA
+        Categoria.TRANSPORTE, Categoria.COCHE, Categoria.VIAJES -> ColoresConjunta.CIELO
+        Categoria.SUMINISTROS, Categoria.TELEFONO, Categoria.SUSCRIPCIONES -> ColoresConjunta.LIMON
+        Categoria.COMPRAS, Categoria.ROPA, Categoria.OCIO, Categoria.DEPORTE, Categoria.EDUCACION -> ColoresConjunta.LAGUNA
+        Categoria.NOMINA, Categoria.AYUDAS, Categoria.INTERESES, Categoria.VENTAS, Categoria.OTROS_INGRESOS, Categoria.INVERSION -> ColoresConjunta.MENTA
+        Categoria.IMPUESTOS, Categoria.COMISIONES, Categoria.BIZUM, Categoria.TRASPASO, Categoria.OTROS_GASTOS, null -> ColoresConjunta.ARENA
+    }
 }
 
-/** El icono de la categoría, en gris: acompaña al nombre y no compite con los importes. */
+/** La ficha de la categoría: su icono sobre su color. Acompaña al nombre, que va siempre escrito. */
 @Composable
-fun IconoCategoria(c: Categoria?, modifier: Modifier = Modifier, tamano: Dp = 40.dp) =
-    IconoCirculo(VisualCategoria.icono(c), MaterialTheme.colorScheme.onSurfaceVariant, modifier, tamano)
+fun IconoCategoria(c: Categoria?, modifier: Modifier = Modifier, tamano: Dp = ANCHO_ICONO) =
+    FichaIcono(VisualCategoria.icono(c), VisualCategoria.bloque(c), modifier, tamano)

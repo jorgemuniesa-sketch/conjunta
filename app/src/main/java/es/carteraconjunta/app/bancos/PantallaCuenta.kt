@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -37,49 +38,54 @@ import es.carteraconjunta.app.R
 import es.carteraconjunta.app.datos.db.CuentaE
 import es.carteraconjunta.app.movimientos.CabeceraDia
 import es.carteraconjunta.app.movimientos.ConDetalle
+import es.carteraconjunta.app.movimientos.NombreVisible
 import es.carteraconjunta.app.movimientos.TituloBloque
 import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
+import es.carteraconjunta.app.ui.Noche
 import es.carteraconjunta.app.ui.PersonalizarAlFinal
+import es.carteraconjunta.app.ui.TemaConjunta
 import es.carteraconjunta.app.ui.componentes.AyudaPlegada
+import es.carteraconjunta.app.ui.componentes.BandaAviso
+import es.carteraconjunta.app.ui.componentes.BloqueDePortada
 import es.carteraconjunta.app.ui.componentes.Boton
 import es.carteraconjunta.app.ui.componentes.BotonContorno
 import es.carteraconjunta.app.ui.componentes.CabeceraInterior
+import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
 import es.carteraconjunta.app.ui.componentes.Cifra
 import es.carteraconjunta.app.ui.componentes.Cifras
 import es.carteraconjunta.app.ui.componentes.Dato
-import es.carteraconjunta.app.ui.componentes.FilaLibro
-import es.carteraconjunta.app.ui.componentes.Frase
-import es.carteraconjunta.app.ui.componentes.Seccion
-import es.carteraconjunta.app.ui.componentes.aSangre
-import es.carteraconjunta.app.ui.recordarDisposicion
-import es.carteraconjunta.app.ui.componentes.BandaAviso
-import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
 import es.carteraconjunta.app.ui.componentes.Esqueleto
 import es.carteraconjunta.app.ui.componentes.EstadoVacio
+import es.carteraconjunta.app.ui.componentes.FilaLibro
+import es.carteraconjunta.app.ui.componentes.Frase
 import es.carteraconjunta.app.ui.componentes.Gravedad
 import es.carteraconjunta.app.ui.componentes.Hueso
 import es.carteraconjunta.app.ui.componentes.HuesoDeFila
 import es.carteraconjunta.app.ui.componentes.IconoCategoria
 import es.carteraconjunta.app.ui.componentes.LocalCalculo
 import es.carteraconjunta.app.ui.componentes.LocalImportesOcultos
+import es.carteraconjunta.app.ui.componentes.Seccion
 import es.carteraconjunta.app.ui.componentes.Segmentado
 import es.carteraconjunta.app.ui.componentes.Tarjeta
+import es.carteraconjunta.app.ui.componentes.TextoImporte
+import es.carteraconjunta.app.ui.componentes.aSangre
 import es.carteraconjunta.app.ui.componentes.enPantalla
 import es.carteraconjunta.app.ui.componentes.importeEnPantalla
+import es.carteraconjunta.app.ui.componentes.vistaDe
 import es.carteraconjunta.app.ui.graficos.Formato
 import es.carteraconjunta.app.ui.graficos.GraficoLineas
 import es.carteraconjunta.app.ui.graficos.Linea
 import es.carteraconjunta.app.ui.graficos.SinEncoger
 import es.carteraconjunta.app.ui.graficos.textoCambio
+import es.carteraconjunta.app.ui.recordarDisposicion
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.Persona
-import es.carteraconjunta.core.banco.SaldoDia
 import es.carteraconjunta.core.banco.CuadreCuenta
 import es.carteraconjunta.core.banco.CuadreSaldo
+import es.carteraconjunta.core.banco.SaldoDia
 import es.carteraconjunta.core.banco.SaldoReconstruido
 import es.carteraconjunta.core.banco.SerieSaldo
-import es.carteraconjunta.app.movimientos.NombreVisible
 import es.carteraconjunta.core.categorias.Totales
 import es.carteraconjunta.core.modelo.Categoria
 import es.carteraconjunta.core.modelo.Cuenta
@@ -87,11 +93,11 @@ import es.carteraconjunta.core.modelo.Movimiento
 import es.carteraconjunta.core.modelo.Titular
 import es.carteraconjunta.core.pantallas.PantallaPersonalizable
 import es.carteraconjunta.core.pantallas.SeccionCuenta
+import java.time.LocalDate
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
-import java.time.LocalDate
 
 /**
  * La pantalla de una cuenta: su saldo y cómo ha ido en los últimos 90 días, lo que ha entrado y salido este mes, sus
@@ -124,11 +130,14 @@ internal fun PantallaCuenta(
     modifier: Modifier = Modifier,
 ) {
     // Tocar un movimiento abre su detalle, como en la pestaña Movimientos y en la cuenta conjunta.
+    // Toda la pantalla va del color de quien es la cuenta.
+    TemaConjunta(vista = vistaDe(Titular.deId(cuenta.owner))) {
     ConDetalle(app, volverA = FormatoCuentas.nombre(cuenta), modifier = modifier) { alTocar ->
         ContenidoDeCuenta(
             app, cuenta, volverA, alVolver, enCurso, puedeLeer, aMedias, alPegarVuelta, alDescartarAMedias, alLeerAhora, avisoLectura,
             alReconectar, alEditarAlias, alCambiarTitular, alCambiarSoloInversion, alTocar, modifier,
         )
+    }
     }
 }
 
@@ -315,61 +324,54 @@ private fun SaldoYEvolucion(
 }
 
 /**
- * El saldo en una frase (el de ahora o, con un día [elegido] en el gráfico, el de ese día), con su fecha, lo que ha cambiado,
- * cuándo se leyó y el botón para leerla ahora.
+ * El saldo en la portada, del color de quien es la cuenta (el de ahora o, con un día [elegido] en el gráfico, el de ese día),
+ * con su fecha, lo que ha cambiado, cuándo se leyó y el botón para leerla ahora.
  */
 @Composable
 private fun PanelSaldo(cuenta: CuentaE, dias: List<SaldoDia>, elegido: SaldoDia?, ahora: Long, puedeLeer: Boolean, alLeerAhora: () -> Unit) {
     val saldo = saldoDe(cuenta)
-    val gris = MaterialTheme.colorScheme.onSurfaceVariant
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    BloqueDePortada(vistaDe(Titular.deId(cuenta.owner))) {
         if (saldo == null) {
             Frase(stringResource(R.string.bancos_sin_saldo))
         } else {
             // Con el sitio de un día elegido guardado y sin encoger: el gráfico de debajo no se mueve bajo el dedo.
-            SinEncoger(dias, Modifier.fillMaxWidth(), reserva = dias.maxByOrNull { it.saldo }?.let { { SaldoEnFrase(cuenta, saldo, dias, it) } }) {
-                SaldoEnFrase(cuenta, saldo, dias, elegido)
+            SinEncoger(dias, Modifier.fillMaxWidth(), reserva = dias.maxByOrNull { it.saldo }?.let { { SaldoDicho(cuenta, saldo, dias, it) } }) {
+                SaldoDicho(cuenta, saldo, dias, elegido)
             }
         }
-        Row(Modifier.padding(top = Espacio.s), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
             Text(
                 cuenta.lastSync?.let { stringResource(R.string.bancos_cuenta_leida, FormatoCuentas.hace(it, ahora)) }
                     ?: stringResource(R.string.bancos_nunca_leida),
-                style = MaterialTheme.typography.bodySmall,
-                color = gris,
+                style = MaterialTheme.typography.labelMedium,
                 modifier = Modifier.weight(1f),
             )
-            BotonContorno(alLeerAhora, Modifier.heightIn(min = 48.dp), enabled = puedeLeer) { Text(stringResource(R.string.bancos_cuenta_leer_ahora)) }
+            Boton(
+                alLeerAhora,
+                Modifier.heightIn(min = 48.dp),
+                enabled = puedeLeer,
+                colors = ButtonDefaults.buttonColors(Noche, Color.White, Noche.copy(alpha = 0.16f), Noche.copy(alpha = 0.6f)),
+            ) { Text(stringResource(R.string.bancos_cuenta_leer_ahora)) }
         }
     }
 }
 
-/** «Hay 1.264,08 €.» o «El 3 nov había 1.120,00 €.», y debajo de cuándo es el saldo y lo que ha cambiado. Bajo cero, en rojo. */
+/** «Saldo del 28 dic» y la cifra, o el de un día elegido, y debajo lo que ha cambiado. */
 @Composable
-private fun SaldoEnFrase(cuenta: CuentaE, saldo: Dinero, dias: List<SaldoDia>, elegido: SaldoDia?) {
+private fun SaldoDicho(cuenta: CuentaE, saldo: Dinero, dias: List<SaldoDia>, elegido: SaldoDia?) {
     val hoy = remember { AppConjunta.hoyMadridFecha() }
-    val fechaSaldo = fechaSaldoDe(cuenta)
-    val visto = elegido?.saldo ?: saldo
-    val importe = visto.enPantalla()
+    val fecha = elegido?.fecha ?: fechaSaldoDe(cuenta)
     Column(verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
-        Frase(
-            if (elegido == null) {
-                stringResource(R.string.bancos_cuenta_frase, importe)
-            } else {
-                stringResource(R.string.bancos_cuenta_frase_dia, Formato.fecha(elegido.fecha, hoy), importe)
-            },
-            colorNegrita = if (visto.esNegativo) Conjunta.colores.negativo else Color.Unspecified,
+        Text(
+            fecha?.let { stringResource(R.string.bancos_cuenta_saldo_del, Formato.fecha(it, hoy)) } ?: stringResource(R.string.bancos_cuenta_saldo),
+            style = MaterialTheme.typography.titleSmall,
+            color = Noche.copy(alpha = 0.76f),
         )
+        TextoImporte((elegido?.saldo ?: saldo).enPantalla(), estilo = MaterialTheme.typography.displayLarge, proporcion = 0.52f)
         // Lo que ha cambiado el saldo no es ganar ni perder (lleva dentro la nómina y los gastos): una frase, sin verde ni
         // rojo ni tanto por ciento.
-        val cambio = if (dias.size >= 2 && !LocalImportesOcultos.current) {
-            textoCambio(dias.first().saldo, (elegido ?: dias.last()).saldo, dias.first().fecha, hoy)
-        } else {
-            null
-        }
-        val deCuando = if (elegido == null && fechaSaldo != null) stringResource(R.string.bancos_cuenta_ultimo_saldo_el, Formato.fecha(fechaSaldo, hoy)) else null
-        listOfNotNull(deCuando, cambio).forEach {
-            Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (dias.size >= 2 && !LocalImportesOcultos.current) {
+            Text(textoCambio(dias.first().saldo, (elegido ?: dias.last()).saldo, dias.first().fecha, hoy), style = MaterialTheme.typography.bodyMedium)
         }
     }
 }
@@ -435,7 +437,7 @@ private fun EsqueletoMovimientos() {
 
 /**
  * El saldo del banco y los movimientos guardados no cuadran: falta o sobra algún movimiento entre dos lecturas. En
- * ciruela, debajo del gráfico: no es un error de la app, pero el saldo de cada día y los totales pueden no ser los de
+ * rosa, debajo del gráfico: no es un error de la app, pero el saldo de cada día y los totales pueden no ser los de
  * verdad.
  */
 @Composable
@@ -454,7 +456,7 @@ private fun AvisoDescuadre(d: CuadreCuenta.Descuadre) {
 @Composable
 private fun GraficoSaldo(nombre: String, serie: SerieSaldo, seleccion: Int?, alSeleccionar: (Int?) -> Unit) {
     val dias = serie.dias
-    val color = MaterialTheme.colorScheme.primary
+    val color = Conjunta.colores.acento
     val etiqueta = stringResource(R.string.bancos_cuenta_saldo)
     val fechas = remember(dias) { dias.map(SaldoDia::fecha) }
     val lineas = remember(dias, color, etiqueta) { listOf(Linea(etiqueta, dias.map { it.saldo.centimos }, color)) }
@@ -497,7 +499,7 @@ private fun GraficoSaldo(nombre: String, serie: SerieSaldo, seleccion: Int?, alS
     )
 }
 
-/** Cómo fue *Leer ahora*, si no fue bien o no se lee en este móvil: un fallo en ciruela, lo demás como información. */
+/** Cómo fue *Leer ahora*, si no fue bien o no se lee en este móvil: un fallo en rosa, lo demás como información. */
 @Composable
 private fun LineaAvisoLectura(aviso: AvisoLectura) {
     BandaAviso(
