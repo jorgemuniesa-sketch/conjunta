@@ -8,11 +8,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -30,6 +28,8 @@ import es.carteraconjunta.app.R
 import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.componentes.BandaAviso
+import es.carteraconjunta.app.ui.componentes.Boton
+import es.carteraconjunta.app.ui.componentes.BotonTexto
 import es.carteraconjunta.app.ui.componentes.ChipOpcion
 import es.carteraconjunta.app.ui.componentes.Gravedad
 import es.carteraconjunta.app.ui.componentes.HojaInferior
@@ -91,8 +91,8 @@ internal fun DialogoConectar(
                 horizontalArrangement = Arrangement.spacedBy(Espacio.s, Alignment.End),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                TextButton(onClick = alCancelar, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.cancelar)) }
-                Button(
+                BotonTexto(onClick = alCancelar, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.cancelar)) }
+                Boton(
                     onClick = { if (p != null && b != null) alConectar(p, b) },
                     enabled = p != null && b != null,
                     modifier = Modifier.heightIn(min = 48.dp),

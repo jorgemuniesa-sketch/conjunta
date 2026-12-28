@@ -129,7 +129,7 @@ class Preferencias(context: Context) {
     private val pasosCerrados = MutableStateFlow(prefs.getBoolean(CLAVE_PASOS_CERRADOS, false))
 
     /**
-     * Si la persona ha cerrado la tarjeta «Primeros pasos» de Inicio («Ya lo haré»). Los pasos siguen en Ajustes
+     * Si la persona ha cerrado la tarjeta «Primeros pasos» de Inicio («Ahora no»). Los pasos siguen en Ajustes
      * mientras quede alguno. Es de este móvil: no viaja al otro.
      */
     val primerosPasosCerrados: StateFlow<Boolean> = pasosCerrados.asStateFlow()
@@ -170,6 +170,28 @@ class Preferencias(context: Context) {
         }
     }
 
+    private val sinDueno = MutableStateFlow(prefs.getBoolean(CLAVE_FALTA_QUIEN, false))
+
+    /**
+     * Si falta que la persona diga de quién es este móvil: ha llegado todo del otro al emparejar y con lo escrito aquí no se
+     * sabe (ver `MovilNuevo`). Mientras, la app lo pregunta antes de nada.
+     */
+    val faltaQuien: StateFlow<Boolean> = sinDueno.asStateFlow()
+
+    fun preguntarQuien() {
+        prefs.edit { putBoolean(CLAVE_FALTA_QUIEN, true) }
+        sinDueno.value = true
+    }
+
+    /** Este móvil es de [persona]. */
+    fun elegirQuien(persona: Persona) {
+        prefs.edit {
+            putString("yo", persona.id)
+            remove(CLAVE_FALTA_QUIEN)
+        }
+        sinDueno.value = false
+    }
+
     fun guardarNombre(persona: Persona, nombre: String) {
         prefs.edit { putString("nombre_${persona.id}", nombre.trim()) }
     }
@@ -182,13 +204,20 @@ class Preferencias(context: Context) {
         const val CLAVE_TEMA = "tema"
         const val CLAVE_IMPORTES_OCULTOS = "importes_ocultos"
         const val CLAVE_PASOS_CERRADOS = "primeros_pasos_cerrados"
+        const val CLAVE_FALTA_QUIEN = "falta_quien"
         const val CLAVE_PESTANA_ENTRADA = "pestana_entrada"
 
-        /** Inicio fue la primera pantalla que se personalizó y sigue en su clave de siempre. */
         const val PANTALLA_INICIO = "inicio"
 
-        /** `inicio_tarjetas` para Inicio; `pantalla_<id>` para las demás (`pantalla_cartera`, `pantalla_etf`…). */
-        fun claveDisposicion(pantalla: String): String = if (pantalla == PANTALLA_INICIO) "inicio_tarjetas" else "pantalla_$pantalla"
+        /**
+         * `secciones_inicio`, `secciones_cartera`… Lo ordenado antes de «Dos tintas» (`inicio_tarjetas`, `pantalla_<id>`) no se
+         * lee: eran otras pantallas, con otras secciones, y aquí se empieza por lo de fábrica. La de un ETF y la de una cuenta
+         * tienen las mismas de siempre y siguen en su clave: lo que cada persona ordenó en ellas no se pierde.
+         */
+        fun claveDisposicion(pantalla: String): String = if (pantalla in COMO_SIEMPRE) "pantalla_$pantalla" else "secciones_$pantalla"
+
+        /** Los ids de `PantallaPersonalizable.ETF` y `CUENTA`. */
+        val COMO_SIEMPRE = setOf("etf", "cuenta")
 
         /** `periodo_inicio`, `periodo_etf`…: una por gráfica. */
         fun clavePeriodo(grafica: String): String = "periodo_$grafica"

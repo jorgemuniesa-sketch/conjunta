@@ -9,7 +9,11 @@ import es.carteraconjunta.app.datos.db.ObjetivoE
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.Fechas
 import es.carteraconjunta.core.Persona
+import es.carteraconjunta.core.modelo.Categoria
 import es.carteraconjunta.core.modelo.Cuenta
+import es.carteraconjunta.core.modelo.Movimiento
+import es.carteraconjunta.core.modelo.OrigenCategoria
+import es.carteraconjunta.core.modelo.OrigenMovimiento
 import es.carteraconjunta.core.modelo.Vista
 import es.carteraconjunta.core.objetivos.Apunte
 import es.carteraconjunta.core.objetivos.DatosObjetivos
@@ -82,7 +86,7 @@ class RepositorioObjetivos(
                 cuentas = leidos.cuentas,
                 cartera = Vista.entries.associateWith { valoracion.vista(it) },
                 fotos = leidos.fotos,
-                apuntes = apuntes.mapNotNull { fila -> fecha(fila.fecha)?.let { Apunte(fila.cuenta, it, Dinero(fila.centimos)) } },
+                apuntes = apuntes.mapNotNull { fila -> fecha(fila.fecha)?.let { apunte(fila, it) } },
                 primerApunte = primeros.mapNotNull { fila -> fecha(fila.fecha)?.let { fila.cuenta to it } }.toMap(),
                 partidaCambiada = cambios.mapNotNull { fila ->
                     Persona.entries.firstOrNull { it.id == fila.persona }?.let { it to Fechas.deMadrid(Instant.ofEpochMilli(fila.cambio)) }
@@ -127,6 +131,22 @@ class RepositorioObjetivos(
         fun scope(vista: Vista): String = vista.name.lowercase()
 
         private fun fecha(texto: String): LocalDate? = runCatching { LocalDate.parse(texto) }.getOrNull()
+
+        /** El apunte de [fila] del día [dia], con lo que dice si es una devolución y de qué gasto ([Apunte.de]). */
+        private fun apunte(fila: FilaApunte, dia: LocalDate): Apunte = Apunte.de(
+            Movimiento(
+                cuentaId = fila.cuenta,
+                id = fila.id,
+                fecha = dia,
+                importe = Dinero(fila.centimos),
+                descripcion = "",
+                contraparte = null,
+                origen = OrigenMovimiento.BANCO,
+                categoria = fila.categoria?.let { Categoria.deId(it) },
+                origenCategoria = fila.origenCategoria?.let { OrigenCategoria.deId(it) },
+                parId = fila.par,
+            ),
+        )
 
         /** Conversión desde Room. Indulgente: una fila rara (de otra versión) se salta en vez de tumbar la app. */
         internal fun aObjetivo(e: ObjetivoE): Objetivo? {

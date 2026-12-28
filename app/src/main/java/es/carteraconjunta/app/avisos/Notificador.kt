@@ -19,15 +19,14 @@ import es.carteraconjunta.app.bancos.recursoMotivo
 import es.carteraconjunta.app.datos.Preferencias
 import es.carteraconjunta.app.escritorio.AperturaDesdeWidget
 import es.carteraconjunta.core.Fechas
-import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.avisos.Atasco
 import es.carteraconjunta.core.pantallas.PestanaEntrada
 
 /**
  * Notificaciones locales del módulo. De fábrica son discretas: con el móvil bloqueado solo se ve una versión pública
- * genérica («Cartera conjunta: tienes un aviso»), sin bancos, cuentas ni importes, y el detalle al desbloquear. Con el
+ * genérica («Cartera conjunta: hay un aviso nuevo»), sin bancos, cuentas ni importes, y el detalle al desbloquear. Con el
  * ajuste [Preferencias.avisosConDetalle] encendido se ven enteras también en la pantalla de bloqueo. Tocarlas abre la
- * app, que pide huella o PIN.
+ * app, que pide huella o PIN, en el sitio donde se arregla lo que dicen ([DestinoAviso]).
  *
  * Hay un canal por modo porque Android no deja cambiar la visibilidad de un canal ya creado: [CANAL] oculta el detalle
  * aunque el móvil enseñe el contenido de las notificaciones de las demás apps, y [CANAL_DETALLE] solo existe mientras
@@ -78,10 +77,8 @@ class Notificador(private val context: Context) {
     /** Publica los avisos agrupados por tipo: una notificación por tipo, con una línea por aviso. */
     fun publicar(avisos: List<Aviso>) {
         for ((tipo, delTipo) in avisos.groupBy { it.tipo }) {
-            // El de cuadrar la cartera abre la pantalla de cuadrar de quien usa el móvil; los demás, la app.
-            val cuadrar = delTipo.filterIsInstance<Aviso.CarteraPorCuadrar>().firstOrNull()?.persona
             val texto = delTipo.joinToString("\n", transform = ::texto)
-            publicar(tipo.idNotificacion) { construir(titulo(tipo), texto, cuadrar = cuadrar) }
+            publicar(tipo.idNotificacion) { construir(titulo(tipo), texto, destino = DestinoAviso.de(tipo, delTipo), codigo = tipo.idNotificacion) }
         }
     }
 
@@ -96,8 +93,12 @@ class Notificador(private val context: Context) {
 
     private fun publicar(tipo: TipoAviso, titulo: String, texto: String): Boolean = publicar(tipo.idNotificacion) { construir(titulo, texto) }
 
-    /** Un aviso inteligente suelto, con su [id] (cada uno el suyo, para que uno nuevo no tape a otro sin leer). */
-    fun publicarInteligente(id: Int, titulo: String, texto: String): Boolean = publicar(id) { construir(titulo, texto) }
+    /**
+     * Un aviso inteligente suelto, con su [id] (cada uno el suyo, para que uno nuevo no tape a otro sin leer). Todos hablan de
+     * movimientos del mes: abren Movimientos.
+     */
+    fun publicarInteligente(id: Int, titulo: String, texto: String): Boolean =
+        publicar(id) { construir(titulo, texto, destino = MOVIMIENTOS, codigo = CODIGO_MOVIMIENTOS) }
 
     /**
      * El aviso de «Y N avisos más» de hoy: los que no caben sueltos, una línea cada uno. Sustituye al anterior de hoy
@@ -105,7 +106,7 @@ class Notificador(private val context: Context) {
      */
     fun publicarMas(id: Int, lineas: List<String>): Boolean = publicar(id) {
         val titulo = context.resources.getQuantityString(R.plurals.avisos_int_mas, lineas.size, lineas.size)
-        construir(titulo, lineas.joinToString("\n"), lineas = lineas)
+        construir(titulo, lineas.joinToString("\n"), lineas = lineas, destino = MOVIMIENTOS, codigo = CODIGO_MOVIMIENTOS)
     }
 
     private fun publicar(id: Int, notificacion: () -> Notification): Boolean {
@@ -122,9 +123,16 @@ class Notificador(private val context: Context) {
 
     /**
      * La notificación de un aviso. Suena también cuando sustituye a otra del mismo tipo que sigue en la barra: solo se
-     * publica lo nuevo, y el aviso de los 3 días no debe llegar en silencio porque el de los 14 siga sin leer.
+     * publica lo nuevo, y el aviso de los 3 días no debe llegar en silencio porque el de los 14 siga sin leer. Tocarla lleva a
+     * [destino]; [codigo] lo distingue de los de otras notificaciones: dos con el mismo se pisarían.
      */
-    internal fun construir(titulo: String, texto: String, lineas: List<String>? = null, cuadrar: Persona? = null): Notification {
+    internal fun construir(
+        titulo: String,
+        texto: String,
+        lineas: List<String>? = null,
+        destino: DestinoAviso = DestinoAviso.App,
+        codigo: Int = 0,
+    ): Notification {
         val conDetalle = preferencias.avisosConDetalle
         val estilo = if (lineas == null) {
             NotificationCompat.BigTextStyle().bigText(texto)
@@ -132,11 +140,12 @@ class Notificador(private val context: Context) {
             NotificationCompat.InboxStyle().also { e -> lineas.forEach { e.addLine(it) } }
         }
         val aviso = NotificationCompat.Builder(context, if (conDetalle) CANAL_DETALLE else CANAL)
-            .setSmallIcon(R.drawable.ic_cartera)
+            .setSmallIcon(R.drawable.ic_marca)
+            .setColor(context.getColor(R.color.tinta_ambos))
             .setContentTitle(titulo)
             .setContentText(texto.lineSequence().first())
             .setStyle(estilo)
-            .setContentIntent(if (cuadrar != null) abrirCuadre(cuadrar) else abrirApp())
+            .setContentIntent(abrir(destino, codigo))
             .setAutoCancel(true)
             // El de «Y N avisos más» se rehace al llegar otro: si sigue a la vista, no vuelve a sonar.
             .setOnlyAlertOnce(lineas != null)
@@ -150,38 +159,41 @@ class Notificador(private val context: Context) {
 
     /** Lo que se ve con el móvil bloqueado en el modo discreto: el nombre de la app y que hay un aviso, nada más. */
     private fun publica(): Notification = NotificationCompat.Builder(context, CANAL)
-        .setSmallIcon(R.drawable.ic_cartera)
+        .setSmallIcon(R.drawable.ic_marca)
+        .setColor(context.getColor(R.color.tinta_ambos))
         .setContentTitle(context.getString(R.string.app_name))
         .setContentText(context.getString(R.string.avisos_publico))
-        .setContentIntent(abrirApp())
+        .setContentIntent(abrir(DestinoAviso.App, 0))
         .setAutoCancel(true)
         .build()
 
-    /** Abre la app como desde el icono: si ya estaba abierta vuelve a ella, y el bloqueo pide huella o PIN. */
-    private fun abrirApp(): PendingIntent {
+    /**
+     * Abre la app en [destino], y el bloqueo pide huella o PIN como siempre. Sin destino, como desde el icono: si ya estaba
+     * abierta vuelve a ella tal como estaba. Con él, la app que ya estuviera abierta lo recibe (`SINGLE_TOP`, como los widgets:
+     * sin eso Android solo la traía delante, sin decirle a dónde ir). [codigo] separa los de cada notificación: con el mismo, uno
+     * pisaría los extras del otro.
+     */
+    private fun abrir(destino: DestinoAviso, codigo: Int): PendingIntent {
         // Explícito (componente concreto), igual que el del icono de la app.
         val intent = Intent(context, MainActivity::class.java)
-            .setAction(Intent.ACTION_MAIN)
-            .addCategory(Intent.CATEGORY_LAUNCHER)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
-        return PendingIntent.getActivity(context, 0, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-    }
-
-    /**
-     * Abre la app en Cartera con la pantalla de cuadrar de [persona], tras la huella como siempre (ver
-     * [AperturaDesdeAviso]). Con su propio código de petición: si compartiera el 0 con [abrirApp], uno pisaría los
-     * extras del otro.
-     */
-    private fun abrirCuadre(persona: Persona): PendingIntent {
-        val intent = Intent(context, MainActivity::class.java)
-            .setAction(Intent.ACTION_MAIN)
-            .addCategory(Intent.CATEGORY_LAUNCHER)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
-            .putExtra(AperturaDesdeWidget.EXTRA_DESTINO, PestanaEntrada.CARTERA.id)
-            .putExtra(AperturaDesdeAviso.EXTRA_CUADRAR, persona.id)
-        return PendingIntent.getActivity(
-            context, TipoAviso.CUADRAR.idNotificacion, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-        )
+        if (destino == DestinoAviso.App) {
+            intent.setAction(Intent.ACTION_MAIN)
+                .addCategory(Intent.CATEGORY_LAUNCHER)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
+        } else {
+            intent.setAction(ACCION)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        }
+        when (destino) {
+            DestinoAviso.App -> Unit
+            is DestinoAviso.Pestana -> intent.putExtra(AperturaDesdeWidget.EXTRA_DESTINO, destino.pestana.id)
+            is DestinoAviso.Cuenta ->
+                intent.putExtra(AperturaDesdeWidget.EXTRA_DESTINO, PestanaEntrada.INICIO.id).putExtra(AperturaDesdeWidget.EXTRA_CUENTA, destino.id)
+            is DestinoAviso.Ajuste -> intent.putExtra(AperturaDesdeAviso.EXTRA_AJUSTE, destino.seccion.name)
+            is DestinoAviso.Cuadrar ->
+                intent.putExtra(AperturaDesdeWidget.EXTRA_DESTINO, PestanaEntrada.CARTERA.id).putExtra(AperturaDesdeAviso.EXTRA_CUADRAR, destino.persona.id)
+        }
+        return PendingIntent.getActivity(context, codigo, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
     }
 
     internal fun titulo(tipo: TipoAviso): String = context.getString(
@@ -273,6 +285,14 @@ class Notificador(private val context: Context) {
 
         /** Canal de los avisos que se ven enteros con el móvil bloqueado (ajuste encendido). */
         const val CANAL_DETALLE = "avisos_detalle"
+
+        /** Una acción propia, para que el sistema no confunda estos intents con el del icono de la app. */
+        private const val ACCION = "es.carteraconjunta.app.avisos.ABRIR"
+
+        private val MOVIMIENTOS = DestinoAviso.Pestana(PestanaEntrada.MOVIMIENTOS)
+
+        /** El código de los inteligentes, que van todos al mismo sitio; los demás usan el de su notificación. */
+        private const val CODIGO_MOVIMIENTOS = 200
         private const val CONCEDIDO = PackageManager.PERMISSION_GRANTED
     }
 }

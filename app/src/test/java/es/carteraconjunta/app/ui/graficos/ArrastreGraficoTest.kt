@@ -87,8 +87,31 @@ class ArrastreGraficoTest {
         grafico.performTouchInput { click(Offset(width * 0.04f, centerY)) }
         comprobarPrimerDia()
         grafico.performTouchInput { click(Offset(width * 0.04f, centerY)) }
-        pantalla.waitForIdle()
-        assertEquals(1, pantalla.onAllNodesWithText("Último dato", substring = true).fetchSemanticsNodes().size)
+        comprobarQueNoHayDiaElegido()
+    }
+
+    /** Con un año de días nadie acierta dos veces con el mismo: tocar cerca de la guía también lo suelta. */
+    @Test
+    fun tocarCercaDeLaGuiaTambienLoSuelta() {
+        pantalla.setContent {
+            TemaConjunta {
+                TarjetaEvolucion(
+                    titulo = "Patrimonio",
+                    series = listOf(SerieEvolucion("Patrimonio", Conjunta.colores.serie(0))),
+                    puntos = List(80) { PuntoEvolucion(hoy.minusDays(79L - it), listOf(Dinero(100_000))) },
+                    hoy = hoy,
+                )
+            }
+        }
+        val grafico = pantalla.onNode(hasContentDescription("Al tocar el gráfico", substring = true))
+        grafico.performTouchInput { click(Offset(width * 0.4f, centerY)) }
+        comprobarPrimerDia()
+        grafico.performTouchInput { click(Offset(width * 0.42f, centerY)) }
+        comprobarQueNoHayDiaElegido()
+        // Lejos de la guía se elige otro, no se suelta.
+        grafico.performTouchInput { click(Offset(width * 0.4f, centerY)) }
+        grafico.performTouchInput { click(Offset(width * 0.6f, centerY)) }
+        comprobarPrimerDia()
     }
 
     /** El calendario cambia el mes y el día de arriba solo al soltar: el gráfico avisa de cuándo empieza y acaba el arrastre. */
@@ -123,9 +146,13 @@ class ArrastreGraficoTest {
         assertTrue(dias.size >= 2)
     }
 
+    private fun comprobarQueNoHayDiaElegido() {
+        pantalla.waitForIdle()
+        assertEquals(0, pantalla.onAllNodesWithText("1.000,00\u00A0€").fetchSemanticsNodes().size)
+    }
+
     private fun comprobarPrimerDia(cuando: String = "") {
         pantalla.waitForIdle()
-        assertEquals("Se ve el último dato $cuando", 0, pantalla.onAllNodesWithText("Último dato", substring = true).fetchSemanticsNodes().size)
         assertTrue("No se ve el saldo del día elegido $cuando", pantalla.onAllNodesWithText("1.000,00\u00A0€").fetchSemanticsNodes().isNotEmpty())
     }
 }

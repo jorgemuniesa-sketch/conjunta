@@ -25,7 +25,7 @@ class CapturasPersonalizarTest : CapturasBase() {
         configurar()
         sembrar()
         escena {
-            disponer("cartera", "pendiente,resumen,cuadre,etf,mercado,-grafico,coste,-proyeccion,gestion")
+            disponer("cartera", "resumen,pendiente,cuadre,etf,mercado,-grafico,coste,-proyeccion,gestion")
             disponer("movimientos", null)
             disponer("etf", "posicion,precio,planes,compras,coste")
             pestana("Ajustes")
@@ -59,66 +59,6 @@ class CapturasPersonalizarTest : CapturasBase() {
             pulsar("Subir Lista de ETF")
             pulsar("Subir Lista de ETF")
             foto("personalizar-editor-cartera-cambiado")
-        }
-    }
-
-    @Test
-    fun carteraPersonalizada() {
-        configurar()
-        sembrar()
-        escena {
-            disponer("cartera", "pendiente,etf,resumen,mercado,coste,-cuadre,-grafico,-proyeccion,gestion")
-            pestana("Cartera")
-            esperar("Vuestros ETF")
-            foto("personalizar-cartera", alta = true)
-            arriba("Gestión")
-            foto("personalizar-cartera-final")
-        }
-    }
-
-    @Test
-    fun movimientosPersonalizada() {
-        configurar()
-        sembrar()
-        escena {
-            disponer("movimientos", "resumen,por_revisar,lista,-accesos")
-            disponer("analisis", "resumen,ritmo,-ano,presupuestos,-gastos_por_categoria,-ingresos_y_gastos,categorias,comercios,-evolucion,suscripciones")
-            pestana("Movimientos")
-            esperar("Movimientos (", subcadena = true)
-            foto("personalizar-movimientos")
-            pulsar("Personalizar Movimientos", enLista = true)
-            esperar("Volver a lo de fábrica")
-            foto("personalizar-editor-movimientos")
-        }
-    }
-
-    @Test
-    fun analisisPersonalizado() {
-        configurar()
-        sembrar()
-        escena {
-            disponer("movimientos", null)
-            disponer("analisis", "resumen,categorias,presupuestos,-ano,-gastos_por_categoria,-ingresos_y_gastos,-ritmo,comercios,-evolucion,suscripciones")
-            pestana("Movimientos")
-            pulsar("Análisis")
-            esperar("Gastos del mes")
-            foto("personalizar-analisis", alta = true)
-        }
-    }
-
-    @Test
-    fun pantallaDeUnEtf() {
-        configurar()
-        sembrar()
-        escena {
-            disponer("etf", "posicion,compras,-precio,planes,coste")
-            pestana("Cartera")
-            pulsar("MSCI World Acc")
-            esperar("Personalizar esta pantalla")
-            foto("personalizar-etf", alta = true)
-            pulsar("Personalizar esta pantalla")
-            esperar("Volver a lo de fábrica")
-            foto("personalizar-editor-etf")
         }
     }
 }

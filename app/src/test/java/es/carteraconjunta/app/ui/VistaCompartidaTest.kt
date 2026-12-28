@@ -4,12 +4,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.cartera.PantallaPanel
@@ -70,7 +72,7 @@ class VistaCompartidaTest {
 
         // En Movimientos ya está elegida la vista de Ana: el movimiento de la cuenta conjunta no sale.
         pantalla.runOnIdle { enMovimientos = true }
-        esperar("No hay movimientos este mes en esta vista.")
+        esperar("Sin movimientos en ", subcadena = true)
         chip("Ana").assertIsSelected()
         assertEquals(0, pantalla.onAllNodesWithText("Super Inventado").fetchSemanticsNodes().size)
 
@@ -93,7 +95,7 @@ class VistaCompartidaTest {
         app.preferencias.elegirVista(Vista.P1)
         pantalla.setContent { TemaConjunta { PantallaMovimientos(app) } }
 
-        esperar("No hay movimientos este mes en esta vista.")
+        esperar("Sin movimientos en ", subcadena = true)
         chip("Ana").assertIsSelected()
         // El análisis del mes, dentro de Movimientos, sigue en la misma vista.
         pantalla.onNodeWithText("Análisis").performClick()
@@ -101,7 +103,8 @@ class VistaCompartidaTest {
         chip("Ana").assertIsSelected()
 
         // Los presupuestos se editan en esa misma vista, y la que se elija allí es la de toda la app.
-        pantalla.onNodeWithText("Editar").performClick()
+        esperar("Poner")
+        pantalla.onNode(hasText("Poner") and hasClickAction()).performScrollTo().performClick()
         esperar("Gasto total del mes")
         chip("Ana").assertIsSelected()
         chip("Benito").performClick()
@@ -115,9 +118,5 @@ class VistaCompartidaTest {
     private fun chip(vista: String) = pantalla.onNode(hasText(vista) and isSelectable())
 
     /** Espera a que haya en pantalla un texto: los datos llegan de Room y los cálculos se hacen fuera del hilo principal. */
-    private fun esperar(texto: String, subcadena: Boolean = false) {
-        pantalla.waitUntil(timeoutMillis = 10_000) {
-            pantalla.onAllNodesWithText(texto, substring = subcadena).fetchSemanticsNodes().isNotEmpty()
-        }
-    }
+    private fun esperar(texto: String, subcadena: Boolean = false) = pantalla.esperarTexto(texto, subcadena)
 }

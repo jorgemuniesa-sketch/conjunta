@@ -8,15 +8,15 @@ import es.carteraconjunta.core.inicio.TarjetaInicio
  * detrás de la que la precede (ver `Disposicion.deTexto`).
  */
 
-/** La pestaña Movimientos, debajo del selector de vista y del mes, que no se mueven. */
+/** La pestaña Movimientos, debajo del selector de vista. El mes va en la cabecera. */
 enum class SeccionMovimientos(override val id: String, override val ocultable: Boolean = true) : SeccionPantalla {
-    /** Los botones del buscador y del análisis del mes. */
-    ACCESOS("accesos"),
-
-    /** Ingresos, gastos y ahorro del mes en una línea. */
+    /** El mes en una frase y en qué se ha ido, en una tira. */
     RESUMEN("resumen"),
 
-    /** La fila de lo que la app no ha sabido clasificar. Solo sale si hay algo. */
+    /** Los accesos al análisis, las etiquetas y las palabras clave. */
+    ACCESOS("accesos"),
+
+    /** Lo que la app no ha sabido clasificar. Solo sale si hay algo. */
     POR_REVISAR("por_revisar"),
 
     /** Los movimientos del mes, por día: son la pestaña, así que no se ocultan. */
@@ -25,28 +25,34 @@ enum class SeccionMovimientos(override val id: String, override val ocultable: B
 
 /** El análisis del mes (dentro de Movimientos), debajo del título y del selector de vista. */
 enum class SeccionAnalisis(override val id: String) : SeccionPantalla {
-    ANO("ano"),
-    PRESUPUESTOS("presupuestos"),
-    GASTOS_POR_CATEGORIA("gastos_por_categoria"),
-    INGRESOS_Y_GASTOS("ingresos_y_gastos"),
+    /** El mes en una frase, su dibujo frente a lo habitual y sus cifras. */
     RESUMEN("resumen"),
-    RITMO("ritmo"),
+
+    /** Lo gastado en cada categoría, con su media. */
     CATEGORIAS("categorias"),
+    PRESUPUESTOS("presupuestos"),
     COMERCIOS("comercios"),
-    EVOLUCION("evolucion"),
-    SUSCRIPCIONES("suscripciones"),
+
+    /** Los últimos 12 meses. */
+    INGRESOS_Y_GASTOS("ingresos_y_gastos"),
+    ANO("ano"),
 }
 
 /** La pestaña Cartera, debajo del selector de vista. */
 enum class SeccionCartera(override val id: String, override val ocultable: Boolean = true) : SeccionPantalla {
-    /** Planes detectados y compras sin ETF: Inicio manda aquí a resolverlos, así que no se ocultan. */
-    PENDIENTE("pendiente", ocultable = false),
+    /** Lo que vale y lo que ha ganado, con su dibujo: lo primero, para que se vea sin desplazar aunque haya algo pendiente. */
     RESUMEN("resumen"),
+
+    /**
+     * Planes detectados, compras sin ETF y lo demás que espera una decisión, plegado en una línea debajo del resumen:
+     * Inicio manda aquí a resolverlos, así que no se ocultan.
+     */
+    PENDIENTE("pendiente", ocultable = false),
+
+    /** El aviso de cuadrar las participaciones con Trade Republic. Solo sale si hace falta. */
     CUADRE("cuadre"),
     ETF("etf"),
     MERCADO("mercado"),
-    GRAFICO("grafico"),
-    COSTE("coste"),
     PROYECCION("proyeccion"),
     GESTION("gestion"),
 }

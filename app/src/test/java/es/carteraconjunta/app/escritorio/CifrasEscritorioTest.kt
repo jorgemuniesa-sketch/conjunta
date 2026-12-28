@@ -153,7 +153,8 @@ class CifrasEscritorioTest {
         assertEquals(Dinero(465_678), total.total)
         assertNull(total.filas[2].saldo)
         assertEquals("7740", total.filas[0].ultimas4)
-        assertTrue(total.filas[1].esBroker)
+        // De quién es cada una: sus círculos.
+        assertEquals(listOf(Titular.CONJUNTA, Titular.P1, Titular.P2), total.filas.map { it.titular })
         // Los saldos son tan frescos como la lectura más antigua de las cuentas que se siguen leyendo.
         assertEquals(leidaAntes, total.leidoDesde)
 

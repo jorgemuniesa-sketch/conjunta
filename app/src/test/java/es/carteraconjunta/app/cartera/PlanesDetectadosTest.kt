@@ -1,10 +1,21 @@
 package es.carteraconjunta.app.cartera
 
+import android.view.View
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import es.carteraconjunta.app.ui.Anunciado
 import es.carteraconjunta.app.ui.TemaConjunta
+import es.carteraconjunta.app.ui.anunciados
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.inversiones.PropuestaEtf
@@ -56,17 +67,55 @@ class PlanesDetectadosTest {
                     alElegirEtf = { plan, isin -> elegidos += plan to isin },
                     alElegirOtro = {},
                     alDescartar = {},
+                    salidas = { if (it == conFin) 13 else 0 },
                 )
             }
         }
 
-        pantalla.onNodeWithText("lunes · 1\u00A0jun 2026 hasta el 30\u00A0ago 2026").assertExists()
-        pantalla.onNodeWithText("cualquier día · 7\u00A0sept 2026").assertExists()
-        assertEquals(1, pantalla.onAllNodesWithText("hasta el", substring = true).fetchSemanticsNodes().size)
+        // Cada cuánto es, desde su primera salida (y hasta cuándo, si lo tiene) y cuántas salidas lleva.
+        pantalla.onNodeWithText("Cada lunes · del 1\u00A0jun 2026 al 30\u00A0ago 2026 · 13 compras").assertExists()
+        pantalla.onNodeWithText("Cada semana · desde el 7\u00A0sept 2026").assertExists()
 
-        // Sin propuesta, cada ETF es un chip: un toque y el plan que se elige es el mismo que se pinta, con su fin.
-        pantalla.onAllNodesWithText("S&P 500 inventado")[0].performClick()
+        // Sin propuesta, cada ETF es una fila: un toque y el plan que se elige es el mismo que se pinta, con su fin.
+        pantalla.onAllNodesWithText("S&P 500 inventado", substring = true)[0].performClick()
         assertEquals(listOf(conFin to sp500.isin), elegidos)
+    }
+
+    /**
+     * Revisión A5: los nombres de los ETF salían cortados en chips («iShares Core MSCI World U…») y se anunciaban como
+     * casillas sin marcar. Ahora cada uno es un botón con el nombre entero, su ticker y su ISIN, y dice lo que hace.
+     */
+    @Test
+    fun cadaEtfSeLeeEnteroConSuTickerYSuIsinYEsUnBoton() {
+        val largo = Fondo("IE00B4L5Y983", "EUNL", "iShares Core MSCI World UCITS ETF USD (Acc)", Indice.WORLD, BigDecimal("0.20"))
+        val parecido = Fondo("IE00BK5BQT80", "VWCE", "iShares Core MSCI World UCITS ETF USD (Dist)", Indice.WORLD, BigDecimal("0.20"))
+        var vista: View? = null
+        pantalla.setContent {
+            vista = LocalView.current
+            TemaConjunta {
+                PlanesDetectados(listOf(sinFin), { "Benito" }, { OpcionesEtf(fondos = listOf(largo, parecido)) }, { _, _ -> }, {}, {})
+            }
+        }
+        listOf(largo, parecido).forEach { f ->
+            val nodo = pantalla.onNode(hasText(f.nombre, substring = true) and hasClickAction())
+            nodo.assert(hasText("${f.ticker} · ${f.isin}", substring = true))
+            nodo.assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
+            nodo.assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.ToggleableState))
+            assertEquals("elegir este ETF", nodo.fetchSemanticsNode().config[SemanticsActions.OnClick].label)
+        }
+        assertEquals(0, pantalla.onAllNodesWithText("…", substring = true).fetchSemanticsNodes().size)
+
+        // Lo que oye TalkBack, con los nodos de Android: el nombre entero, botón y no casilla, y lo que hace.
+        pantalla.waitForIdle()
+        var leidos = emptyList<Anunciado>()
+        pantalla.runOnUiThread { leidos = anunciados(vista!!) }
+        listOf(largo, parecido).forEach { f ->
+            val opcion = leidos.single { it.nombre.startsWith(f.nombre) }
+            assertEquals(opcion.toString(), "${f.nombre}, ${f.ticker} · ${f.isin}", opcion.nombre)
+            assertEquals(opcion.toString(), "Button", opcion.rol)
+            assertEquals(opcion.toString(), false, opcion.marcable)
+            assertEquals(opcion.toString(), "elegir este ETF", opcion.accionPulsar)
+        }
     }
 
     @Test

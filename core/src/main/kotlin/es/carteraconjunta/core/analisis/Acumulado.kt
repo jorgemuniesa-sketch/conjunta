@@ -23,7 +23,37 @@ data class GastoAcumulado(
         get() = if (actual.isEmpty()) Dinero.CERO else anterior.getOrElse(actual.size - 1) { anterior.lastOrNull() ?: Dinero.CERO }
 }
 
+/**
+ * Lo que se suele llevar gastado cada día del mes, con los meses previos: el [medio] (la mediana, [Analisis.habitual], la
+ * misma cifra con la que se compara el ritmo del mes en los destacados) y entre qué dos cifras se mueve casi siempre, el
+ * [bajo] y el [alto]: la menor y la mayor de esos meses, sin contar la más rara de cada lado si hay cinco o más.
+ */
+data class RitmoHabitual(val meses: Int, val medio: List<Dinero>, val bajo: List<Dinero>, val alto: List<Dinero>)
+
 object Acumulado {
+
+    /** Los meses previos que hacen falta para hablar de lo habitual. */
+    const val MINIMO_HABITUAL = 2
+
+    /**
+     * El ritmo habitual para cada día de [mes] en [movimientos] (los de la vista), con los [meses] anteriores; null si son
+     * menos de [MINIMO_HABITUAL]. En un mes más corto, después de su último día cuenta lo gastado en él; y el último día de
+     * [mes] se compara con los meses previos enteros, aunque fueran más largos, como en los destacados y el día a día: la
+     * hipoteca del 31 de octubre no puede faltar en lo habitual de noviembre.
+     */
+    fun habitual(movimientos: List<Movimiento>, mes: YearMonth, meses: Int): RitmoHabitual? {
+        if (meses < MINIMO_HABITUAL) return null
+        val previos = (1..meses).map { serie(movimientos, mes.minusMonths(it.toLong())) }
+        val rara = if (meses >= 5) 1 else 0
+        val ultimo = mes.lengthOfMonth() - 1
+        val porDia = (0..ultimo).map { d -> previos.map { if (d == ultimo) it.last() else it.getOrElse(d) { _ -> it.last() } }.sorted() }
+        return RitmoHabitual(
+            meses = meses,
+            medio = porDia.map(Analisis::habitual),
+            bajo = porDia.map { it[rara] },
+            alto = porDia.map { it[it.lastIndex - rara] },
+        )
+    }
 
     /**
      * [movimientos] son los de la vista (los que no son gasto no suman); [mediaMensual], la media de gastos de los

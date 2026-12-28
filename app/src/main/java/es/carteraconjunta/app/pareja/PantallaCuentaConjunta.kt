@@ -1,36 +1,20 @@
 package es.carteraconjunta.app.pareja
 
+import es.carteraconjunta.app.analisis.FormatoAnalisis
+import es.carteraconjunta.app.movimientos.CabeceraDia
 import es.carteraconjunta.app.movimientos.NombreVisible
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.SizeTransform
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -38,37 +22,32 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
 import es.carteraconjunta.app.movimientos.ConDetalle
+import es.carteraconjunta.app.movimientos.RepartoPorCategoria
+import es.carteraconjunta.app.movimientos.TituloBloque
 import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.Movimiento as Animacion
 import es.carteraconjunta.app.ui.componentes.BotonContorno
-import es.carteraconjunta.app.ui.componentes.BotonVolver
+import es.carteraconjunta.app.ui.componentes.CabeceraInterior
 import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
+import es.carteraconjunta.app.ui.componentes.Cifra
+import es.carteraconjunta.app.ui.componentes.Cifras
 import es.carteraconjunta.app.ui.componentes.Esqueleto
 import es.carteraconjunta.app.ui.componentes.EstadoVacio
+import es.carteraconjunta.app.ui.componentes.FilaLibro
+import es.carteraconjunta.app.ui.componentes.Frase
 import es.carteraconjunta.app.ui.componentes.Hueso
 import es.carteraconjunta.app.ui.componentes.Segmentado
-import es.carteraconjunta.app.ui.componentes.Separador
-import es.carteraconjunta.app.ui.componentes.TextoImporte
-import es.carteraconjunta.app.ui.componentes.TituloPantalla
-import es.carteraconjunta.app.ui.componentes.colorBaldosa
-import es.carteraconjunta.app.ui.componentes.FilaDato
 import es.carteraconjunta.app.ui.componentes.IconoCategoria
 import es.carteraconjunta.app.ui.componentes.LocalImportesOcultos
 import es.carteraconjunta.app.ui.componentes.Tarjeta
-import es.carteraconjunta.app.ui.componentes.colorCategoria
 import es.carteraconjunta.app.ui.componentes.enPantalla
 import es.carteraconjunta.app.ui.componentes.importeEnPantalla
 import es.carteraconjunta.app.ui.graficos.BarrasMensuales
@@ -85,7 +64,6 @@ import es.carteraconjunta.core.pareja.CifrasPeriodo
 import es.carteraconjunta.core.pareja.Periodo
 import es.carteraconjunta.core.pareja.ResumenConjunta
 import java.time.LocalDate
-import java.time.YearMonth
 
 /**
  * La pantalla de la cuenta conjunta, dentro de Inicio, en bruto: el periodo; lo que entra, lo que sale, la diferencia y el
@@ -109,34 +87,27 @@ private fun Conjunta(app: AppConjunta, alVolver: () -> Unit, alTocar: (Movimient
     val (periodo, elegirPeriodo) = recordarPeriodo(Graficas.CUENTA_CONJUNTA, Periodo.entries, Periodo.ESTE_MES) { it.name }
 
     Column(modifier.fillMaxSize()) {
-        BotonVolver(stringResource(R.string.inicio), alVolver, Modifier.padding(horizontal = Espacio.margen).padding(top = Espacio.s))
+        CabeceraInterior(stringResource(R.string.inicio), alVolver, stringResource(R.string.pareja_titulo), Modifier.padding(horizontal = Espacio.margen))
         Column(
             Modifier
                 .weight(1f)
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = Espacio.margen)
                 .padding(top = Espacio.xs, bottom = Espacio.xxl),
-            verticalArrangement = Arrangement.spacedBy(Espacio.entreTarjetas),
+            verticalArrangement = Arrangement.spacedBy(Espacio.entreSecciones),
         ) {
-            TituloPantalla(stringResource(R.string.pareja_titulo), descripcion = stringResource(R.string.pareja_subtitulo))
             val listo = resumen
             when {
                 // Mientras llega el primer cálculo no se dice que no hay cuenta ni se pintan ceros.
                 listo == null -> EsqueletoConjunta()
-                !listo.hayConjunta -> Tarjeta {
-                    EstadoVacio(
-                        stringResource(R.string.pareja_sin_conjunta_titulo),
-                        stringResource(R.string.pareja_sin_conjunta_texto),
-                    )
-                }
-                !listo.hayMovimiento -> Tarjeta {
+                !listo.hayConjunta -> EstadoVacio(stringResource(R.string.pareja_sin_conjunta_titulo), stringResource(R.string.pareja_sin_conjunta_texto))
+                !listo.hayMovimiento -> Column(verticalArrangement = Arrangement.spacedBy(Espacio.l)) {
                     EstadoVacio(
                         stringResource(R.string.pareja_sin_movimiento_titulo),
                         stringResource(R.string.pareja_sin_movimiento_texto),
                     )
                     listo.saldo?.let {
-                        Separador()
-                        FilaDato(stringResource(R.string.pareja_saldo_hoy), it.enPantalla(), destacada = true)
+                        Cifras(listOf(Cifra(stringResource(R.string.pareja_saldo_hoy), it.enPantalla())))
                     }
                 }
                 else -> {
@@ -145,42 +116,33 @@ private fun Conjunta(app: AppConjunta, alVolver: () -> Unit, alTocar: (Movimient
                     ResumenPeriodo(cifras, listo)
                     // El eje del gráfico lleva importes: con los importes ocultos no se pinta.
                     if (!LocalImportesOcultos.current) MesAMes(listo, periodo)
-                    PorCategoria(
-                        titulo = stringResource(R.string.pareja_entradas_titulo),
-                        ayuda = stringResource(R.string.pareja_entradas_ayuda),
-                        vacio = stringResource(R.string.pareja_nada_entra),
-                        porCategoria = cifras.entradasPorCategoria,
-                        total = cifras.entra,
-                        recordar = "entra-${cifras.periodo}",
-                        icono = R.drawable.ic_flecha_subida,
-                    )
-                    PorCategoria(
+                    RepartoPorCategoria(
                         titulo = stringResource(R.string.pareja_salidas_titulo),
-                        ayuda = stringResource(R.string.pareja_salidas_ayuda),
-                        vacio = stringResource(R.string.pareja_nada_sale),
                         porCategoria = cifras.salidasPorCategoria,
-                        total = cifras.sale,
-                        recordar = "sale-${cifras.periodo}",
-                        icono = R.drawable.ic_flecha_bajada,
+                        alAbrir = null,
+                        subtitulo = stringResource(R.string.pareja_salidas_ayuda),
+                        nota = { categoria -> notaDeSalida(categoria)?.let { stringResource(it) } },
                     )
-                    MovimientosDelPeriodo(cifras, listo.mes, alTocar)
+                    RepartoPorCategoria(
+                        titulo = stringResource(R.string.pareja_entradas_titulo),
+                        porCategoria = cifras.entradasPorCategoria,
+                        alAbrir = null,
+                    )
+                    MovimientosDelPeriodo(cifras, alTocar)
                 }
             }
         }
     }
 }
 
-/** El esqueleto de la pantalla mientras se calcula: el periodo, la cifra, sus baldosas y la tarjeta del gráfico. */
+/** El esqueleto de la pantalla mientras se calcula: el periodo, la frase, sus cifras y el gráfico. */
 @Composable
 private fun EsqueletoConjunta() {
     Esqueleto {
-        Hueso(Modifier.fillMaxWidth().height(48.dp), CircleShape)
-        Column(verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
-            Hueso(Modifier.fillMaxWidth(0.5f).height(14.dp))
-            Hueso(Modifier.fillMaxWidth(0.7f).height(40.dp))
-        }
-        Hueso(Modifier.fillMaxWidth().height(140.dp), MaterialTheme.shapes.large)
-        Hueso(Modifier.fillMaxWidth().height(240.dp), MaterialTheme.shapes.large)
+        Hueso(Modifier.fillMaxWidth().height(48.dp))
+        Hueso(Modifier.fillMaxWidth().height(64.dp))
+        Hueso(Modifier.fillMaxWidth().height(60.dp))
+        Hueso(Modifier.fillMaxWidth().height(200.dp))
     }
 }
 
@@ -207,47 +169,39 @@ private fun SelectorPeriodo(actual: Periodo, alElegir: (Periodo) -> Unit) {
 }
 
 /**
- * La diferencia del periodo (lo que ha cambiado el saldo), grande y al aire, con su signo y en tinta: un cambio de saldo
- * no es una ganancia ni una pérdida. Debajo, en una tarjeta, lo que ha entrado y lo que ha salido en dos baldosas, de
- * dónde viene lo que entra y el saldo de hoy de las cuentas conjuntas.
+ * El periodo en una frase (lo que ha entrado de más, o lo que ha salido de más), sus tres cifras y de dónde viene lo
+ * que entra. En tinta: un cambio de saldo no es una ganancia ni una pérdida.
  */
 @Composable
 private fun ResumenPeriodo(cifras: CifrasPeriodo, resumen: ResumenConjunta) {
-    val queda = cifras.queda
-    val etiqueta = when (cifras.periodo) {
-        Periodo.ESTE_MES -> stringResource(R.string.pareja_queda_mes, Formato.mesLargo(resumen.mes))
-        Periodo.ESTE_ANO -> stringResource(R.string.pareja_queda_ano, resumen.mes.year)
-        Periodo.DOCE_MESES -> stringResource(R.string.pareja_queda_doce)
+    val cuando = when (cifras.periodo) {
+        Periodo.ESTE_MES -> stringResource(R.string.pareja_frase_mes)
+        Periodo.ESTE_ANO -> stringResource(R.string.pareja_frase_ano)
+        Periodo.DOCE_MESES -> stringResource(R.string.pareja_frase_doce)
     }
-    Column(
-        Modifier.fillMaxWidth().padding(vertical = Espacio.s).semantics(mergeDescendants = true) {},
-        verticalArrangement = Arrangement.spacedBy(Espacio.xs),
-    ) {
-        Text(etiqueta, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        AnimatedContent(
-            targetState = importeEnPantalla(conSigno(queda)),
-            transitionSpec = {
-                fadeIn(tween(Animacion.MEDIO, easing = Animacion.Llegada)) togetherWith fadeOut(tween(Animacion.CORTO)) using
-                    SizeTransform(clip = false)
+    val cuanto = importeEnPantalla(FormatoAnalisis.eurosRedondos(Dinero(Math.abs(cifras.queda.centimos))))
+    Tarjeta(separacion = Espacio.l) {
+        Frase(
+            when {
+                !cifras.conMovimiento -> stringResource(R.string.pareja_frase_nada, cuando)
+                cifras.queda.centimos > 0 -> stringResource(R.string.pareja_frase_queda, cuando, cuanto)
+                cifras.queda.centimos < 0 -> stringResource(R.string.pareja_frase_falta, cuando, cuanto)
+                else -> stringResource(R.string.pareja_frase_igual, cuando)
             },
-            label = "queda",
-        ) { texto -> TextoImporte(texto, estilo = MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.onSurface) }
-    }
-    Tarjeta {
-        Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
-            // En tinta, como en la tarjeta de Inicio: lo que entra lleva traspasos y no es una ganancia, ni lo que sale una
-            // pérdida («Ganancias y cambios» en docs/DISENO.md). El verde y el coral quedan para el gráfico, que los distingue.
-            val tinta = MaterialTheme.colorScheme.onSurface
-            Baldosa(stringResource(R.string.pareja_entra), cifras.entra.enPantalla(), tinta, R.drawable.ic_flecha_subida, Modifier.weight(1f).fillMaxHeight())
-            Baldosa(stringResource(R.string.pareja_sale), cifras.sale.enPantalla(), tinta, R.drawable.ic_flecha_bajada, Modifier.weight(1f).fillMaxHeight())
-        }
+        )
+        Cifras(
+            listOfNotNull(
+                Cifra(stringResource(R.string.pareja_entra), cifras.entra.enPantalla()),
+                Cifra(stringResource(R.string.pareja_sale), cifras.sale.enPantalla()),
+                resumen.saldo?.let { Cifra(stringResource(R.string.pareja_saldo_hoy), it.enPantalla()) },
+            ),
+        )
         DesgloseEntra(cifras)
-        resumen.saldo?.let { FilaDato(stringResource(R.string.pareja_saldo_hoy), it.enPantalla(), destacada = true) }
     }
 }
 
 /**
- * Barras por mes con lo que entra (verde) y lo que sale (coral). En «Este mes» se pintan también los cinco meses
+ * Barras por mes con lo que entra y, delante, lo que sale. En «Este mes» se pintan también los cinco meses
  * anteriores, con el mes en curso elegido. Tocar un mes enseña sus cifras debajo; tocarlo otra vez las quita.
  */
 @Composable
@@ -258,7 +212,6 @@ private fun MesAMes(resumen: ResumenConjunta, periodo: Periodo) {
     Tarjeta {
         CabeceraSeccion(
             stringResource(R.string.pareja_mes_a_mes),
-            icono = R.drawable.ic_grafico,
             subtitulo = stringResource(R.string.pareja_mes_a_mes_ayuda),
         )
         LeyendaIngresosGastos(stringResource(R.string.pareja_entra), stringResource(R.string.pareja_sale))
@@ -273,8 +226,7 @@ private fun MesAMes(resumen: ResumenConjunta, periodo: Periodo) {
         seleccion?.let(meses::getOrNull)?.let { delMes ->
             Text(
                 textoDelMes(delMes),
-                Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).background(colorBaldosa()).padding(Espacio.m),
-                style = MaterialTheme.typography.bodySmall,
+                style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurface,
             )
         }
@@ -291,78 +243,14 @@ private fun textoDelMes(cifras: CifrasMes): String = stringResource(
     conSigno(cifras.queda),
 )
 
-/** Cuántas categorías se enseñan antes de «Ver las N». */
-private const val CATEGORIAS_VISIBLES = 5
-
 /**
- * Lo que entra o lo que sale, por categoría, de mayor a menor: cada una con su importe, su parte del total y una barra
- * frente a la de más importe. Las partes suman el total al céntimo.
+ * Lo que se dice bajo una salida que no es gasto (decidido por el dueño el 25 de octubre de 2026): la conjunta cuenta en
+ * bruto lo que sale, pero un traspaso a vuestras cuentas o lo que va a la cartera no es gasto. null en las demás.
  */
-@Composable
-private fun PorCategoria(
-    titulo: String,
-    ayuda: String,
-    vacio: String,
-    porCategoria: Map<Categoria, Dinero>,
-    total: Dinero,
-    recordar: String,
-    icono: Int,
-) {
-    val categorias = porCategoria.toList()
-    var todas by rememberSaveable(recordar) { mutableStateOf(false) }
-    Tarjeta {
-        CabeceraSeccion(titulo, icono = icono, subtitulo = ayuda)
-        if (categorias.isEmpty()) {
-            Text(vacio, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        } else {
-            val mayor = categorias.first().second
-            val visibles = if (todas) categorias else categorias.take(CATEGORIAS_VISIBLES)
-            Column(verticalArrangement = Arrangement.spacedBy(Espacio.l)) {
-                visibles.forEach { (categoria, importe) -> FilaCategoria(categoria, importe, mayor, total) }
-            }
-            if (categorias.size > CATEGORIAS_VISIBLES) {
-                TextButton(onClick = { todas = !todas }, modifier = Modifier.align(Alignment.CenterHorizontally).heightIn(min = 48.dp)) {
-                    Text(if (todas) stringResource(R.string.pareja_ver_menos) else stringResource(R.string.pareja_ver_todas, categorias.size))
-                }
-            }
-        }
-    }
-}
-
-/** Una categoría: su icono, su nombre con la barra debajo, el importe y lo que supone del total. */
-@Composable
-private fun FilaCategoria(categoria: Categoria, importe: Dinero, mayor: Dinero, total: Dinero) {
-    // El tanto por ciento va en una columna del ancho de «100,0 %»: así todas las barras acaban en la misma vertical.
-    val estiloPorcentaje = MaterialTheme.typography.labelSmall
-    val medidor = rememberTextMeasurer()
-    val densidad = LocalDensity.current
-    val anchoPorcentaje = remember(estiloPorcentaje, densidad) {
-        with(densidad) { medidor.measure(Formato.porcentaje(java.math.BigDecimal("100.0")), estiloPorcentaje).size.width.toDp() }
-    }
-    Row(
-        Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Espacio.m),
-    ) {
-        IconoCategoria(categoria, tamano = 36.dp)
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(categoria.nombre, Modifier.weight(1f).padding(end = Espacio.s), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(importe.enPantalla(), style = MaterialTheme.typography.titleSmall, maxLines = 1)
-            }
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
-                BarraProporcion(importe.centimos, mayor.centimos, colorCategoria(categoria), Modifier.weight(1f))
-                Text(
-                    Formato.porcentaje(porcentaje(importe, total)),
-                    Modifier.widthIn(min = anchoPorcentaje),
-                    style = estiloPorcentaje,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    textAlign = TextAlign.End,
-                )
-            }
-        }
-    }
+internal fun notaDeSalida(categoria: Categoria): Int? = when (categoria) {
+    Categoria.TRASPASO -> R.string.pareja_salida_traspaso
+    Categoria.INVERSION -> R.string.pareja_salida_inversion
+    else -> null
 }
 
 /** Cuántos movimientos se enseñan al abrir un periodo, y cuántos más con cada «Ver más». */
@@ -373,28 +261,20 @@ private const val MOVIMIENTOS_POR_TANDA = 25
  * Se enseñan por tandas para no pintar un año entero de golpe; tocar uno abre su detalle.
  */
 @Composable
-private fun MovimientosDelPeriodo(cifras: CifrasPeriodo, mes: YearMonth, alTocar: (Movimiento) -> Unit) {
+private fun MovimientosDelPeriodo(cifras: CifrasPeriodo, alTocar: (Movimiento) -> Unit) {
     var cuantos by rememberSaveable(cifras.periodo) { mutableIntStateOf(MOVIMIENTOS_POR_TANDA) }
     val todos = cifras.movimientos
     Column(verticalArrangement = Arrangement.spacedBy(Espacio.m)) {
-        // Un título de bloque sobre el lienzo: en el margen, como el de la pantalla, sin icono.
-        CabeceraSeccion(
-            stringResource(R.string.pareja_movimientos),
-            Modifier.padding(top = Espacio.s),
-            subtitulo = pluralStringResource(R.plurals.pareja_cuantos_movimientos, todos.size, todos.size),
-        )
+        TituloBloque(pluralStringResource(R.plurals.pareja_cuantos_movimientos, todos.size, todos.size))
         if (todos.isEmpty()) {
-            Tarjeta {
-                EstadoVacio(
-                    stringResource(R.string.pareja_periodo_sin_movimientos_titulo),
-                    stringResource(R.string.pareja_periodo_sin_movimientos),
-                    compacto = true,
-                )
-            }
+            EstadoVacio(
+                stringResource(R.string.pareja_periodo_sin_movimientos_titulo),
+                stringResource(R.string.pareja_periodo_sin_movimientos),
+                compacto = true,
+            )
             return@Column
         }
-        val hoy = mes.atEndOfMonth()
-        todos.take(cuantos).groupBy { it.fecha }.forEach { (fecha, delDia) -> DiaDeMovimientos(fecha, delDia, hoy, alTocar) }
+        todos.take(cuantos).groupBy { it.fecha }.forEach { (fecha, delDia) -> DiaDeMovimientos(fecha, delDia, alTocar) }
         val quedan = todos.size - cuantos
         if (quedan > 0) {
             BotonContorno(onClick = { cuantos += MOVIMIENTOS_POR_TANDA }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
@@ -404,53 +284,24 @@ private fun MovimientosDelPeriodo(cifras: CifrasPeriodo, mes: YearMonth, alTocar
     }
 }
 
-/** Los movimientos de un día en su tarjeta, con el día encima, como en la pestaña Movimientos. */
+/** Los movimientos de un día, como en la pestaña Movimientos. */
 @Composable
-private fun DiaDeMovimientos(fecha: LocalDate, movimientos: List<Movimiento>, hoy: LocalDate, alTocar: (Movimiento) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
-        Text(
-            // Sin año si es de este; con él si no, que «2 de enero» a secas se confunde.
-            Formato.dia(fecha) + (if (fecha.year == hoy.year) "" else " de ${fecha.year}"),
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.semantics { heading() },
-        )
-        Tarjeta(relleno = 0.dp, separacion = 0.dp) {
-            movimientos.forEachIndexed { i, m ->
-                if (i > 0) Separador(Modifier.padding(start = Espacio.relleno + 40.dp + Espacio.m, end = Espacio.relleno))
-                FilaMovimiento(m) { alTocar(m) }
-            }
-        }
+private fun DiaDeMovimientos(fecha: LocalDate, movimientos: List<Movimiento>, alTocar: (Movimiento) -> Unit) {
+    Column {
+        CabeceraDia(fecha)
+        Tarjeta(relleno = 0.dp, separacion = 0.dp) { movimientos.forEach { m -> FilaMovimiento(m) { alTocar(m) } } }
     }
 }
 
-/** Un movimiento: su categoría, su concepto y su importe. Un traspaso o una inversión van sin color. */
+/** Un movimiento: su categoría, su concepto y su importe, en gris si solo cambia de sitio (un traspaso, una inversión). */
 @Composable
-private fun FilaMovimiento(m: Movimiento, alTocar: () -> Unit) {
+private fun FilaMovimiento(m: Movimiento, alTocar: () -> Unit) = FilaLibro(
     // Sin concepto, lo que diga el banco del tipo de operación y de comercio.
-    val concepto = NombreVisible.de(m) ?: stringResource(R.string.pareja_sin_concepto)
-    val categoria = m.categoria?.nombre ?: stringResource(R.string.pareja_sin_categoria)
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clickable(onClickLabel = stringResource(R.string.pareja_ver_detalle), onClick = alTocar)
-            .heightIn(min = 64.dp)
-            .padding(horizontal = Espacio.relleno, vertical = Espacio.m)
-            .semantics(mergeDescendants = true) {},
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Espacio.m),
-    ) {
-        IconoCategoria(m.categoria)
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(concepto, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(categoria, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-        }
-        Text(
-            conSigno(m.importe),
-            style = MaterialTheme.typography.titleSmall,
-            // Un traspaso o una inversión no son un gasto ni un ingreso: el dinero solo cambia de sitio.
-            color = if (Totales.cambiaDeSitio(m)) MaterialTheme.colorScheme.onSurfaceVariant else colorDeSigno(m.importe).takeIf { m.importe.centimos != 0L } ?: Color.Unspecified,
-            maxLines = 1,
-        )
-    }
-}
+    titulo = NombreVisible.de(m) ?: stringResource(R.string.pareja_sin_concepto),
+    importe = importeEnPantalla(conSigno(m.importe)),
+    detalle = m.categoria?.nombre ?: stringResource(R.string.pareja_sin_categoria),
+    apagado = Totales.cambiaDeSitio(m),
+    icono = { IconoCategoria(m.categoria) },
+    accion = stringResource(R.string.pareja_ver_detalle),
+    alTocar = alTocar,
+)

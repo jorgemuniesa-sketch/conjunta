@@ -70,9 +70,10 @@ data class GastoDelDiaADia(
  *
  * - **Qué es.** El gasto del mes según *Totales* sin los cargos de ningún recibo ([Recibos]: los que se cobran y los que
  *   parecen cancelados; no los que alguien ha dicho que no son recibos) ni las devoluciones que los devuelven.
- * - **Lo habitual.** La mediana de los [MESES] meses previos, desde el primero con movimientos de la vista, si hay al
- *   menos [MESES_MINIMOS]: a estas alturas, lo gastado del día 1 al mismo día (o al último, si ese mes era más corto;
- *   en un mes cerrado o el último día, el mes entero); y en un mes entero, todo el mes.
+ * - **Lo habitual.** La mediana ([Analisis.habitual], la misma cuenta que los destacados de Inicio) de los [MESES]
+ *   meses previos, desde el primero con movimientos de la vista, si hay al menos [MESES_MINIMOS]: a estas alturas, lo
+ *   gastado del día 1 al mismo día (o al último, si ese mes era más corto; en un mes cerrado o el último día, el mes
+ *   entero); y en un mes entero, todo el mes.
  * - **Contra qué se mide.** El presupuesto del día a día si lo hay; si no, lo habitual en un mes entero. Lo que queda
  *   y su ritmo diario se cuentan como en un presupuesto.
  */
@@ -121,10 +122,10 @@ object DiaADia {
             gastado = gastado,
             recibos = Totales.delMes(delMes, cuentas, vista, mes).gastos - gastado,
             cargosDeRecibos = cargos,
-            habitualHastaHoy = if (!conHabitual) null else Colchones.mediana(
+            habitualHastaHoy = if (!conHabitual) null else Analisis.habitual(
                 previos.map { m -> variable(porMes[m].orEmpty().filter { it.fecha.dayOfMonth <= hasta }, m) },
             ),
-            habitualDelMes = if (!conHabitual) null else Colchones.mediana(previos.map { m -> variable(porMes[m].orEmpty(), m) }),
+            habitualDelMes = if (!conHabitual) null else Analisis.habitual(previos.map { m -> variable(porMes[m].orEmpty(), m) }),
             mesesPrevios = if (conHabitual) previos.size else 0,
             presupuesto = Presupuestos.delDiaADia(presupuestos, vista, mes),
             diasRestantes = when {

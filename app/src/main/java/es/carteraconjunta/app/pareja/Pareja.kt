@@ -56,7 +56,7 @@ fun TarjetaConjunta(
     // Mientras no se sabe si hay cuenta conjunta no se pinta nada: ni ceros ni un hueco que luego desaparezca.
     val resumen by recordarConjuntaDeInicio(app)
     val listo = resumen?.takeIf { it.hayConjunta } ?: return
-    val conSaldo = !recordarDisposicion(app, PantallaPersonalizable.INICIO).estaVisible(TarjetaInicio.CUENTAS)
+    val conSaldo = !recordarDisposicion(app, PantallaPersonalizable.INICIO).estaVisible(TarjetaInicio.PATRIMONIO)
     TarjetaCuentaConjunta(listo, modifier, alAbrir, presupuesto = presupuesto, conSaldo = conSaldo)
 }
 

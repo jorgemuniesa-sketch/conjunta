@@ -214,7 +214,8 @@ class BuscadorTest {
     @Test
     fun filtrosExtraYLeerImporte() {
         assertEquals(0, Filtro().filtrosExtra)
-        assertEquals(2, Filtro(texto = "x", minimo = Dinero(1)).filtrosExtra)
+        // El texto no: se ve en su campo y se quita con su «Borrar».
+        assertEquals(1, Filtro(texto = "x", minimo = Dinero(1)).filtrosExtra)
         assertEquals(Dinero(123456), Buscador.leerImporte("1.234,56"))
         assertEquals(Dinero(1250), Buscador.leerImporte("-12.5"))
         // «1.000» son mil euros, no uno.

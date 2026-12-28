@@ -1,12 +1,17 @@
 package es.carteraconjunta.app.movimientos
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import es.carteraconjunta.app.ui.Conjunta
+import es.carteraconjunta.app.ui.componentes.Boton
 import es.carteraconjunta.app.ui.componentes.BotonContorno
-import es.carteraconjunta.app.ui.componentes.Separador
-import es.carteraconjunta.app.ui.componentes.TextoImporte
-import es.carteraconjunta.app.ui.componentes.TituloPantalla
-import es.carteraconjunta.app.ui.componentes.colorTarjeta
+import es.carteraconjunta.app.ui.componentes.CabeceraInterior
+import es.carteraconjunta.app.ui.componentes.Dato
+import es.carteraconjunta.app.ui.componentes.FilaLibro
+import es.carteraconjunta.app.ui.componentes.Raya
+import es.carteraconjunta.app.ui.componentes.Seccion
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
@@ -20,8 +25,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -37,27 +40,22 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
 import es.carteraconjunta.app.ui.Espacio
-import es.carteraconjunta.app.ui.componentes.BotonVolver
 import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
-import es.carteraconjunta.app.ui.componentes.IconoCategoria
 import es.carteraconjunta.app.ui.componentes.LocalCalculo
 import es.carteraconjunta.app.ui.componentes.Tarjeta
 import es.carteraconjunta.core.Fechas
 import es.carteraconjunta.core.categorias.Categorizador
 import es.carteraconjunta.core.modelo.Categoria
-import es.carteraconjunta.core.modelo.Movimiento
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -144,42 +142,24 @@ internal fun PantallaRegla(app: AppConjunta, borrador: BorradorRegla, volverA: S
         alCerrar()
     }
 
-    Column(modifier.fillMaxSize().padding(top = Espacio.s)) {
-        BotonVolver(volverA, alCerrar, Modifier.padding(horizontal = Espacio.margen))
+    Column(modifier.fillMaxSize()) {
+        CabeceraInterior(volverA, alCerrar, stringResource(R.string.movimientos_regla_titulo), Modifier.padding(horizontal = Espacio.margen))
         Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = Espacio.margen).padding(top = Espacio.s, bottom = Espacio.xl),
             verticalArrangement = Arrangement.spacedBy(Espacio.l),
         ) {
-            TituloPantalla(
-                stringResource(R.string.movimientos_regla_titulo),
-                descripcion = stringResource(if (borrador.porCuenta) R.string.movimientos_regla_cuenta_ayuda else R.string.movimientos_regla_ayuda),
-            )
+            TextoSuave(stringResource(if (borrador.porCuenta) R.string.movimientos_regla_cuenta_ayuda else R.string.movimientos_regla_ayuda))
             // Una regla por cuenta no tiene palabra que escribir: es la cuenta, tal cual la da el banco.
             if (borrador.porCuenta) {
-                Tarjeta {
-                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(
-                            stringResource(R.string.movimientos_regla_cuenta),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        Text(borrador.comercio, style = MaterialTheme.typography.titleSmall)
-                        Text(
-                            stringResource(R.string.movimientos_detalle_fuera),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
+                Tarjeta(relleno = 0.dp, separacion = 0.dp) {
+                    Raya()
+                    Dato(stringResource(R.string.movimientos_regla_cuenta), borrador.comercio, detalle = stringResource(R.string.movimientos_detalle_fuera))
                 }
-            } else Tarjeta {
+            } else Column(verticalArrangement = Arrangement.spacedBy(Espacio.l)) {
                 if (borrador.comercio.isNotBlank()) {
-                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(
-                            stringResource(R.string.movimientos_regla_comercio),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        Text(borrador.comercio, style = MaterialTheme.typography.titleSmall)
+                    Tarjeta(relleno = 0.dp, separacion = 0.dp) {
+                        Raya()
+                        Dato(stringResource(R.string.movimientos_regla_comercio), borrador.comercio)
                     }
                 }
                 OutlinedTextField(
@@ -194,7 +174,7 @@ internal fun PantallaRegla(app: AppConjunta, borrador: BorradorRegla, volverA: S
                 )
             }
 
-            Column(verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
+            Column(verticalArrangement = Arrangement.spacedBy(Espacio.m)) {
                 CabeceraSeccion(stringResource(R.string.movimientos_elegir_categoria))
                 RejillaCategorias(
                     if (borrador.porCuenta) RepositorioMovimientos.CATEGORIAS_POR_CUENTA else RepositorioMovimientos.CATEGORIAS_DE_REGLA,
@@ -231,9 +211,9 @@ internal fun PantallaRegla(app: AppConjunta, borrador: BorradorRegla, volverA: S
         }
 
         // El recuento y el botón, siempre a la vista: nadie guarda sin haber visto cuántos movimientos cambian.
-        Separador()
+        Box(Modifier.fillMaxWidth().height(1.5.dp).background(Conjunta.colores.raya))
         Row(
-            Modifier.fillMaxWidth().background(colorTarjeta()).padding(horizontal = Espacio.margen, vertical = Espacio.m),
+            Modifier.fillMaxWidth().padding(horizontal = Espacio.margen, vertical = Espacio.m),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Espacio.m),
         ) {
@@ -244,13 +224,12 @@ internal fun PantallaRegla(app: AppConjunta, borrador: BorradorRegla, volverA: S
                     Text(detalle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
-            Button(
+            Boton(
                 onClick = { categoria?.let { guardar(it, textoGuardada) } },
                 enabled = simulacion != null && !simulacion.yaEsta,
                 modifier = Modifier.heightIn(min = 48.dp),
             ) {
-                Icon(painterResource(R.drawable.ic_check), contentDescription = null, modifier = Modifier.size(18.dp))
-                Text(stringResource(R.string.guardar), Modifier.padding(start = Espacio.s))
+                Text(stringResource(R.string.guardar))
             }
         }
     }
@@ -278,17 +257,19 @@ private fun recuento(texto: String, categoria: Categoria?, alDia: Simulada?): Pa
 /** Los movimientos que cambian, los primeros con su fecha y su importe, o por qué no cambia ninguno. */
 @Composable
 private fun Cambios(simulacion: Simulacion) {
-    Tarjeta(separacion = Espacio.s) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Espacio.m)) {
-            IconoCategoria(simulacion.categoria, tamano = 40.dp)
-            CabeceraSeccion(
-                if (simulacion.cambios.isEmpty()) {
-                    stringResource(R.string.movimientos_regla_ninguno)
-                } else {
-                    pluralStringResource(R.plurals.movimientos_regla_cambian, simulacion.cambios.size, simulacion.cambios.size, simulacion.categoria.nombre)
-                },
-            )
+    Column(verticalArrangement = Arrangement.spacedBy(Espacio.m)) {
+        Seccion(
+            if (simulacion.cambios.isEmpty()) {
+                stringResource(R.string.movimientos_regla_ninguno)
+            } else {
+                pluralStringResource(R.plurals.movimientos_regla_cambian, simulacion.cambios.size, simulacion.cambios.size, simulacion.categoria.nombre)
+            },
+        ) {
+            simulacion.cambios.take(MUESTRA).forEach { m -> FilaLibro(conceptoDe(m), conSigno(m.importe), detalle = Fechas.corta(m.fecha)) }
         }
+        val resto = simulacion.cambios.size - MUESTRA
+        if (simulacion.cambios.isEmpty()) TextoSuave(stringResource(R.string.movimientos_regla_ninguno_explicacion))
+        if (resto > 0) TextoSuave(pluralStringResource(R.plurals.movimientos_regla_y_mas, resto, resto))
         simulacion.enOtra?.let { otra ->
             TextoSuave(
                 if (Categorizador.esPalabraDeCuenta(simulacion.palabra)) {
@@ -300,29 +281,6 @@ private fun Cambios(simulacion: Simulacion) {
                 },
             )
         }
-        if (simulacion.cambios.isEmpty()) {
-            TextoSuave(stringResource(R.string.movimientos_regla_ninguno_explicacion))
-        } else {
-            simulacion.cambios.take(MUESTRA).forEach { m -> FilaCambio(m) }
-            val resto = simulacion.cambios.size - MUESTRA
-            if (resto > 0) TextoSuave(pluralStringResource(R.plurals.movimientos_regla_y_mas, resto, resto))
-        }
     }
 }
 
-@Composable
-private fun FilaCambio(m: Movimiento) {
-    Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
-            Text(conceptoDe(m), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(Fechas.corta(m.fecha), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        TextoImporte(
-            conSigno(m.importe),
-            Modifier.padding(start = Espacio.m),
-            estilo = MaterialTheme.typography.titleSmall,
-            color = colorImporte(m.importe) ?: MaterialTheme.colorScheme.onSurface,
-            proporcion = 1f,
-        )
-    }
-}

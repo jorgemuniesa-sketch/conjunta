@@ -16,24 +16,26 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import es.carteraconjunta.app.R
 import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
 
@@ -44,8 +46,8 @@ import es.carteraconjunta.app.ui.Espacio
  */
 
 /**
- * La hoja inferior de la app: sube desde abajo sobre un velo, con la superficie de las tarjetas, las esquinas de arriba
- * de 28 dp y un asa pequeña. Se abre ya entera (sin el medio camino de Material) y deja sitio a la barra de navegación.
+ * La hoja inferior de la app: sube desde abajo sobre un velo, sobre el papel, con las esquinas de arriba
+ * apenas redondeadas y un asa pequeña. Se abre ya entera (sin el medio camino de Material) y deja sitio a la barra de navegación.
  * Con [titulo], lo pinta arriba con la letra de los títulos. Con [desplazable], lo de dentro se desplaza si no cabe
  * (un formulario con la letra grande en un móvil pequeño): sin eso, sus botones de abajo quedaban fuera de la pantalla y
  * no se podían tocar. No se usa con una lista perezosa dentro, que ya se desplaza sola.
@@ -61,7 +63,7 @@ fun HojaInferior(
     ModalBottomSheet(
         onDismissRequest = alCerrar,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+        shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp),
         containerColor = colorTarjeta(),
         scrimColor = MaterialTheme.colorScheme.scrim.copy(alpha = 0.42f),
         dragHandle = { Asa() },
@@ -87,7 +89,7 @@ fun HojaInferior(
 @Composable
 fun Asa(modifier: Modifier = Modifier) {
     Box(modifier.fillMaxWidth().padding(top = 10.dp, bottom = Espacio.s), contentAlignment = Alignment.Center) {
-        Box(Modifier.size(width = 36.dp, height = 4.dp).clip(CircleShape).background(MaterialTheme.colorScheme.outlineVariant))
+        Box(Modifier.size(width = 36.dp, height = 4.dp).clip(CircleShape).background(MaterialTheme.colorScheme.outline))
     }
 }
 
@@ -108,11 +110,19 @@ fun DialogoConfirmar(
     AlertDialog(
         onDismissRequest = alCancelar,
         containerColor = colorTarjeta(),
-        shape = RoundedCornerShape(28.dp),
+        shape = MaterialTheme.shapes.extraLarge,
         title = { Text(titulo, style = MaterialTheme.typography.headlineSmall) },
-        text = { Text(texto, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) },
+        // Se desplaza si no cabe: con la letra al 200 % o el móvil tumbado, el final de la frase se quedaba fuera.
+        text = {
+            Text(
+                texto,
+                Modifier.verticalScroll(rememberScrollState()),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        },
         confirmButton = {
-            Button(
+            Boton(
                 onClick = alConfirmar,
                 modifier = Modifier.heightIn(min = 48.dp),
                 colors = if (destructivo) {
@@ -122,7 +132,7 @@ fun DialogoConfirmar(
                 },
             ) { Text(confirmar) }
         },
-        dismissButton = { TextButton(onClick = alCancelar, modifier = Modifier.heightIn(min = 48.dp)) { Text(cancelar) } },
+        dismissButton = { BotonTexto(onClick = alCancelar, modifier = Modifier.heightIn(min = 48.dp)) { Text(cancelar) } },
     )
 }
 
@@ -145,25 +155,27 @@ fun DialogoFormulario(
     AlertDialog(
         onDismissRequest = alCancelar,
         containerColor = colorTarjeta(),
-        shape = RoundedCornerShape(28.dp),
+        shape = MaterialTheme.shapes.extraLarge,
         title = { Text(titulo, style = MaterialTheme.typography.headlineSmall) },
-        text = { Column(verticalArrangement = Arrangement.spacedBy(Espacio.m), content = contenido) },
+        // Con el teclado abierto queda poco alto: los campos se desplazan y los botones siguen a la vista.
+        text = { Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Espacio.m), content = contenido) },
         confirmButton = {
-            Button(onClick = alConfirmar, enabled = activo, modifier = Modifier.heightIn(min = 48.dp)) { Text(confirmar) }
+            Boton(onClick = alConfirmar, enabled = activo, modifier = Modifier.heightIn(min = 48.dp)) { Text(confirmar) }
         },
-        dismissButton = { TextButton(onClick = alCancelar, modifier = Modifier.heightIn(min = 48.dp)) { Text(cancelar) } },
+        dismissButton = { BotonTexto(onClick = alCancelar, modifier = Modifier.heightIn(min = 48.dp)) { Text(cancelar) } },
     )
 }
 
 /**
  * Un aviso de lo que acaba de pasar, abajo y encima de todo: una pastilla en la tinta invertida del tema, con una
- * acción opcional («Deshacer»). Se anuncia a los lectores de pantalla sin interrumpir.
+ * acción opcional («Deshacer»). Con [cerrar] (lo que dice la cruz y lo que hace) se queda hasta que se descarta. Se anuncia a
+ * los lectores de pantalla sin interrumpir.
  */
 @Composable
-fun AvisoBreve(texto: String, modifier: Modifier = Modifier, accion: Pair<String, () -> Unit>? = null) {
+fun AvisoBreve(texto: String, modifier: Modifier = Modifier, accion: Pair<String, () -> Unit>? = null, cerrar: Pair<String, () -> Unit>? = null) {
     Surface(
         modifier = modifier.fillMaxWidth().padding(horizontal = Espacio.margen, vertical = Espacio.s),
-        shape = RoundedCornerShape(16.dp),
+        shape = MaterialTheme.shapes.medium,
         color = MaterialTheme.colorScheme.inverseSurface,
         contentColor = MaterialTheme.colorScheme.inverseOnSurface,
         shadowElevation = 6.dp,
@@ -174,8 +186,13 @@ fun AvisoBreve(texto: String, modifier: Modifier = Modifier, accion: Pair<String
         ) {
             Text(texto, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f).padding(vertical = Espacio.m))
             if (accion != null) {
-                TextButton(onClick = accion.second, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.inversePrimary)) {
+                BotonTexto(onClick = accion.second, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.inversePrimary)) {
                     Text(accion.first)
+                }
+            }
+            if (cerrar != null) {
+                IconButton(onClick = cerrar.second) {
+                    Icon(painterResource(R.drawable.ic_quitar), contentDescription = cerrar.first, modifier = Modifier.size(20.dp))
                 }
             }
         }

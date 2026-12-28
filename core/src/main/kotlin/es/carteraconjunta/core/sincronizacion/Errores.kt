@@ -31,6 +31,13 @@ sealed class ErrorSincronizacion(mensaje: String) : Exception(mensaje) {
     /** Un mensaje bien cifrado pero que no sigue el protocolo: tipo inesperado, campos que faltan o recuentos que no cuadran. */
     class ProtocoloInvalido(detalle: String) : ErrorSincronizacion("Protocolo no válido: $detalle")
 
+    /**
+     * Los cambios vienen con horas de más de un día en el futuro: la hora de uno de los dos móviles está mal. Ganarían para
+     * siempre, así que no se guarda nada y la marca no avanza. Lo lanza quien los recibe y, avisado por él, también el otro:
+     * los dos dicen que es la hora y no que se ha cortado la conexión.
+     */
+    class RelojMalPuesto : ErrorSincronizacion("La hora de uno de los dos móviles está mal: poned la hora automática en los dos")
+
     /** Una de las dos personas canceló el emparejamiento o dijo que los códigos no coinciden. */
     class Cancelado : ErrorSincronizacion("Emparejamiento cancelado")
 }

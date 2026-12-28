@@ -1,22 +1,16 @@
 package es.carteraconjunta.app.movimientos
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -29,30 +23,25 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
 import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.componentes.AvisoBreve
+import es.carteraconjunta.app.ui.componentes.BandaPendiente
 import es.carteraconjunta.app.ui.componentes.BotonContorno
-import es.carteraconjunta.app.ui.componentes.BotonVolver
+import es.carteraconjunta.app.ui.componentes.CabeceraInterior
 import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
 import es.carteraconjunta.app.ui.componentes.Cargando
 import es.carteraconjunta.app.ui.componentes.EstadoVacio
+import es.carteraconjunta.app.ui.componentes.FilaLibro
 import es.carteraconjunta.app.ui.componentes.IconoCategoria
-import es.carteraconjunta.app.ui.componentes.IconoCirculo
 import es.carteraconjunta.app.ui.componentes.LocalCalculo
 import es.carteraconjunta.app.ui.componentes.SelectorVista
-import es.carteraconjunta.app.ui.componentes.Tarjeta
-import es.carteraconjunta.app.ui.componentes.TextoImporte
-import es.carteraconjunta.app.ui.componentes.TituloPantalla
+import es.carteraconjunta.app.ui.componentes.aSangre
 import es.carteraconjunta.app.ui.componentes.nombresVista
 import es.carteraconjunta.app.ui.graficos.Formato
 import es.carteraconjunta.core.analisis.GrupoPorRevisar
@@ -105,7 +94,7 @@ internal fun recordarBandeja(app: AppConjunta, vista: Vista): Bandeja? {
 }
 
 /**
- * La fila discreta de la lista del mes que lleva a la bandeja, en gris: no es un aviso, todo ya cuenta donde toca y lo
+ * La banda de la lista del mes que lleva a la bandeja: no corre prisa, todo ya cuenta donde toca y lo
  * único que se puede hacer es decir de qué es lo que la app no sabe. Quien la pinta la quita cuando no hay nada. Las
  * compras supuestas no son «sin saber de qué»: ya cuentan en compras, así que se dicen aparte («2 compras supuestas»).
  */
@@ -118,18 +107,7 @@ internal fun FilaPorRevisar(sinSaber: Int, compras: Int, alAbrir: () -> Unit) {
         sinSaber == 0 -> supuestas.replaceFirstChar(Char::uppercaseChar)
         else -> stringResource(R.string.movimientos_por_revisar_y, deQue, supuestas)
     }
-    Tarjeta(alTocar = alAbrir, relleno = Espacio.l) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Espacio.m)) {
-            IconoCirculo(R.drawable.ic_etiqueta, MaterialTheme.colorScheme.onSurfaceVariant, tamano = 36.dp)
-            Text(texto, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-            Icon(
-                painterResource(R.drawable.ic_chevron_derecha),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(18.dp),
-            )
-        }
-    }
+    BandaPendiente(texto, null, alTocar = alAbrir)
 }
 
 /** Lo que dura a la vista el aviso de «Puesto en Bizum», con su «Deshacer». */
@@ -164,9 +142,9 @@ internal fun PantallaPorRevisar(
     estados.SaveableStateProvider("bandeja") {
         ConDetalle(app, volverA = titulo, modifier = modifier) { abrirDetalle ->
             Box(modifier.fillMaxSize()) {
-                Column(Modifier.fillMaxSize().padding(top = Espacio.s)) {
+                Column(Modifier.fillMaxSize()) {
                     Column(Modifier.padding(horizontal = Espacio.margen)) {
-                        BotonVolver(stringResource(R.string.movimientos_volver), alVolver)
+                        CabeceraInterior(stringResource(R.string.movimientos_volver), alVolver, titulo)
                         SelectorVista(vista, nombresVista { app.preferencias.nombre(it) }, alCambiarVista)
                     }
                     // Lo calculado para otra vista no se enseña como si fuera de esta: mientras llega, «Cargando».
@@ -176,7 +154,7 @@ internal fun PantallaPorRevisar(
                         contentPadding = PaddingValues(start = Espacio.margen, end = Espacio.margen, top = Espacio.l, bottom = Espacio.xl),
                     ) {
                         item(key = "titulo") {
-                            TituloPantalla(titulo, Modifier.padding(bottom = Espacio.l), descripcion = stringResource(R.string.movimientos_por_revisar_ayuda))
+                            Column(Modifier.padding(bottom = Espacio.xl)) { TextoSuave(stringResource(R.string.movimientos_por_revisar_ayuda)) }
                         }
                         when {
                             deLaVista == null -> item(key = "cargando") { Cargando() }
@@ -184,7 +162,6 @@ internal fun PantallaPorRevisar(
                                 EstadoVacio(
                                     stringResource(R.string.movimientos_por_revisar_vacio_titulo),
                                     stringResource(R.string.movimientos_por_revisar_vacio_texto),
-                                    icono = R.drawable.ic_check_circulo,
                                 )
                             }
                             else -> contenido(
@@ -237,13 +214,11 @@ private fun LazyListScope.contenido(
         item(key = "grupos") {
             CabeceraSeccion(
                 stringResource(R.string.movimientos_por_revisar_grupos),
-                Modifier.padding(bottom = Espacio.m),
-                icono = R.drawable.ic_movimientos,
-            )
+                            )
         }
     }
-    itemsIndexed(grupos, key = { _, g -> g.categoria.id + "\u0000" + g.clave }) { i, grupo ->
-        FilaGrupo(grupo, Modifier.tramoDeTarjeta(primera = i == 0, ultima = i == grupos.lastIndex)) { alGrupo(grupo) }
+    items(grupos, key = { g -> g.categoria.id + "\u0000" + g.clave }) { grupo ->
+        FilaGrupo(grupo, Modifier.aSangre()) { alGrupo(grupo) }
     }
 
     val sinConcepto = revision.sinConceptoALaVista
@@ -252,19 +227,18 @@ private fun LazyListScope.contenido(
             val total = revision.sinConcepto.size
             CabeceraSeccion(
                 stringResource(R.string.movimientos_por_revisar_sin_concepto),
-                Modifier.padding(top = if (grupos.isEmpty()) 0.dp else Espacio.xl, bottom = Espacio.m),
-                icono = R.drawable.ic_cat_otros_gastos, // el de sus filas (otros gastos); la campana es la de los avisos
+                Modifier.padding(top = if (grupos.isEmpty()) 0.dp else Espacio.xl),
                 subtitulo = listOfNotNull(
                     stringResource(R.string.movimientos_por_revisar_sin_concepto_ayuda),
                     if (total > sinConcepto.size) stringResource(R.string.movimientos_por_revisar_sin_concepto_mas, sinConcepto.size, total) else null,
                 ).joinToString(" "),
             )
         }
-        itemsIndexed(sinConcepto, key = { _, m -> "sin\u0000" + m.cuentaId + "\u0000" + m.id }) { i, m ->
+        items(sinConcepto, key = { m -> "sin\u0000" + m.cuentaId + "\u0000" + m.id }) { m ->
             FilaSinConcepto(
                 m,
                 bandeja.cuentas.firstOrNull { it.id == m.cuentaId },
-                Modifier.tramoDeTarjeta(primera = i == 0, ultima = i == sinConcepto.lastIndex),
+                Modifier.aSangre(),
                 alTocar = { alTocar(m) },
                 alBizum = { alBizum(m) },
             )
@@ -276,98 +250,53 @@ private fun LazyListScope.contenido(
         item(key = "supuestos") {
             CabeceraSeccion(
                 stringResource(R.string.movimientos_por_revisar_supuestos),
-                Modifier.padding(top = if (grupos.isEmpty() && sinConcepto.isEmpty()) 0.dp else Espacio.xl, bottom = Espacio.m),
-                icono = R.drawable.ic_cat_compras,
+                Modifier.padding(top = if (grupos.isEmpty() && sinConcepto.isEmpty()) 0.dp else Espacio.xl),
                 subtitulo = stringResource(R.string.movimientos_por_revisar_supuestos_ayuda),
             )
         }
-        itemsIndexed(supuestos, key = { _, g -> "supuesto\u0000" + g.clave }) { i, grupo ->
-            FilaGrupo(grupo, Modifier.tramoDeTarjeta(primera = i == 0, ultima = i == supuestos.lastIndex)) { alGrupo(grupo) }
+        items(supuestos, key = { g -> "supuesto\u0000" + g.clave }) { grupo ->
+            FilaGrupo(grupo, Modifier.aSangre()) { alGrupo(grupo) }
         }
     }
 }
 
 /**
- * Un comercio por revisar, como una fila de la lista: su icono, el nombre (en dos líneas si hace falta), cuántos
- * movimientos y de cuándo el último, y a la derecha lo que suma. Lleva a crear su regla.
+ * Un comercio por revisar, como una fila de la lista: su icono, el nombre, cuántos movimientos y de cuándo el último, y a
+ * la derecha lo que suma. Lleva a crear su regla.
  */
 @Composable
-private fun FilaGrupo(grupo: GrupoPorRevisar, modifier: Modifier = Modifier, alTocar: () -> Unit) {
-    val importe = if (grupo.esGasto) -grupo.total else grupo.total
-    Row(
-        modifier
-            .fillMaxWidth()
-            .clickable(role = Role.Button, onClick = alTocar)
-            .heightIn(min = 64.dp)
-            .padding(start = Espacio.relleno, end = Espacio.l, top = Espacio.m, bottom = Espacio.m),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Espacio.m),
-    ) {
-        IconoCategoria(grupo.categoria, tamano = 40.dp)
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(NombreVisible.de(grupo.nombre), style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Text(
-                pluralStringResource(
-                    R.plurals.movimientos_por_revisar_grupo,
-                    grupo.cantidad,
-                    grupo.cantidad,
-                    Formato.fecha(grupo.movimientos.first().fecha, AppConjunta.hoyMadridFecha()),
-                ),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        TextoImporte(conSigno(importe), estilo = MaterialTheme.typography.titleSmall, color = colorImporte(importe) ?: MaterialTheme.colorScheme.onSurface, proporcion = 1f)
-        Icon(
-            painterResource(R.drawable.ic_chevron_derecha),
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(16.dp),
-        )
-    }
-}
+private fun FilaGrupo(grupo: GrupoPorRevisar, modifier: Modifier = Modifier, alTocar: () -> Unit) = FilaLibro(
+    titulo = NombreVisible.de(grupo.nombre),
+    importe = conSigno(if (grupo.esGasto) -grupo.total else grupo.total),
+    modifier = modifier,
+    detalle = pluralStringResource(
+        R.plurals.movimientos_por_revisar_grupo,
+        grupo.cantidad,
+        grupo.cantidad,
+        Formato.fecha(grupo.movimientos.first().fecha, AppConjunta.hoyMadridFecha()),
+    ),
+    icono = { IconoCategoria(grupo.categoria) },
+    alTocar = alTocar,
+)
 
 /**
  * Una salida sin concepto: «Sin concepto», su cuenta y su día, el importe y, debajo, «Es un Bizum», lo más corriente (un
  * Bizum enviado desde Trade Republic no deja notificación). Tocar la fila abre su detalle, para cualquier otra categoría.
  */
 @Composable
-private fun FilaSinConcepto(m: Movimiento, cuenta: Cuenta?, modifier: Modifier, alTocar: () -> Unit, alBizum: () -> Unit) {
-    Column(
-        modifier
-            .fillMaxWidth()
-            .clickable(role = Role.Button, onClick = alTocar)
-            .padding(start = Espacio.relleno, end = Espacio.l, top = Espacio.m, bottom = Espacio.s),
-    ) {
-        Row(
-            Modifier.semantics(mergeDescendants = true) {},
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Espacio.m),
-        ) {
-            IconoCategoria(m.categoria, tamano = 40.dp)
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(conceptoDe(m), style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Text(
-                    listOfNotNull(cuenta?.let(::nombreCuenta), Formato.fecha(m.fecha, AppConjunta.hoyMadridFecha())).joinToString(" · "),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            TextoImporte(conSigno(m.importe), estilo = MaterialTheme.typography.titleSmall, color = colorImporte(m.importe) ?: MaterialTheme.colorScheme.onSurface, proporcion = 1f)
-            // La fila abre su detalle, como las de los comercios: con su flecha.
-            Icon(
-                painterResource(R.drawable.ic_chevron_derecha),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(16.dp),
-            )
+private fun FilaSinConcepto(m: Movimiento, cuenta: Cuenta?, modifier: Modifier, alTocar: () -> Unit, alBizum: () -> Unit) = FilaLibro(
+    titulo = conceptoDe(m),
+    importe = conSigno(m.importe),
+    modifier = modifier,
+    detalle = listOfNotNull(cuenta?.let(::nombreCuenta), Formato.fecha(m.fecha, AppConjunta.hoyMadridFecha())).joinToString(" · "),
+    icono = { IconoCategoria(m.categoria) },
+    debajo = {
+        BotonContorno(onClick = alBizum, modifier = Modifier.padding(vertical = Espacio.xs).heightIn(min = 48.dp)) {
+            Text(stringResource(R.string.movimientos_por_revisar_es_bizum))
         }
-        BotonContorno(onClick = alBizum, modifier = Modifier.padding(start = 40.dp + Espacio.m).heightIn(min = 48.dp)) {
-            Icon(painterResource(R.drawable.ic_cat_bizum), contentDescription = null, modifier = Modifier.size(18.dp))
-            Text(stringResource(R.string.movimientos_por_revisar_es_bizum), Modifier.padding(start = Espacio.s))
-        }
-    }
-}
+    },
+    alTocar = alTocar,
+)
 
 /** «Puesto en Bizum», con «Deshacer», abajo; se va solo al cabo de unos segundos ([alCerrar]). */
 @Composable

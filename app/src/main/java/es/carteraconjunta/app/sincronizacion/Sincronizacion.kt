@@ -40,6 +40,8 @@ val AppConjunta.sincronizador: Sincronizador
             datos, emparejados, { preferencias.origen }, ::ahora, EstadoSincronizacion(this), db.sincronizacion()::registrar, version,
             // Otra versión de la app o la hora de un móvil: el aviso sale ya, en los dos móviles, sin esperar a las 9:30.
             alAtascarse = { ambito.launch { avisarAtascoDeSincronizacion() } },
+            alIrBien = { MovilNuevo.acoger(this) },
+            alEmpezar = { MovilNuevo.seguirCediendo(this) },
         )
     }
 

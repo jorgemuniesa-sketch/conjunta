@@ -1,7 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- El verde pino de la pantalla de arranque: el del fondo del icono a media altura, para que el icono no tenga borde. -->
-    <color name="arranque_fondo">#1D5243</color>
-    <!-- El fondo del tema de Compose (EsquemaClaro / EsquemaOscuro), para la ventana al arrancar. -->
-    <color name="fondo_ventana">#F1F3F0</color>
+    <!-- El papel (PapelClaro / PapelOscuro de ui/Colores.kt), para la ventana al arrancar: el mismo de la primera pantalla. -->
+    <color name="fondo_ventana">#FFFFFF</color>
+    <!-- Las dos tintas y lo que se pisan (ColoresConjunta), para lo que se pinta fuera de Compose: el arranque y los widgets. -->
+    <color name="tinta_uno">#2453D6</color>
+    <color name="tinta_dos">#F08A24</color>
+    <color name="tinta_ambos">#54274F</color>
+    <color name="tinta_hueco">#D9DBE1</color>
 </resources>

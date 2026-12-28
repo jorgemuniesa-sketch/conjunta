@@ -164,7 +164,7 @@ class DestacadosTest {
         val ritmo = lista.de<Destacado.RitmoDeGasto>().single()
         // Con la categoría que lo explica dentro: los 300 € del taller son toda la diferencia, y decirlo aparte sería
         // repetirlo.
-        assertEquals(Destacado.RitmoDeGasto(Dinero(109_000), Dinero(139_000), 4, sobreTodo = Categoria.TRANSPORTE), ritmo)
+        assertEquals(Destacado.RitmoDeGasto(Dinero(109_000), Dinero(139_000), 4, sobreTodo = Destacado.CategoriaDesviada(Categoria.TRANSPORTE, Dinero.CERO, Dinero(30_000))), ritmo)
         assertEquals(Gravedad.BUENO, ritmo.gravedad)
         assertEquals(BigDecimal("-21.6"), ritmo.porcentaje)
         assertTrue(lista.de<Destacado.CategoriaDesviada>().isEmpty())
@@ -364,14 +364,14 @@ class DestacadosTest {
     }
 
     @Test
-    fun laMediaHastaElDiaCuentaCadaMesPrevioHastaEseDia() {
+    fun loHabitualHastaElDiaCuentaCadaMesPrevioHastaEseDia() {
         val gastos = Analisis.gastos(historia(), Casa.CUENTAS, Vista.TOTAL)
-        assertEquals(Dinero(109_000), Destacados.mediaHastaElDia(gastos, octubre, 4, 15, null))
-        assertEquals(Dinero(20_000), Destacados.mediaHastaElDia(gastos, octubre, 4, 15, Categoria.SUPERMERCADO))
-        assertEquals(Dinero(129_000), Destacados.mediaHastaElDia(gastos, octubre, 4, 31, null))
-        assertEquals(Dinero.CERO, Destacados.mediaHastaElDia(gastos, octubre, 4, 0, null))
-        // Con dos meses, la media es de esos dos (agosto y septiembre).
-        assertEquals(Dinero(10_000), Destacados.mediaHastaElDia(gastos, octubre, 2, 4, null))
+        assertEquals(Dinero(109_000), Destacados.habitualHastaElDia(gastos, octubre, 4, 15, null))
+        assertEquals(Dinero(20_000), Destacados.habitualHastaElDia(gastos, octubre, 4, 15, Categoria.SUPERMERCADO))
+        assertEquals(Dinero(129_000), Destacados.habitualHastaElDia(gastos, octubre, 4, 31, null))
+        assertEquals(Dinero.CERO, Destacados.habitualHastaElDia(gastos, octubre, 4, 0, null))
+        // Con dos meses, lo habitual es la mediana de esos dos (agosto y septiembre).
+        assertEquals(Dinero(10_000), Destacados.habitualHastaElDia(gastos, octubre, 2, 4, null))
     }
 
     private fun meses(desde: String, hasta: String): List<String> =
@@ -452,7 +452,7 @@ class DestacadosTest {
         }
         val octubre = (1..10).map { d -> Casa.mov(Casa.CONJUNTA, "2026-10-${d.toString().padStart(2, '0')}", if (d == 1) -4_514 else -4_510, "COMPRA INVENTADA $d") }
         val lista = destacados(inicioDeAna() + antes + octubre, dia("2026-10-11"))
-        assertEquals(listOf(Destacado.RitmoDeGasto(Dinero(45_104), Dinero(17_579), 4, sobreTodo = Categoria.OTROS_GASTOS)), lista.de<Destacado.RitmoDeGasto>())
+        assertEquals(listOf(Destacado.RitmoDeGasto(Dinero(45_104), Dinero(17_579), 4, sobreTodo = Destacado.CategoriaDesviada(Categoria.OTROS_GASTOS, Dinero(45_104), Dinero(17_579)))), lista.de<Destacado.RitmoDeGasto>())
         assertTrue(lista.de<Destacado.CategoriaDesviada>().isEmpty())
         // Y ningún par de destacados dice el mismo importe frente al mismo importe.
         val pares = lista.mapNotNull(Destacados::cifras)

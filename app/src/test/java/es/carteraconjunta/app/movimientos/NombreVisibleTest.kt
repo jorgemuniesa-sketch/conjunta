@@ -48,4 +48,17 @@ class NombreVisibleTest {
         assertNull(NombreVisible.de(m))
         assertEquals("Restaurante Casa Pascual", NombreVisible.de(m.copy(descripcion = "RESTAURANTE CASA PASCUAL")))
     }
+
+    @Test
+    fun loQuePusoUnaNotificacionEsElComercio() {
+        val m = Movimiento("tr", "1", LocalDate.of(2026, 10, 1), Dinero(-5_000), "Pago con tarjeta · MERCADONA", null, OrigenMovimiento.BANCO, null, null, null)
+        assertEquals("Mercadona", NombreVisible.de(m))
+        assertEquals("Casa del Libro", NombreVisible.de(m.copy(descripcion = "Pago con tarjeta · Casa del Libro")))
+        assertEquals("Devolución · Zara Puerto Venecia", NombreVisible.de(m.copy(descripcion = "Devolución · ZARA PUERTO VENECIA")))
+        // Sin comercio no hay otro nombre que lo que fue.
+        assertEquals("Pago con tarjeta", NombreVisible.de(m.copy(descripcion = "Pago con tarjeta")))
+        // Lo que dice el banco del tipo de comercio no es un nombre: sigue diciendo que se pagó con tarjeta.
+        assertEquals("Pago con tarjeta · Gasolineras", NombreVisible.de(m.copy(descripcion = "", mcc = "5541", codigoBanco = "CCRD/POSD")))
+        assertEquals("Transferencia enviada · Marta", NombreVisible.de(m.copy(descripcion = "Transferencia enviada · Marta")))
+    }
 }

@@ -3,6 +3,7 @@ package es.carteraconjunta.core.analisis
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.categorias.Totales
 import es.carteraconjunta.core.categorias.TotalesMes
+import es.carteraconjunta.core.colchon.Colchones
 import es.carteraconjunta.core.modelo.Categoria
 import es.carteraconjunta.core.modelo.Cuenta
 import es.carteraconjunta.core.modelo.Movimiento
@@ -14,9 +15,8 @@ import java.time.LocalDate
 import java.time.YearMonth
 
 /*
- * Control de gastos de un mes en una vista: comparativas, ritmo del mes, comercios, evolución del año y
- * gastos recurrentes. Usa las mismas reglas que Totales: los traspasos no cuentan y la inversión va aparte de
- * los gastos. Sin efectos secundarios.
+ * Control de gastos de un mes en una vista: comparativas, ritmo del mes, comercios y evolución de los
+ * últimos doce meses. Usa las mismas reglas que Totales: los traspasos no cuentan y la inversión va aparte de los gastos. Sin efectos secundarios.
  */
 
 /** [actual] frente a [referencia]. Los dos en positivo (gasto, ingreso o ahorro del periodo). */
@@ -47,8 +47,10 @@ data class ResumenMes(
     val mesesMedia: Int,
     /** Medias de los [mesesMedia] meses previos; null si no hay ninguno. */
     val mediaGastos: Dinero?,
+    /** Sin las devoluciones que entran como ingreso ([TotalesMes.ingresosSinDevoluciones]): son extraordinarias. */
     val mediaIngresos: Dinero?,
     val gastosVsAnterior: Variacion,
+    /** Los dos meses sin las devoluciones que entran como ingreso, como [mediaIngresos]. */
     val ingresosVsAnterior: Variacion,
     val ahorroVsAnterior: Variacion,
     val gastosVsMedia: Variacion?,
@@ -88,11 +90,11 @@ data class AnalisisMes(
     val acumulado: GastoAcumulado,
     val comercios: List<Comercio>,
     val evolucion: EvolucionAnual,
-    /** Gastos recurrentes vivos a [hoy], de mayor a menor coste anual. */
-    val recurrentes: List<GastoRecurrente>,
+    /** Lo que se suele llevar gastado cada día del mes; null si no hay meses con los que comparar. */
+    val habitual: RitmoHabitual? = null,
 ) {
-    /** Lo que cuestan al mes los gastos recurrentes. */
-    val recurrentesAlMes: Dinero get() = recurrentes.map { it.importe }.suma()
+    /** El mes aún no ha acabado: compararlo con otro mes entero no dice nada. El último día ya cuenta como entero. */
+    val enCurso: Boolean get() = YearMonth.from(hoy) == mes && acumulado.actual.size < acumulado.diasMes
 }
 
 object Analisis {
@@ -109,9 +111,8 @@ object Analisis {
         Totales.deLaVista(movimientos, cuentas, vista).filter(::esGasto)
 
     /**
-     * Análisis completo de [mes] en [vista]. [movimientos] debe traer al menos los 12 meses hasta [mes] (y, para
-     * los recurrentes, los 12 meses hasta [hoy]); lo que sobre se ignora. [primeras] es la fecha del primer movimiento
-     * guardado de cada cuenta, para el primer mes completo ([primerMes]); sin darla, sale de [movimientos].
+     * Análisis completo de [mes] en [vista]. [movimientos] debe traer al menos los 12 meses hasta [mes]; lo que
+     * sobre se ignora. [primeras] es la fecha del primer movimiento guardado de cada cuenta, para el primer mes completo ([primerMes]); sin darla, sale de [movimientos].
      * [recibosQueFaltan], los recibos que faltan en [mes] según *Próximos cargos* (ver [ResumenMes.recibosQueFaltan]).
      */
     fun calcular(
@@ -136,7 +137,7 @@ object Analisis {
             acumulado = Acumulado.calcular(deLaVista, mes, hoy, resumen.mediaGastos, resumen.recibosQueFaltan(null)),
             comercios = Comercios.top(gastos.filter { YearMonth.from(it.fecha) == mes }),
             evolucion = Evolucion.calcular(porMes, mes),
-            recurrentes = Recurrentes.detectar(gastos, hoy),
+            habitual = Acumulado.habitual(deLaVista, mes, resumen.mesesMedia),
         )
     }
 
@@ -200,6 +201,15 @@ object Analisis {
         YearMonth.from(primera).let { if (primera.dayOfMonth <= DIAS_PRIMEROS) it else it.plusMonths(1) }
 
     /**
+     * Los [meses] que cuentan en la media de «Ingresos y gastos», los mismos que en el resumen del año: los que ya han
+     * acabado desde el [primerMes] completo de la vista. El primer café de un mes no puede bajar la media. Si aún no ha
+     * acabado ninguno, el que va en curso.
+     */
+    fun mesesParaLaMedia(meses: List<TotalesMes>, mesEnCurso: YearMonth, primerMes: YearMonth?): List<TotalesMes> =
+        meses.filter { primerMes != null && it.mes >= primerMes && it.mes < mesEnCurso }
+            .ifEmpty { meses.filter { it.mes == mesEnCurso } }
+
+    /**
      * Resumen de [mes] con los totales [porMes] (los meses sin movimientos pueden faltar). La media usa los
      * [MESES_MEDIA] meses anteriores a [mes] que no son anteriores a [primerMes]: un mes previo a la instalación
      * de la app no cuenta como un mes sin gastos, ni uno del que solo se tienen los últimos días.
@@ -212,7 +222,8 @@ object Analisis {
             .map { porMes[it] ?: vacio(it) }
         val n = previos.size
         val mediaGastos = if (n == 0) null else media(previos.map { it.gastos }, n)
-        val mediaIngresos = if (n == 0) null else media(previos.map { it.ingresos }, n)
+        // Una devolución que entra como ingreso (la de un seguro de otro mes) es extraordinaria: no sube la media.
+        val mediaIngresos = if (n == 0) null else media(previos.map { it.ingresosSinDevoluciones }, n)
 
         val categoriasVistas = (actual.gastosPorCategoria.keys + anterior.gastosPorCategoria.keys +
             previos.flatMap { it.gastosPorCategoria.keys }).toSet()
@@ -236,7 +247,7 @@ object Analisis {
             mediaGastos = mediaGastos,
             mediaIngresos = mediaIngresos,
             gastosVsAnterior = Variacion(actual.gastos, anterior.gastos),
-            ingresosVsAnterior = Variacion(actual.ingresos, anterior.ingresos),
+            ingresosVsAnterior = Variacion(actual.ingresosSinDevoluciones, anterior.ingresosSinDevoluciones),
             ahorroVsAnterior = Variacion(actual.ahorro, anterior.ahorro),
             gastosVsMedia = mediaGastos?.let { Variacion(actual.gastos, it) },
             categorias = categorias,
@@ -249,6 +260,13 @@ object Analisis {
         return BigDecimal.valueOf(parte.centimos).multiply(CIEN)
             .divide(BigDecimal.valueOf(total.centimos).abs(), 1, RoundingMode.HALF_UP)
     }
+
+    /**
+     * Lo habitual de un gasto: la mediana de lo de cada mes previo ([Colchones.mediana]), y no la media, para que un mes
+     * raro, con un gasto enorme, no lo mueva (decidido por el dueño el 25 de octubre de 2026). La misma cuenta para el
+     * día a día del análisis y los destacados de Inicio: la misma comparación da la misma cifra.
+     */
+    fun habitual(porMes: List<Dinero>): Dinero = Colchones.mediana(porMes)
 
     /** Suma de [importes] entre [n], redondeada al céntimo. */
     fun media(importes: List<Dinero>, n: Int): Dinero {

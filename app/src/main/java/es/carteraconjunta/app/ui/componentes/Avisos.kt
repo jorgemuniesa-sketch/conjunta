@@ -7,6 +7,7 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,13 +21,13 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -42,13 +43,13 @@ import es.carteraconjunta.app.ui.Movimiento
  * pasa lo que dicen, hasta que deja de pasar.
  */
 
-/** Lo grave que es un [BandaAviso]: pide atención (ámbar), es un problema (rojo) o solo informa (tinta). */
+/** Lo grave que es un [BandaAviso]: espera algo de vosotros (ciruela), es un problema (rojo) o solo informa (tinta). */
 enum class Gravedad { ATENCION, NEGATIVO, INFORMACION }
 
 /**
- * Un aviso en su banda: el icono en el color de su [gravedad], el [titulo] en ese mismo color (si lo hay) y el [texto]
- * en tinta, que dice qué pasa y cómo se arregla; con [accion], el botón que lo arregla. El fondo es la versión suave del
- * color, así que nunca depende solo de él: lo dicen el icono y las palabras. Se lee entero de una vez.
+ * Un aviso en su banda, de borde a borde: el [titulo] (si lo hay) en el color de su [gravedad] y el [texto] en tinta, que
+ * dice qué pasa y cómo se arregla; con [accion], el botón que lo arregla. El fondo es la versión suave del color, así que
+ * nunca depende solo de él. Se lee entero de una vez.
  */
 @Composable
 fun BandaAviso(
@@ -68,19 +69,19 @@ fun BandaAviso(
     Column(
         modifier
             .fillMaxWidth()
-            .clip(MaterialTheme.shapes.medium)
+            .aSangre()
             .background(fondo)
-            .padding(start = Espacio.m, end = Espacio.m, top = Espacio.m, bottom = if (accion == null) Espacio.m else Espacio.xs),
-        verticalArrangement = Arrangement.spacedBy(Espacio.xs),
+            .padding(horizontal = Espacio.margen)
+            .padding(top = 14.dp, bottom = if (accion == null) 14.dp else Espacio.xs),
     ) {
-        Row(Modifier.semantics(mergeDescendants = true) {}, horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
+        Row(Modifier.semantics(mergeDescendants = true) {}, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Icon(
                 painterResource(icono),
                 contentDescription = null,
                 tint = color,
                 modifier = Modifier
-                    .alineadoConPrimeraLinea(if (titulo != null) MaterialTheme.typography.titleSmall else MaterialTheme.typography.bodySmall, 18.dp)
-                    .size(18.dp),
+                    .alineadoConPrimeraLinea(if (titulo != null) MaterialTheme.typography.titleSmall else MaterialTheme.typography.bodyMedium, 20.dp)
+                    .size(20.dp),
             )
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 if (titulo != null) {
@@ -92,28 +93,55 @@ fun BandaAviso(
                         modifier = Modifier.semantics { heading() },
                     )
                 }
-                Text(texto, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurface)
+                if (texto.isNotEmpty()) Text(texto, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
             }
         }
         accion?.let { (etiqueta, alPulsar) ->
-            TextButton(
+            BotonTexto(
                 onClick = alPulsar,
-                modifier = Modifier.align(Alignment.End).heightIn(min = 48.dp),
+                // Empieza donde el texto del aviso: es su continuación.
+                modifier = Modifier.padding(start = 22.dp).heightIn(min = 48.dp),
                 colors = ButtonDefaults.textButtonColors(contentColor = if (gravedad == Gravedad.INFORMACION) MaterialTheme.colorScheme.primary else color),
-            ) { Text(etiqueta, style = MaterialTheme.typography.labelLarge) }
+            ) { Text(etiqueta, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold) }
         }
     }
 }
 
 /**
- * Lo que se está haciendo ahora (leer el banco, esperar a tener red) en una pastilla discreta: un punto que late si se
+ * Algo que espera una decisión vuestra, en una banda de borde a borde que se toca entera: el [titulo] en ciruela, que es el
+ * color de lo de los dos, y lo que hay que saber en [detalle]. Se va cuando está resuelto.
+ */
+@Composable
+fun BandaPendiente(titulo: String, detalle: String?, modifier: Modifier = Modifier, alTocar: () -> Unit) {
+    val c = Conjunta.colores
+    Row(
+        modifier
+            .fillMaxWidth()
+            .aSangre()
+            .background(c.atencionSuave)
+            .clickable(role = Role.Button, onClick = alTocar)
+            .heightIn(min = 60.dp)
+            .padding(horizontal = Espacio.margen, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Espacio.m),
+    ) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+            Text(titulo, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = c.atencion)
+            if (detalle != null) Text(detalle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurface)
+        }
+        Icon(painterResource(R.drawable.ic_chevron_derecha), contentDescription = null, tint = c.atencion, modifier = Modifier.size(20.dp))
+    }
+}
+
+/**
+ * Lo que se está haciendo ahora (leer el banco, esperar a tener red) en una línea discreta: un punto que late si se
  * está haciendo, quieto si se espera, y la frase. Es el «indicador de actualizar» de docs/DISENO.md: lo único que se
  * mueve solo además del brillo de los esqueletos.
  */
 @Composable
 fun PastillaEnCurso(texto: String, modifier: Modifier = Modifier, activo: Boolean = true) {
     Row(
-        modifier.clip(CircleShape).background(colorBaldosa()).heightIn(min = 32.dp).padding(horizontal = Espacio.m, vertical = 6.dp),
+        modifier.heightIn(min = 32.dp).padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Espacio.s),
     ) {

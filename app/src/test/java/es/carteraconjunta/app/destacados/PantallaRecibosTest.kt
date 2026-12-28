@@ -8,6 +8,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.ui.TemaConjunta
+import es.carteraconjunta.app.ui.esperarTexto
 import es.carteraconjunta.core.modelo.Vista
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -63,11 +64,10 @@ class PantallaRecibosTest {
         hay("Gimnasio Inventado Cuota")
         // La subida, marcada; el seguro, cada año y aproximado.
         hay("Sube")
-        hay("1 sube de precio")
-        hay("≈ 455,00\u00A0€")
-        hay("4 recibos")
+        hay("≈\u00A0455,00\u00A0€")
+        hay("4 recibos · 1 sube de precio")
         // 13,99 + 11,99 + 34,90 + 455,00 / 12 = 98,80 € al mes.
-        hay("≈ 98,80\u00A0€")
+        hay("Los recibos cuestan unos 99\u00A0€ al mes y unos 1.186\u00A0€ al año.")
     }
 
     @Test
@@ -81,8 +81,13 @@ class PantallaRecibosTest {
         val subtitulo = pantalla.onAllNodesWithText("7 cargos desde el", substring = true).fetchSemanticsNodes().first()
             .config[androidx.compose.ui.semantics.SemanticsProperties.Text].joinToString()
         assertTrue(subtitulo, Regex("desde el \\d{1,2}\u00A0(ene|feb|mar|abr|may|jun|jul|ago|sept|oct|nov|dic)").containsMatchIn(subtitulo))
-        hay("precio nuevo")
-        hay("Cuenta inventada de Ana")
+        hay("Precio nuevo")
+        hay("Cuenta inventada de Ana", subcadena = true)
+        // A la vista, los tres últimos cargos; los demás, al pedirlos.
+        assertEquals(1, pantalla.onAllNodesWithText("11,99\u00A0€").fetchSemanticsNodes().size)
+        assertEquals(2, pantalla.onAllNodesWithText("10,99\u00A0€").fetchSemanticsNodes().size)
+        pulsar("Ver los 7")
+        assertEquals(6, pantalla.onAllNodesWithText("10,99\u00A0€").fetchSemanticsNodes().size)
         hay("No es un recibo")
         // Volver lleva a la lista.
         pulsar("Recibos")
@@ -121,22 +126,9 @@ class PantallaRecibosTest {
         hay("Otros recibos")
     }
 
-    @Test
-    fun laTarjetaDeProximosCargosLlevaATodosLosRecibos() {
-        var abiertos = 0
-        pantalla.setContent { TemaConjunta { TarjetaProximosCargos(app, Vista.TOTAL, alVerRecibos = { abiertos++ }) } }
-        hay("Próximos cargos")
-        pulsar("Ver todos los recibos")
-        assertEquals(1, abiertos)
-    }
+    private fun hay(texto: String, subcadena: Boolean = false) = pantalla.esperarTexto(texto, subcadena = subcadena)
 
-    private fun hay(texto: String, subcadena: Boolean = false) {
-        pantalla.waitUntil(timeoutMillis = 10_000) { pantalla.onAllNodesWithText(texto, substring = subcadena).fetchSemanticsNodes().isNotEmpty() }
-    }
-
-    private fun noHay(texto: String) {
-        pantalla.waitUntil(timeoutMillis = 10_000) { pantalla.onAllNodesWithText(texto).fetchSemanticsNodes().isEmpty() }
-    }
+    private fun noHay(texto: String) = pantalla.esperarTexto(texto, falta = true)
 
     private fun pulsar(texto: String) {
         hay(texto)

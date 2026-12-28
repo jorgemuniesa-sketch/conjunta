@@ -34,6 +34,10 @@ class Sincronizador(
     private val versionApp: String = "",
     /** Se llama cuando un fallo es de los que no se arreglan solos (otra versión de la app, la hora): para avisar ya. */
     private val alAtascarse: () -> Unit = {},
+    /** Se llama tras cada sincronización que ha ido bien, con lo recibido ya guardado. */
+    private val alIrBien: () -> Unit = {},
+    /** Se llama justo antes de cada sincronización, sin ninguna otra en marcha. */
+    private val alEmpezar: () -> Unit = {},
 ) {
     private val enCurso = Semaphore(1)
     private val _ultima = MutableStateFlow(estado?.ultima())
@@ -107,6 +111,7 @@ class Sincronizador(
     ): ResultadoSincronizacion {
         if (!enCurso.tryAcquire(esperaMs, TimeUnit.MILLISECONDS)) throw SincronizacionOcupada()
         try {
+            alEmpezar()
             var autenticado = false
             val sincronizacion = Sincronizacion(
                 datos, idPropio(), maximoMensaje,
@@ -132,6 +137,8 @@ class Sincronizador(
                 "${resultado.enviados} enviados, ${resultado.recibidos} recibidos, ${resultado.cambiados} cambios, " +
                     "${resultado.secretosCambiados} claves",
             )
+            // Lo recibido ya está guardado: un fallo aquí no puede dar por mala la sincronización.
+            runCatching(alIrBien)
             return resultado
         } finally {
             enCurso.release()
@@ -178,7 +185,7 @@ class Sincronizador(
 
         /** Nombre del tipo de fallo, sin el mensaje: un error de red puede citar direcciones y uno de datos, contenido. */
         fun tipoDeFallo(e: Throwable): String = when (e) {
-            is ErrorSincronizacion, is EsquemaDistinto, is RelojAdelantado, is SincronizacionOcupada -> e.javaClass.simpleName
+            is ErrorSincronizacion, is EsquemaDistinto, is SincronizacionOcupada -> e.javaClass.simpleName
             is java.io.IOException -> "red"
             else -> "error"
         }

@@ -1,10 +1,11 @@
 package es.carteraconjunta.app.bancos
 
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
 import es.carteraconjunta.app.ui.componentes.AlVolverALaPantalla
 import android.content.ActivityNotFoundException
 import android.content.Intent
-import androidx.annotation.DrawableRes
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -23,13 +24,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -38,17 +35,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -60,19 +52,20 @@ import es.carteraconjunta.app.datos.db.CuentaE
 import es.carteraconjunta.app.datos.db.EjecucionE
 import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
+import es.carteraconjunta.app.ui.componentes.Boton
 import es.carteraconjunta.app.ui.componentes.BotonContorno
-import es.carteraconjunta.app.ui.componentes.BotonVolver
+import es.carteraconjunta.app.ui.componentes.BotonTexto
+import es.carteraconjunta.app.ui.componentes.CabeceraInterior
 import es.carteraconjunta.app.ui.componentes.Cargando
 import es.carteraconjunta.app.ui.componentes.EstadoVacio
-import es.carteraconjunta.app.ui.componentes.Tarjeta
+import es.carteraconjunta.app.ui.componentes.FilaLibro
+import es.carteraconjunta.app.ui.componentes.Frase
+import es.carteraconjunta.app.ui.componentes.ImporteDeFila
+import es.carteraconjunta.app.ui.componentes.Seccion
 import es.carteraconjunta.app.ui.componentes.BandaAviso
 import es.carteraconjunta.app.ui.componentes.Gravedad
 import es.carteraconjunta.app.ui.componentes.IconoCirculo
 import es.carteraconjunta.app.ui.componentes.PastillaEnCurso
-import es.carteraconjunta.app.ui.componentes.Portada
-import es.carteraconjunta.app.ui.componentes.Separador
-import es.carteraconjunta.app.ui.componentes.TituloPantalla
-import es.carteraconjunta.app.ui.componentes.alineadoConPrimeraLinea
 import es.carteraconjunta.app.ui.componentes.colorTarjeta
 import es.carteraconjunta.app.ui.componentes.enPantalla
 import es.carteraconjunta.core.Dinero
@@ -80,6 +73,7 @@ import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.banco.ErrorBanco
 import es.carteraconjunta.core.modelo.Titular
 import es.carteraconjunta.core.seguridad.SecretosIlegibles
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 
@@ -196,6 +190,7 @@ internal fun ContenidoCuentas(
 
     val textoSinNavegador = stringResource(R.string.bancos_sin_navegador)
     val textoNoSegura = stringResource(R.string.bancos_url_no_segura)
+    val textoNoSeAbre = stringResource(R.string.bancos_no_se_abre)
     fun irAlBanco(persona: Persona, banco: BancoConocido) {
         conectar = null
         abriendo = true
@@ -218,6 +213,11 @@ internal fun ContenidoCuentas(
                 mensaje = e.message
             } catch (e: SecretosIlegibles) {
                 mensaje = e.message
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // Una clave guardada que no se entiende o el Keystore que falla: se dice, en vez de cerrar la app.
+                mensaje = textoNoSeAbre
             } finally {
                 abriendo = false
                 mirarConexionAMedias()
@@ -253,8 +253,7 @@ internal fun ContenidoCuentas(
             modifier.fillMaxSize().padding(horizontal = Espacio.margen).padding(top = Espacio.s),
             verticalArrangement = Arrangement.spacedBy(Espacio.m),
         ) {
-            if (volverA != null && alVolver != null) BotonVolver(volverA, alVolver)
-            TituloPantalla(stringResource(R.string.cuentas))
+            if (volverA != null && alVolver != null) CabeceraInterior(volverA, alVolver, stringResource(R.string.cuentas))
             Cargando()
         }
 
@@ -351,10 +350,9 @@ internal fun ContenidoCuentas(
         AlertDialog(
             onDismissRequest = { mensaje = null },
             containerColor = colorTarjeta(),
-            shape = RoundedCornerShape(28.dp),
             icon = { IconoCirculo(R.drawable.ic_error_circulo, Conjunta.colores.atencion, tamano = 40.dp) },
-            text = { Text(it, style = MaterialTheme.typography.bodyMedium) },
-            confirmButton = { TextButton(onClick = { mensaje = null }) { Text(stringResource(R.string.aceptar)) } },
+            text = { Text(falloDelBanco(it), style = MaterialTheme.typography.bodyMedium) },
+            confirmButton = { BotonTexto(onClick = { mensaje = null }) { Text(stringResource(R.string.aceptar)) } },
         )
     }
 }
@@ -394,38 +392,41 @@ private fun ListaCuentas(
     val grupos = remember(cuentas) { agruparPorTitular(cuentas) }
     Column(modifier.fillMaxSize()) {
         if (volverA != null && alVolver != null) {
-            BotonVolver(volverA, alVolver, Modifier.padding(horizontal = Espacio.margen).padding(top = Espacio.s))
+            CabeceraInterior(volverA, alVolver, stringResource(R.string.cuentas), Modifier.padding(horizontal = Espacio.margen))
         }
         LazyColumn(
             modifier = Modifier.weight(1f),
             state = estado,
             contentPadding = PaddingValues(start = Espacio.margen, end = Espacio.margen, top = Espacio.xs, bottom = Espacio.xxl),
-            verticalArrangement = Arrangement.spacedBy(Espacio.entreTarjetas),
+            verticalArrangement = Arrangement.spacedBy(Espacio.entreSecciones),
         ) {
-            item(key = "titulo") { TituloPantalla(stringResource(R.string.cuentas)) }
             if (aMedias != null) item(key = "a-medias") { ConexionAMedias(aMedias, alPegarVuelta, alDescartarAMedias) }
             item(key = "resumen") {
-                Column(verticalArrangement = Arrangement.spacedBy(Espacio.m)) {
-                    if (cuentas.isNotEmpty()) ResumenCuentas(cuentas)
-                    // Sin cuentas, lo que hay que hacer es conectar un banco: ese botón va relleno y el de actualizar, de
-                    // contorno (y apagado). Con cuentas, al revés: lo de cada día es actualizar.
+                Column(verticalArrangement = Arrangement.spacedBy(Espacio.l)) {
+                    if (cuentas.isNotEmpty()) {
+                        ResumenCuentas(cuentas)
+                    } else {
+                        EstadoVacio(stringResource(R.string.bancos_vacio_titulo), stringResource(R.string.bancos_sin_cuentas), compacto = true)
+                    }
+                    // Sin cuentas solo se puede conectar un banco. Con ellas, lo de cada día es actualizar.
                     val sinCuentas = cuentas.isEmpty()
                     // Con la letra grande, «Conectar banco» bajaba a dos líneas con el icono solo en el borde: los botones
                     // van uno debajo de otro, a lo ancho. Con la normal, uno al lado del otro y del mismo alto.
                     val apilados = LocalDensity.current.fontScale > 1.15f
                     val botones: @Composable (Modifier) -> Unit = { ancho ->
-                        BotonDeLista(
-                            stringResource(R.string.bancos_actualizar),
-                            R.drawable.ic_refrescar,
-                            principal = !sinCuentas,
-                            activo = !sinCuentas && puedeLeer,
-                            alPulsar = alActualizar,
-                            modifier = ancho,
-                        )
+                        if (!sinCuentas) {
+                            BotonDeLista(
+                                stringResource(R.string.bancos_actualizar),
+                                principal = true,
+                                activo = puedeLeer,
+                                alPulsar = alActualizar,
+                                modifier = ancho,
+                            )
+                        }
                         BotonDeLista(
                             stringResource(R.string.bancos_conectar),
-                            R.drawable.ic_anadir,
-                            principal = sinCuentas,
+                            // Con una conexión a medias, lo que toca es terminarla: su botón va arriba.
+                            principal = sinCuentas && aMedias == null,
                             activo = enCurso != EnCurso.ABRIENDO_BANCO,
                             alPulsar = alConectar,
                             modifier = ancho,
@@ -446,26 +447,13 @@ private fun ListaCuentas(
                     }
                 }
             }
-            if (cuentas.isEmpty()) {
-                item(key = "vacio") {
-                    Tarjeta {
-                        EstadoVacio(
-                            stringResource(R.string.bancos_vacio_titulo),
-                            stringResource(R.string.bancos_sin_cuentas),
-                            compacto = true,
-                        )
-                    }
-                }
-            }
             items(grupos, key = { it.titular?.id ?: "otras" }) { grupo ->
-                Column(verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
-                    CabeceraGrupo(grupo.titular?.let { nombreTitular(it, nombre) } ?: stringResource(R.string.bancos_sin_titular), grupo.subtotal)
-                    Tarjeta(relleno = 0.dp, separacion = 0.dp) {
-                        grupo.cuentas.forEachIndexed { i, c ->
-                            if (i > 0) Separador(Modifier.padding(start = SANGRIA_FILA, end = Espacio.relleno))
-                            FilaCuenta(c, FormatoCuentas.aviso(c, ahora)) { alAbrir(c) }
-                        }
-                    }
+                Seccion(
+                    grupo.titular?.let { nombreTitular(it, nombre) } ?: stringResource(R.string.bancos_sin_titular),
+                    // Lo que suman, solo si hay algo que sumar.
+                    accion = if (grupo.cuentas.size > 1) { { ImporteDeFila(grupo.subtotal.enPantalla(), apagado = true) } } else null,
+                ) {
+                    grupo.cuentas.forEach { c -> FilaCuenta(c, FormatoCuentas.aviso(c, ahora)) { alAbrir(c) } }
                 }
             }
             if (ultima != null || cuentas.isNotEmpty()) {
@@ -485,22 +473,16 @@ private fun ListaCuentas(
 
 /** Un botón de los dos de arriba de la lista: relleno si es lo [principal] de la pantalla, de contorno si no. */
 @Composable
-private fun BotonDeLista(texto: String, @DrawableRes icono: Int, principal: Boolean, activo: Boolean, alPulsar: () -> Unit, modifier: Modifier) {
-    val contenido: @Composable RowScope.() -> Unit = {
-        Icon(painterResource(icono), contentDescription = null, modifier = Modifier.size(18.dp))
-        Text(texto, Modifier.padding(start = Espacio.s), textAlign = TextAlign.Center)
-    }
-    val medida = modifier.fillMaxHeight().heightIn(min = 48.dp)
+private fun BotonDeLista(texto: String, principal: Boolean, activo: Boolean, alPulsar: () -> Unit, modifier: Modifier) {
+    val contenido: @Composable RowScope.() -> Unit = { Text(texto, textAlign = TextAlign.Center) }
+    val medida = modifier.fillMaxHeight().heightIn(min = 52.dp)
     val relleno = PaddingValues(horizontal = Espacio.m)
     if (principal) {
-        Button(onClick = alPulsar, enabled = activo, modifier = medida, contentPadding = relleno, content = contenido)
+        Boton(onClick = alPulsar, enabled = activo, modifier = medida, contentPadding = relleno, content = contenido)
     } else {
         BotonContorno(onClick = alPulsar, enabled = activo, modifier = medida, contentPadding = relleno, content = contenido)
     }
 }
-
-/** Donde empieza el texto de una fila de cuenta (relleno, icono de 40 dp y su separación): ahí empieza la raya. */
-private val SANGRIA_FILA = Espacio.relleno + 40.dp + Espacio.m
 
 /**
  * Lo que se está haciendo con los bancos, en una pastilla discreta con un punto que late; quieto si se espera a tener
@@ -519,112 +501,44 @@ internal fun LineaEnCurso(enCurso: EnCurso?, modifier: Modifier = Modifier) {
     PastillaEnCurso(texto, modifier, activo = enCurso != EnCurso.ESPERANDO_RED && enCurso != EnCurso.CUENTA_ESPERANDO_RED)
 }
 
-/** Saldo de todas las cuentas, al aire y grande, y cuántas son. */
+/** Lo que hay en todas las cuentas, en una frase. */
 @Composable
 private fun ResumenCuentas(cuentas: List<CuentaE>) {
     val total = Dinero(cuentas.sumOf { it.balanceCents ?: 0L })
-    Portada(
-        etiqueta = stringResource(R.string.bancos_saldo_total),
-        cifra = total.enPantalla(),
-        modifier = Modifier.semantics(mergeDescendants = true) {},
-        estilo = MaterialTheme.typography.displaySmall,
-    ) {
-        Text(
-            pluralStringResource(R.plurals.bancos_numero_cuentas, cuentas.size, cuentas.size),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
+    Frase(pluralStringResource(R.plurals.bancos_en_cuentas, cuentas.size, cuentas.size, total.enPantalla()))
 }
 
-/** El titular de un grupo de cuentas y lo que suman. */
+/** Una cuenta en una fila: su nombre o alias, el banco y las cifras (o el aviso si lo hay) y el saldo. Tocarla abre su pantalla. */
 @Composable
-private fun CabeceraGrupo(titular: String, subtotal: Dinero) {
-    Row(
-        // En la misma vertical que el título y el saldo total de la pantalla (el margen), no unos dp dentro.
-        Modifier.fillMaxWidth().padding(top = Espacio.xs).semantics(mergeDescendants = true) {},
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            titular,
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.weight(1f).semantics { heading() },
-        )
-        Text(subtotal.enPantalla(), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
-}
+private fun FilaCuenta(c: CuentaE, aviso: AvisoCuenta?, alAbrir: () -> Unit) = FilaLibro(
+    titulo = FormatoCuentas.nombre(c),
+    importe = c.balanceCents?.let { Dinero(it).enPantalla() } ?: stringResource(R.string.bancos_inicio_sin_saldo),
+    detalle = bancoYCifras(c),
+    icono = { IconoCuenta(c) },
+    debajo = aviso?.let { { LineaAviso(it, Modifier.padding(top = 2.dp)) } },
+    accion = stringResource(R.string.bancos_abrir_cuenta),
+    alTocar = alAbrir,
+)
 
-/** Una cuenta en una fila: icono, nombre o alias, banco y cifras, el aviso si lo hay, y el saldo. Tocarla abre su pantalla. */
-@Composable
-private fun FilaCuenta(c: CuentaE, aviso: AvisoCuenta?, alAbrir: () -> Unit) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clickable(onClickLabel = stringResource(R.string.bancos_abrir_cuenta), onClick = alAbrir)
-            .heightIn(min = 72.dp)
-            .padding(start = Espacio.relleno, end = Espacio.m, top = Espacio.m, bottom = Espacio.m),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Espacio.m),
-    ) {
-        IconoCuenta(c, tamano = 40.dp)
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            // El nombre, entero: con la letra grande baja a una segunda línea antes que cortarse.
-            Text(FormatoCuentas.nombre(c), style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Text(bancoYCifras(c), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (aviso != null) LineaAviso(aviso, Modifier.padding(top = 2.dp))
-        }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                c.balanceCents?.let { Dinero(it).enPantalla() } ?: stringResource(R.string.bancos_inicio_sin_saldo),
-                style = MaterialTheme.typography.titleSmall,
-                color = if ((c.balanceCents ?: 0L) < 0L) Conjunta.colores.negativo else MaterialTheme.colorScheme.onSurface,
-            )
-            Icon(
-                painterResource(R.drawable.ic_chevron_derecha),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(start = Espacio.xs).size(16.dp),
-            )
-        }
-    }
-}
-
-/** Cuándo fue la última pasada de lectura y cómo fue; si falló algo, en ámbar y con su icono. */
+/** Cuándo fue la última pasada de lectura y cómo fue; si falló algo, en el color de lo que hay que mirar. */
 @Composable
 private fun UltimaLectura(e: EjecucionE, ahora: Long) {
     val cuando = stringResource(R.string.bancos_ultima_pasada, FormatoCuentas.hace(e.startedAt, ahora))
-    val texto = listOfNotNull(cuando, e.note?.takeIf { it.isNotBlank() }).joinToString(" · ")
-    val color = if (e.ok) MaterialTheme.colorScheme.onSurfaceVariant else Conjunta.colores.atencion
-    Row(horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
-        Icon(
-            painterResource(if (e.ok) R.drawable.ic_refrescar else R.drawable.ic_error_circulo),
-            contentDescription = null,
-            tint = color,
-            modifier = Modifier.alineadoConPrimeraLinea(MaterialTheme.typography.bodySmall, 16.dp).size(16.dp),
-        )
-        Text(texto, style = MaterialTheme.typography.bodySmall, color = color)
-    }
+    Text(
+        listOfNotNull(cuando, e.note?.takeIf { it.isNotBlank() }).joinToString(" · "),
+        style = MaterialTheme.typography.bodySmall,
+        color = if (e.ok) MaterialTheme.colorScheme.onSurfaceVariant else Conjunta.colores.atencion,
+    )
 }
 
 /** Hay una conexión empezada que no ha vuelto del navegador: se ofrece pegar la dirección, o dejarlo. */
 @Composable
 internal fun ConexionAMedias(banco: String, alPegar: () -> Unit, alDescartar: () -> Unit) {
-    Tarjeta(separacion = Espacio.m) {
-        Row(
-            Modifier.semantics(mergeDescendants = true) {},
-            verticalAlignment = Alignment.Top,
-            horizontalArrangement = Arrangement.spacedBy(Espacio.m),
-        ) {
-            IconoCirculo(R.drawable.ic_enlace, Conjunta.colores.atencion, tamano = 40.dp)
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(stringResource(R.string.bancos_a_medias_titulo, banco), style = MaterialTheme.typography.titleSmall, color = Conjunta.colores.atencion)
-                Text(stringResource(R.string.bancos_a_medias_texto), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        }
+    Column(verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
+        BandaAviso(stringResource(R.string.bancos_a_medias_texto), titulo = stringResource(R.string.bancos_a_medias_titulo, banco))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(Espacio.s), verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
-            BotonContorno(onClick = alPegar, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.bancos_a_medias_pegar)) }
-            TextButton(onClick = alDescartar, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.bancos_a_medias_descartar)) }
+            Boton(onClick = alPegar, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.bancos_a_medias_pegar)) }
+            BotonTexto(onClick = alDescartar, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.bancos_a_medias_descartar)) }
         }
     }
 }
@@ -632,25 +546,17 @@ internal fun ConexionAMedias(banco: String, alPegar: () -> Unit, alDescartar: ()
 /** Abre el historial de lecturas: pequeño, debajo de la última lectura, como lo de pegar la vuelta. */
 @Composable
 private fun BotonHistorial(alAbrir: () -> Unit) {
-    // El icono del botón, en la vertical del margen, como el texto de encima.
-    TextButton(onClick = alAbrir, modifier = Modifier.heightIn(min = 48.dp), contentPadding = PaddingValues(end = Espacio.s)) {
-        Icon(painterResource(R.drawable.ic_calendario), contentDescription = null, modifier = Modifier.size(16.dp))
-        Text(stringResource(R.string.bancos_historial_abrir), Modifier.padding(start = Espacio.s), style = MaterialTheme.typography.labelLarge)
+    BotonTexto(onClick = alAbrir, modifier = Modifier.offset(x = (-8).dp).heightIn(min = 48.dp)) {
+        Text(stringResource(R.string.bancos_historial_abrir), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, textDecoration = TextDecoration.Underline)
     }
 }
 
 @Composable
 private fun PegarVueltaDiscreto(alPegar: () -> Unit) {
-    Column(Modifier.padding(top = Espacio.s)) {
-        Text(
-            stringResource(R.string.bancos_pegar_vuelta_cuando),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        // El icono del botón, en la vertical del margen, como el texto de encima.
-        TextButton(onClick = alPegar, modifier = Modifier.heightIn(min = 48.dp), contentPadding = PaddingValues(end = Espacio.s)) {
-            Icon(painterResource(R.drawable.ic_enlace), contentDescription = null, modifier = Modifier.size(16.dp))
-            Text(stringResource(R.string.bancos_pegar_vuelta), Modifier.padding(start = Espacio.s), style = MaterialTheme.typography.labelLarge)
+    Column {
+        Text(stringResource(R.string.bancos_pegar_vuelta_cuando), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        BotonTexto(onClick = alPegar, modifier = Modifier.offset(x = (-8).dp).heightIn(min = 48.dp)) {
+            Text(stringResource(R.string.bancos_pegar_vuelta), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, textDecoration = TextDecoration.Underline)
         }
     }
 }

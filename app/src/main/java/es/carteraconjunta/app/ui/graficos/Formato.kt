@@ -34,6 +34,20 @@ object Formato {
         return signo + texto
     }
 
+    /**
+     * Las marcas de un eje ([Escala.marcas], en céntimos): cortas ([compacto]) si así se distinguen; si no (un eje
+     * estrecho, de 4.500 € a 4.600 €, daría «4,5 mil €» tres veces), en euros enteros con sus puntos: `4.525 €`.
+     */
+    fun eje(marcas: List<Long>): List<String> {
+        val cortas = marcas.map { compacto(Dinero(it)) }
+        if (cortas.toSet().size == cortas.size) return cortas
+        return marcas.map { centimos ->
+            val euros = BigDecimal.valueOf(centimos, 2).setScale(0, RoundingMode.HALF_UP)
+            val cifras = euros.abs().toPlainString().reversed().chunked(3).joinToString(".").reversed()
+            (if (euros.signum() < 0) "-" else "") + cifras + EUROS
+        }
+    }
+
     /** Tanto por ciento con un decimal siempre: `12,5 %`, `5,0 %`, con un espacio que no se parte delante del `%`. */
     fun porcentaje(valor: BigDecimal): String = valor.setScale(1, RoundingMode.HALF_UP).toPlainString().replace('.', ',') + POR_CIENTO
 

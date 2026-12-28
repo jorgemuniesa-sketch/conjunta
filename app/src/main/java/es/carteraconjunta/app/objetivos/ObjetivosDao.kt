@@ -12,6 +12,11 @@ data class FilaApunte(
     @ColumnInfo(name = "cuenta") val cuenta: String,
     @ColumnInfo(name = "fecha") val fecha: String,
     @ColumnInfo(name = "centimos") val centimos: Long,
+    /** Para saber si es una devolución y de qué gasto: el ritmo deja fuera las de gastos de antes. */
+    @ColumnInfo(name = "id") val id: String = "",
+    @ColumnInfo(name = "categoria") val categoria: String? = null,
+    @ColumnInfo(name = "origen_categoria") val origenCategoria: String? = null,
+    @ColumnInfo(name = "par") val par: String? = null,
 )
 
 /** La fecha del movimiento más antiguo de una cuenta. */
@@ -50,7 +55,10 @@ interface ObjetivosDao {
     suspend fun borrar(id: String, ahora: Long, origen: String): Int
 
     /** Los movimientos posteriores a [desde] (`YYYY-MM-DD`), de todas las cuentas. */
-    @Query("SELECT account_id AS cuenta, date AS fecha, amount_cents AS centimos FROM movements WHERE borrado = 0 AND date > :desde")
+    @Query(
+        "SELECT account_id AS cuenta, date AS fecha, amount_cents AS centimos, id, category AS categoria, " +
+            "category_source AS origen_categoria, pair_id AS par FROM movements WHERE borrado = 0 AND date > :desde",
+    )
     fun apuntesDesde(desde: String): Flow<List<FilaApunte>>
 
     @Query("SELECT account_id AS cuenta, MIN(date) AS fecha FROM movements WHERE borrado = 0 GROUP BY account_id")

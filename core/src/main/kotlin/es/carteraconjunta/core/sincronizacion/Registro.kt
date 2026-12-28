@@ -243,12 +243,28 @@ object Union {
         return b.valor.compareTo(a.valor)
     }
 
-    /** Secretos de [recibidos] que ganan a los [locales]: los que la app tiene que guardar (o borrar si [Secreto.borrado]). */
-    fun unirSecretos(locales: Map<String, Secreto>, recibidos: Map<String, Secreto>): Map<String, Secreto> =
-        recibidos.filter { (nombre, secreto) ->
+    /**
+     * Lo que cambia en los secretos [locales] con los [recibidos]: lo que la app tiene que guardar (o borrar si
+     * [Secreto.borrado]). Es lo recibido que gana.
+     *
+     * Con una excepción: una clave de un móvil recién estrenado, que cede ante las del otro ([IdMovil.CEDIDO]), no se pierde
+     * porque el otro la tenga borrada. Se queda, sellada justo después del borrado para que también gane en el otro móvil.
+     */
+    fun unirSecretos(locales: Map<String, Secreto>, recibidos: Map<String, Secreto>): Map<String, Secreto> {
+        val cambios = LinkedHashMap<String, Secreto>()
+        for ((nombre, secreto) in recibidos) {
             val actual = locales[nombre]
-            actual == null || comparar(secreto, actual) > 0
+            if (actual != null && comparar(secreto, actual) <= 0) continue
+            val seQueda = actual != null && secreto.borrado && !actual.borrado && actual.origen.startsWith(IdMovil.CEDIDO)
+            cambios[nombre] = if (seQueda) sinCeder(actual, tras = secreto) else secreto
         }
+        return cambios
+    }
+
+    private fun sinCeder(secreto: Secreto, tras: Secreto): Secreto {
+        val origen = secreto.origen.removePrefix(IdMovil.CEDIDO).takeIf(IdMovil::valido) ?: tras.origen
+        return secreto.copy(actualizadoEn = tras.actualizadoEn + 1, origen = origen)
+    }
 
     /**
      * `actualizadoEn` para un cambio nuevo hecho en este móvil: la hora actual, pero nunca por debajo de lo último que

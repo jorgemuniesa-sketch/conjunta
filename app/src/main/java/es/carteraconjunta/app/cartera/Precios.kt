@@ -195,8 +195,8 @@ class PasadaPrecios(
         val nota = when {
             r.sinClave -> "Falta la clave de EODHD"
             else -> buildString {
-                append("${r.llamadas} llamadas, ${r.guardados} precios")
-                if (r.aplazados > 0) append(", ${r.aplazados} fondos para otro día")
+                append(when (r.guardados) { 0 -> "sin precios nuevos"; 1 -> "1 precio nuevo"; else -> "${r.guardados} precios nuevos" })
+                if (r.aplazados > 0) append(", ${r.aplazados} ETF para otro día")
                 r.error?.let { append(". ").append(it) }
             }
         }

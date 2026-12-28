@@ -6,50 +6,49 @@ import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
+import es.carteraconjunta.app.bancos.ConexionBancos
+import es.carteraconjunta.app.ui.componentes.AyudaPlegada
+import es.carteraconjunta.app.ui.componentes.Boton
 import es.carteraconjunta.app.ui.componentes.BotonContorno
+import es.carteraconjunta.app.ui.componentes.BotonTexto
 import es.carteraconjunta.app.ui.componentes.DialogoConfirmar
 import es.carteraconjunta.app.ui.componentes.DialogoFormulario
-import es.carteraconjunta.app.ui.componentes.IconoCirculo
 import es.carteraconjunta.app.ui.componentes.PantallaInterior
-import es.carteraconjunta.app.ui.componentes.Tarjeta
+import es.carteraconjunta.app.ui.componentes.Seccion
+import es.carteraconjunta.app.ui.componentes.lineaDeLibro
 import es.carteraconjunta.core.Fechas
 import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.banco.ClaveNoValida
@@ -58,7 +57,7 @@ import es.carteraconjunta.core.seguridad.EstadoClave
 import es.carteraconjunta.core.seguridad.Secretos
 
 /*
- * Ajustes > Claves de los bancos y Ajustes > Precios de los ETF: lo único de la app donde entran claves. Una clave
+ * Ajustes > Claves (las de los bancos de cada uno y la de los precios de los ETF): lo único de la app donde entran claves. Una clave
  * guardada no se vuelve a enseñar: solo si está y desde cuándo. La pestaña entera va con FLAG_SECURE (ver PantallaAjustes).
  */
 
@@ -70,7 +69,7 @@ private class Importacion(val persona: Persona, val clave: ClavePrivada, val app
 /** Un archivo que no se pudo importar: de quién era la clave y por qué. Se dice en la tarjeta de esa persona. */
 private class FalloArchivo(val persona: Persona, val texto: String)
 
-/** Las claves de Enable Banking de cada uno: importar el `.pem` desde un archivo o pegado, y borrarla. */
+/** Las claves de Enable Banking de cada uno (importar el `.pem` desde un archivo o pegado, y borrarla) y la de EODHD. */
 @Composable
 internal fun PantallaClaves(app: AppConjunta, secretos: Secretos, volverA: String, alVolver: () -> Unit, modifier: Modifier = Modifier) {
     val context = LocalContext.current
@@ -82,7 +81,9 @@ internal fun PantallaClaves(app: AppConjunta, secretos: Secretos, volverA: Strin
     var pegandoPara by remember { mutableStateOf<Persona?>(null) }
     var archivoPara by remember { mutableStateOf<Persona?>(null) }
     var borrando by remember { mutableStateOf<Persona?>(null) }
+    var borrandoEodhd by remember { mutableStateOf(false) }
     val claves = remember(version) { ClavesGuardadas.leer(secretos) }
+    val textoNoSeGuarda = stringResource(R.string.ajustes_no_se_guarda)
 
     val textoNoValida = stringResource(R.string.ajustes_archivo_no_legible)
     val elegirArchivo = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -102,27 +103,54 @@ internal fun PantallaClaves(app: AppConjunta, secretos: Secretos, volverA: Strin
         volverA,
         alVolver,
         modifier,
-        titulo = stringResource(R.string.ajustes_bancos),
-        descripcion = stringResource(R.string.ajustes_bancos_ayuda),
+        titulo = stringResource(R.string.ajustes_claves),
+        descripcion = stringResource(R.string.ajustes_claves_ayuda),
+        separacion = Espacio.xxl,
     ) {
         if (claves == null) {
             AvisoClavesIlegibles(alBorrar = { secretos.borrarTodo(); version++ })
         } else {
-            Persona.entries.forEach { persona ->
-                TarjetaClave(
-                    titulo = stringResource(R.string.ajustes_clave_de, preferencias.nombre(persona)),
-                    estado = claves.bancos.getValue(persona),
-                    fallo = fallo?.takeIf { it.persona == persona }?.texto,
-                    alImportar = {
-                        fallo = null
-                        archivoPara = persona
-                        elegirArchivo.launch(arrayOf("*/*"))
+            Seccion(stringResource(R.string.ajustes_bancos), subtitulo = stringResource(R.string.ajustes_bancos_ayuda)) {
+                Persona.entries.forEach { persona ->
+                    FilaClave(
+                        titulo = stringResource(R.string.ajustes_clave_de, preferencias.nombre(persona)),
+                        estado = claves.bancos.getValue(persona),
+                        // Aquí toca poner la de quien usa este móvil; la del otro llega sola desde el suyo.
+                        esLaMia = persona == preferencias.yo,
+                        fallo = fallo?.takeIf { it.persona == persona }?.texto,
+                        alImportar = {
+                            fallo = null
+                            archivoPara = persona
+                            elegirArchivo.launch(arrayOf("*/*"))
+                        },
+                        alPegar = {
+                            fallo = null
+                            pegandoPara = persona
+                        },
+                        alBorrar = { borrando = persona },
+                    )
+                }
+                AyudaPlegada(
+                    stringResource(R.string.ajustes_bancos_como, ConexionBancos.URL_VUELTA),
+                    Modifier.padding(horizontal = Espacio.margen).padding(top = Espacio.xs),
+                    etiqueta = stringResource(R.string.ajustes_bancos_como_titulo),
+                )
+            }
+            Seccion(stringResource(R.string.ajustes_precios), subtitulo = stringResource(R.string.ajustes_precios_ayuda)) {
+                FilaEodhd(
+                    claves.eodhd,
+                    alGuardar = { token ->
+                        try {
+                            secretos.guardarTokenEodhd(token)
+                            version++
+                            null
+                        } catch (e: IllegalArgumentException) {
+                            e.message
+                        } catch (e: Exception) {
+                            textoNoSeGuarda
+                        }
                     },
-                    alPegar = {
-                        fallo = null
-                        pegandoPara = persona
-                    },
-                    alBorrar = { borrando = persona },
+                    alBorrar = { borrandoEodhd = true },
                 )
             }
         }
@@ -151,9 +179,12 @@ internal fun PantallaClaves(app: AppConjunta, secretos: Secretos, volverA: Strin
             appIdInicial = imp.appId,
             alCancelar = { importacion = null },
             alAceptar = { appId ->
-                secretos.guardarClaveBanco(imp.persona, appId.trim().lowercase(), imp.clave)
+                if (guardado { secretos.guardarClaveBanco(imp.persona, appId.trim().lowercase(), imp.clave) }) {
+                    version++
+                } else {
+                    fallo = FalloArchivo(imp.persona, textoNoSeGuarda)
+                }
                 importacion = null
-                version++
             },
         )
     }
@@ -168,49 +199,13 @@ internal fun PantallaClaves(app: AppConjunta, secretos: Secretos, volverA: Strin
             },
         )
     }
-}
 
-/** La clave de EODHD, de la que salen los precios de cierre de los ETF: guardarla y borrarla. */
-@Composable
-internal fun PantallaPrecios(secretos: Secretos, volverA: String, alVolver: () -> Unit, modifier: Modifier = Modifier) {
-    var version by remember { mutableIntStateOf(0) }
-    var borrando by remember { mutableStateOf(false) }
-    val claves = remember(version) { ClavesGuardadas.leer(secretos) }
-
-    PantallaInterior(
-        volverA,
-        alVolver,
-        modifier,
-        titulo = stringResource(R.string.ajustes_precios),
-        descripcion = stringResource(R.string.ajustes_precios_ayuda),
-    ) {
-        if (claves == null) {
-            AvisoClavesIlegibles(alBorrar = { secretos.borrarTodo(); version++ })
-        } else {
-            Tarjeta(separacion = Espacio.l) {
-                CampoEodhd(
-                    claves.eodhd,
-                    alGuardar = { token ->
-                        try {
-                            secretos.guardarTokenEodhd(token)
-                            version++
-                            null
-                        } catch (e: IllegalArgumentException) {
-                            e.message
-                        }
-                    },
-                    alBorrar = { borrando = true },
-                )
-            }
-        }
-    }
-
-    if (borrando) {
+    if (borrandoEodhd) {
         DialogoBorrarClave(
-            alCancelar = { borrando = false },
+            alCancelar = { borrandoEodhd = false },
             alBorrar = {
                 secretos.borrarTokenEodhd()
-                borrando = false
+                borrandoEodhd = false
                 version++
             },
         )
@@ -218,66 +213,72 @@ internal fun PantallaPrecios(secretos: Secretos, volverA: String, alVolver: () -
 }
 
 /**
- * La cabecera de una clave: un candado abierto o una marca de hecho en su baldosa, de quién es y si está guardada. Sin
- * clave pide atención (en ámbar, y lo dice el texto); guardada, en verde.
+ * true si [guardar] ha podido guardar. El Keystore del móvil puede fallar, y eso no puede cerrar la app. Sin el mensaje
+ * original, que no dice nada a quien lo lee.
+ */
+private fun guardado(guardar: () -> Unit): Boolean = try {
+    guardar()
+    true
+} catch (e: Exception) {
+    false
+}
+
+/**
+ * Una clave en su fila: de quién es, si está guardada y, debajo, [acciones]. Si falta y hay que ponerla aquí ([haceFalta]) va
+ * en ciruela, y lo dice el texto.
  */
 @Composable
-private fun CabeceraClave(titulo: String, estado: EstadoClave) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Espacio.m)) {
-        IconoCirculo(
-            if (estado.presente) R.drawable.ic_check_circulo else R.drawable.ic_llave,
-            if (estado.presente) Conjunta.colores.positivo else Conjunta.colores.atencion,
-            tamano = 44.dp,
-        )
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(titulo, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+private fun FilaDeClave(titulo: String, estado: EstadoClave, haceFalta: Boolean, acciones: @Composable ColumnScope.() -> Unit) {
+    Column(
+        Modifier.fillMaxWidth().lineaDeLibro(columna = false).padding(horizontal = Espacio.margen).padding(top = 14.dp, bottom = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(Espacio.s),
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+            Text(titulo, style = MaterialTheme.typography.titleSmall, modifier = Modifier.semantics { heading() })
             Text(
                 textoEstado(estado),
                 style = MaterialTheme.typography.bodySmall,
-                color = if (estado.presente) MaterialTheme.colorScheme.onSurfaceVariant else Conjunta.colores.atencion,
+                fontWeight = if (haceFalta) FontWeight.SemiBold else null,
+                color = if (haceFalta) Conjunta.colores.atencion else MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+        acciones()
     }
 }
 
 /**
- * La clave de una persona: si está y desde cuándo, y sus acciones. Sin clave, importarla es lo que toca y va destacado;
- * con ella, cambiarla es raro, así que los botones bajan de peso y borrar va en rojo. Si el último archivo no se pudo
- * leer, lo dice aquí mismo ([fallo]).
+ * La clave de una persona. Sin clave, importar la de quien usa el móvil ([esLaMia]) es lo que toca y va destacado; la del otro
+ * se puede traer también aquí, pero lo normal es que llegue de su móvil. Con ella, cambiarla es raro, así que los botones bajan
+ * de peso y borrar va en rojo. Si el último archivo no se pudo leer, lo dice aquí mismo ([fallo]).
  */
 @Composable
-private fun TarjetaClave(
+private fun FilaClave(
     titulo: String,
     estado: EstadoClave,
+    esLaMia: Boolean,
     fallo: String?,
     alImportar: () -> Unit,
     alPegar: () -> Unit,
     alBorrar: () -> Unit,
 ) {
-    Tarjeta(separacion = Espacio.l) {
-        CabeceraClave(titulo, estado)
+    FilaDeClave(titulo, estado, haceFalta = !estado.presente && esLaMia) {
         if (fallo != null) LineaFallo(fallo)
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(Espacio.s),
-            verticalArrangement = Arrangement.spacedBy(Espacio.xs),
-            itemVerticalAlignment = Alignment.CenterVertically,
-        ) {
-            val alto = Modifier.heightIn(min = 48.dp)
-            if (estado.presente) {
-                BotonContorno(onClick = alImportar, modifier = alto) { Text(stringResource(R.string.ajustes_importar)) }
-            } else {
-                Button(onClick = alImportar, modifier = alto) {
-                    Icon(painterResource(R.drawable.ic_archivo), contentDescription = null, modifier = Modifier.size(18.dp))
-                    Text(stringResource(R.string.ajustes_importar), Modifier.padding(start = Espacio.s))
-                }
+        if (estado.presente) {
+            FlowRow(Modifier.sinSangria(), horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
+                val alto = Modifier.heightIn(min = 48.dp)
+                BotonTexto(onClick = alImportar, modifier = alto) { Text(stringResource(R.string.ajustes_cambiar_clave)) }
+                BotonTexto(onClick = alPegar, modifier = alto) { Text(stringResource(R.string.ajustes_pegar_otra)) }
+                BotonBorrar(alBorrar)
             }
-            BotonContorno(onClick = alPegar, modifier = alto) { Text(stringResource(R.string.ajustes_pegar)) }
-            if (estado.presente) BotonBorrar(alBorrar)
-        }
-        // Sin clave, la otra forma de tenerla: que llegue del otro móvil.
-        if (!estado.presente) {
+        } else {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(Espacio.s), verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
+                val importar: @Composable RowScope.() -> Unit = { Text(stringResource(R.string.ajustes_importar)) }
+                if (esLaMia) Boton(onClick = alImportar, content = importar) else BotonContorno(onClick = alImportar, content = importar)
+                BotonContorno(onClick = alPegar) { Text(stringResource(R.string.ajustes_pegar)) }
+            }
+            // Sin clave, la otra forma de tenerla: que llegue del otro móvil.
             Text(
-                stringResource(R.string.pasos_clave_detalle),
+                stringResource(if (esLaMia) R.string.pasos_clave_detalle else R.string.ajustes_clave_del_otro),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -285,32 +286,25 @@ private fun TarjetaClave(
     }
 }
 
-/** Lo que salió mal, en la tarjeta afectada: en rojo, con su icono, y anunciado sin interrumpir. */
+/** Los botones de texto llevan su relleno: así su primera letra cae en el margen, con el resto de la fila. */
+private fun Modifier.sinSangria() = offset(x = (-8).dp)
+
+/** Lo que salió mal, en la fila afectada: en rojo, y anunciado sin interrumpir. */
 @Composable
 private fun LineaFallo(texto: String) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clip(MaterialTheme.shapes.medium)
-            .background(Conjunta.colores.negativoSuave)
-            .padding(horizontal = Espacio.m, vertical = Espacio.m)
-            .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
-        horizontalArrangement = Arrangement.spacedBy(Espacio.s),
-    ) {
-        Icon(
-            painterResource(R.drawable.ic_error_circulo),
-            contentDescription = null,
-            tint = Conjunta.colores.negativo,
-            modifier = Modifier.padding(top = 1.dp).size(18.dp),
-        )
-        Text(texto, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
-    }
+    Text(
+        texto,
+        Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
+        style = MaterialTheme.typography.bodyMedium,
+        fontWeight = FontWeight.SemiBold,
+        color = Conjunta.colores.negativo,
+    )
 }
 
 /** Borrar una clave: de texto y en rojo, para que no se confunda con las acciones de cada día. */
 @Composable
 private fun BotonBorrar(alBorrar: () -> Unit) {
-    TextButton(
+    BotonTexto(
         onClick = alBorrar,
         modifier = Modifier.heightIn(min = 48.dp),
         colors = ButtonDefaults.textButtonColors(contentColor = Conjunta.colores.negativo),
@@ -330,32 +324,44 @@ private fun textoEstado(estado: EstadoClave): String = when {
     else -> stringResource(R.string.ajustes_clave_importada, estado.desde?.let(Fechas::corta).orEmpty())
 }
 
+/** La clave de EODHD, de la que salen los precios de cierre: el campo para guardarla y, si ya está, borrarla. */
 @Composable
-private fun CampoEodhd(estado: EstadoClave, alGuardar: (String) -> String?, alBorrar: () -> Unit) {
+private fun FilaEodhd(estado: EstadoClave, alGuardar: (String) -> String?, alBorrar: () -> Unit) {
     var token by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
-    CabeceraClave(stringResource(R.string.ajustes_clave_eodhd), estado)
-    OutlinedTextField(
-        value = token,
-        onValueChange = { token = it; error = null },
-        label = { Text(stringResource(R.string.ajustes_token_eodhd)) },
-        leadingIcon = { Icon(painterResource(R.drawable.ic_llave), contentDescription = null, modifier = Modifier.size(20.dp)) },
-        singleLine = true,
-        visualTransformation = PasswordVisualTransformation(),
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false),
-        isError = error != null,
-        supportingText = error?.let { { Text(it) } },
-        modifier = Modifier.fillMaxWidth(),
-    )
-    Row(horizontalArrangement = Arrangement.spacedBy(Espacio.s), verticalAlignment = Alignment.CenterVertically) {
-        Button(
-            onClick = { error = alGuardar(token); if (error == null) token = "" },
+    // Con la clave ya guardada, el campo solo estorba: sale al querer cambiarla.
+    var cambiando by remember { mutableStateOf(false) }
+    FilaDeClave(stringResource(R.string.ajustes_clave_eodhd), estado, haceFalta = !estado.presente) {
+        if (estado.presente && !cambiando) {
+            FlowRow(Modifier.sinSangria(), horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
+                BotonTexto(onClick = { cambiando = true }, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.ajustes_cambiar_clave)) }
+                BotonBorrar(alBorrar)
+            }
+            return@FilaDeClave
+        }
+        OutlinedTextField(
+            value = token,
+            onValueChange = { token = it; error = null },
+            label = { Text(stringResource(R.string.ajustes_token_eodhd)) },
+            singleLine = true,
+            visualTransformation = PasswordVisualTransformation(),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false),
+            isError = error != null,
+            supportingText = { Text(error ?: stringResource(R.string.ajustes_token_eodhd_ayuda)) },
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Boton(
+            onClick = {
+                error = alGuardar(token)
+                if (error == null) {
+                    token = ""
+                    cambiando = false
+                }
+            },
             enabled = token.isNotBlank(),
-            modifier = Modifier.heightIn(min = 48.dp),
         ) {
             Text(stringResource(R.string.guardar))
         }
-        if (estado.presente) BotonBorrar(alBorrar)
     }
 }
 
@@ -422,6 +428,7 @@ private fun DialogoAppId(nombre: String, appIdInicial: String, alCancelar: () ->
             label = { Text(stringResource(R.string.ajustes_app_id)) },
             singleLine = true,
             isError = appId.isNotEmpty() && !valido,
+            supportingText = { if (appId.isNotEmpty() && !valido) Text(stringResource(R.string.ajustes_app_id_no_valido)) },
             keyboardOptions = KeyboardOptions(autoCorrectEnabled = false),
             modifier = Modifier.fillMaxWidth(),
         )

@@ -22,24 +22,20 @@ import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.capturas.KeystoreDePrueba
 import es.carteraconjunta.app.datos.ModoTema
 import es.carteraconjunta.app.datos.Preferencias
-import es.carteraconjunta.app.presupuestos.presupuestos
 import es.carteraconjunta.app.sincronizacion.Emparejados
-import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.Fechas
 import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.banco.ClavePrivada
-import es.carteraconjunta.core.modelo.Categoria
-import es.carteraconjunta.core.modelo.Vista
 import es.carteraconjunta.core.seguridad.AlmacenSecretos
 import es.carteraconjunta.core.seguridad.CifradorAesGcm
 import es.carteraconjunta.core.seguridad.Secretos
 import es.carteraconjunta.core.seguridad.Soporte
 import es.carteraconjunta.core.sincronizacion.ClaveEmparejamiento
 import es.carteraconjunta.core.sincronizacion.Emparejado
-import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -49,7 +45,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.security.KeyPairGenerator
-import java.time.YearMonth
 import java.util.Base64
 import javax.crypto.spec.SecretKeySpec
 
@@ -80,19 +75,17 @@ class PantallaAjustesTest {
     fun recienInstaladaElMenuDiceLoQueFaltaEnCadaFila() {
         pantalla.setContent { TemaConjunta { PantallaAjustes(app) } }
 
-        listOf("Vosotros", "Vuestro dinero", "Datos", "Conexiones", "Este móvil").forEach { esperar(it) }
+        listOf("Vosotros", "De dónde sale lo que se ve", "Este móvil").forEach { esperar(it) }
         listOf(
-            "Ana y Benito",
-            "Este móvil es de Ana.",
+            "Ana y Benito · este móvil es de Ana",
             "Sin bancos conectados",
-            "Sin límites de gasto",
             "Sin emparejar con el otro móvil",
-            "Exportar o restaurar los datos",
-            "Falta la clave de Enable Banking",
-            "Sin clave de EODHD",
+            "Guardar o recuperar los datos",
+            "Faltan la de los bancos y la de los precios",
             "Tema del móvil",
             "Desactivados",
-            "Lleváis 0 de 5 · ahora: Importad vuestra clave de Enable Banking",
+            "Primeros pasos: 0 de 5",
+            "Importad vuestra clave de Enable Banking",
         ).forEach { esperar(it) }
     }
 
@@ -100,8 +93,7 @@ class PantallaAjustesTest {
     fun elEstadoDeCadaFilaSigueALoQueHayEnElMovil() {
         val ahora = System.currentTimeMillis()
         val dia = 24L * 60 * 60 * 1000
-        // Una cuenta con el permiso a seis días de caducar, un límite de gasto, las dos claves, emparejado, una
-        // exportación de hace doce días, tema oscuro e importes ocultos.
+        // Una cuenta con el permiso a seis días de caducar, las dos claves, emparejado, una exportación de hace doce días, tema oscuro e importes ocultos.
         app.db.openHelper.writableDatabase.execSQL(
             "INSERT INTO accounts (id, bank, country, name, iban_last4, currency, owner, connected_by, alias, " +
                 "balance_cents, balance_date, consent_until, status, last_sync, identification_hash, psu_headers, " +
@@ -109,7 +101,6 @@ class PantallaAjustesTest {
                 "'EUR', 'conjunta', 'p1', NULL, 150000, NULL, ?, 'activa', NULL, 'hash-conjunta', NULL, 1, 'movil-a', 0)",
             arrayOf<Any>(ahora + 6 * dia),
         )
-        runBlocking { app.presupuestos.guardar(Vista.TOTAL, Categoria.SUPERMERCADO, Dinero(40_000), YearMonth.now()) }
         app.secretos.guardarClaveBanco(Persona.P1, APP_ID, claveInventada())
         app.secretos.guardarTokenEodhd(TOKEN)
         Emparejados(app.secretos).guardar(
@@ -123,15 +114,14 @@ class PantallaAjustesTest {
 
         listOf(
             "1 cuenta conectada · 1 permiso por renovar",
-            "1 límite de gasto al mes",
             "Emparejado con el móvil de Benito",
-            "Última exportación hace 12 días",
-            "Clave de Ana importada",
-            "Clave de EODHD guardada",
+            "Última copia hace 12 días",
+            "Bancos de Ana · precios de los ETF",
             "Tema oscuro · importes ocultos",
         ).forEach { esperar(it) }
         // Tiene clave, banco y pareja: de los cinco primeros pasos le quedan sus ETF y los avisos.
-        esperar("Lleváis 3 de 5 · ahora: Añadid vuestros ETF")
+        esperar("Primeros pasos: 3 de 5")
+        esperar("Añadid vuestros ETF")
     }
 
     @Test
@@ -141,16 +131,14 @@ class PantallaAjustesTest {
 
         // Lo que había en cada sección de Ajustes sigue estando, ahora dentro de su pantalla.
         listOf(
-            "Ana y Benito" to listOf("Este móvil es de Ana.", "Persona 1", "Persona 2"),
-            "Cuentas" to listOf("Conectar banco", "Actualizar"),
-            "Presupuestos" to listOf("Gasto total del mes"),
-            "Sincronizar" to listOf("Emparejar", "Sincronizar ahora"),
-            "Copias de los datos" to listOf("Exportar datos", "Restaurar desde una exportación"),
-            "Claves de los bancos" to listOf("Clave de Ana", "Clave de Benito", "Pegar"),
-            "Precios de los ETF" to listOf("API token de EODHD", "Guardar"),
+            "Nombres" to listOf("Este móvil es de Ana."),
+            "Cuentas y bancos" to listOf("Conectad vuestros bancos", "Conectar banco"),
+            "Sincronizar" to listOf("Emparejar"),
+            "Copias de los datos" to listOf("Guardar una copia"),
+            "Claves" to listOf("Clave de Ana", "Clave de Benito", "Pegar el texto", "Pegad aquí la clave", "Guardar"),
             "Apariencia" to listOf("Como el móvil", "Claro", "Oscuro", "Ocultar los importes de Inicio"),
-            "Avisos" to listOf("Activar avisos", "Mostrar el detalle con el móvil bloqueado"),
-            "Primeros pasos" to listOf("Importad vuestra clave de Enable Banking", "Activad los avisos"),
+            "Avisos" to listOf("Mostrar el detalle"),
+            "Primeros pasos: 0 de 5" to listOf("Importad vuestra clave de Enable Banking", "Activad los avisos"),
         ).forEach { (fila, dentro) ->
             // Algunas filas llegan cuando terminan de cargar (los primeros pasos): se espera a que estén.
             pantalla.waitUntil(10_000) { pantalla.onAllNodes(hasText(fila) and hasClickAction()).fetchSemanticsNodes().isNotEmpty() }
@@ -181,20 +169,41 @@ class PantallaAjustesTest {
     fun losNombresSeCambianEnSuPantallaYElMenuLosEnsena() {
         pantalla.setContent { TemaConjunta { PantallaAjustes(app) } }
         esperar("Vosotros")
-        pantalla.onNode(hasText("Ana y Benito") and hasClickAction()).performClick()
+        pantalla.onNode(hasText("Nombres") and hasClickAction()).performClick()
 
         pantalla.onNode(hasText("Benito") and hasSetTextAction()).performTextReplacement("Luis")
         assertEquals("Luis", app.preferencias.nombre(Persona.P2))
 
         pantalla.onNode(hasText("Ajustes") and hasClickAction()).performClick()
-        esperar("Ana y Luis")
+        esperar("Ana y Luis · este móvil es de Ana")
+    }
+
+    /** Un nombre vacío o igual que el del otro no se guarda, y se dice; cruzarlos sí se puede, aunque a medias sean iguales. */
+    @Test
+    fun losNombresVaciosOIgualesNoSeGuardanYSePuedenCruzar() {
+        pantalla.setContent { TemaConjunta { PantallaAjustes(app) } }
+        esperar("Vosotros")
+        pantalla.onNode(hasText("Nombres") and hasClickAction()).performClick()
+        fun campo(persona: String) = pantalla.onNode(hasText(persona) and hasSetTextAction())
+
+        campo("Persona 1").performTextReplacement("")
+        esperar("Falta el nombre. Mientras, sigue siendo «Ana».")
+        assertEquals("Ana", app.preferencias.nombre(Persona.P1))
+
+        campo("Persona 1").performTextReplacement("Benito")
+        esperar("Los dos nombres son iguales: poned algo que los distinga.")
+        assertEquals("Ana", app.preferencias.nombre(Persona.P1))
+
+        campo("Persona 2").performTextReplacement("Ana")
+        assertEquals("Benito", app.preferencias.nombre(Persona.P1))
+        assertEquals("Ana", app.preferencias.nombre(Persona.P2))
     }
 
     @Test
     fun laClaveDePreciosSeGuardaNoSeVuelveAEnsenarYSeBorraConConfirmacion() {
         pantalla.setContent { TemaConjunta { PantallaAjustes(app) } }
-        esperar("Sin clave de EODHD")
-        pantalla.onNode(hasText("Precios de los ETF") and hasClickAction()).performScrollTo().performClick()
+        esperar("Vosotros")
+        pantalla.onNode(hasText("Claves") and hasClickAction()).performScrollTo().performClick()
         esperar("Sin clave")
 
         pantalla.onNode(hasSetTextAction()).performTextInput(TOKEN)
@@ -221,23 +230,25 @@ class PantallaAjustesTest {
         val clave = claveInventada()
         app.secretos.guardarClaveBanco(Persona.P1, APP_ID, clave)
         pantalla.setContent { TemaConjunta { PantallaAjustes(app) } }
-        esperar("Clave de Ana importada")
-        pantalla.onNode(hasText("Claves de los bancos") and hasClickAction()).performScrollTo().performClick()
+        esperar("Bancos de Ana · falta la de los precios")
+        pantalla.onNode(hasText("Claves") and hasClickAction()).performScrollTo().performClick()
 
         // De la clave se dice que está, desde cuándo y el principio del ID de su aplicación; nada más.
         esperar("Importada el ${Fechas.corta(AppConjunta.hoyMadrid())} · aplicación ${APP_ID.take(8)}…")
         esperar("Sin clave")
         assertEquals(0, pantalla.onAllNodesWithText(APP_ID, substring = true).fetchSemanticsNodes().size)
         assertEquals(0, pantalla.onAllNodesWithText("PRIVATE KEY", substring = true).fetchSemanticsNodes().size)
-        // Importar y pegar están para los dos; borrar, solo donde hay clave.
-        assertEquals(2, pantalla.onAllNodesWithText("Importar la clave").fetchSemanticsNodes().size)
-        assertEquals(2, pantalla.onAllNodesWithText("Pegar").fetchSemanticsNodes().size)
+        // La que falta se importa; la que hay se cambia o se borra. Pegar vale para las dos.
+        assertEquals(1, pantalla.onAllNodesWithText("Importar la clave").fetchSemanticsNodes().size)
+        assertEquals(1, pantalla.onAllNodesWithText("Cambiar").fetchSemanticsNodes().size)
+        assertEquals(1, pantalla.onAllNodesWithText("Pegar otra").fetchSemanticsNodes().size)
+        assertEquals(1, pantalla.onAllNodesWithText("Pegar el texto").fetchSemanticsNodes().size)
         assertEquals(1, pantalla.onAllNodesWithText("Borrar").fetchSemanticsNodes().size)
 
         pantalla.onNodeWithText("Borrar").performClick()
         esperar("¿Borrar la clave?")
         pantalla.onNode(hasText("Borrar") and hasAnyAncestor(isDialog())).performClick()
-        pantalla.waitUntil(timeoutMillis = 10_000) { pantalla.onAllNodesWithText("Sin clave").fetchSemanticsNodes().size == 2 }
+        pantalla.waitUntil(timeoutMillis = 10_000) { pantalla.onAllNodesWithText("Sin clave").fetchSemanticsNodes().size == 3 }
         assertFalse(app.secretos.estadoClaveBanco(Persona.P1).presente)
     }
 
@@ -256,20 +267,24 @@ class PantallaAjustesTest {
         pantalla.setContent { TemaConjunta { PantallaAjustes(app, seccion, { seccion = it }, secretos = ilegibles) } }
 
         esperar("No se pueden leer las claves")
-        assertEquals(2, pantalla.onAllNodesWithText("No se pueden leer").fetchSemanticsNodes().size)
+        assertEquals(1, pantalla.onAllNodesWithText("No se pueden leer").fetchSemanticsNodes().size)
         // El resto de Ajustes sigue a mano.
         esperar("Tema del móvil")
 
         // Dentro de la pantalla de las claves se dice lo mismo, en vez de dar por buenas unas claves que no se leen.
-        pantalla.onNode(hasText("Claves de los bancos") and hasClickAction()).performScrollTo().performClick()
+        pantalla.onNode(hasText("Claves") and hasClickAction()).performScrollTo().performClick()
         esperar("Borrar las claves guardadas")
         assertEquals(0, pantalla.onAllNodesWithText("Importar la clave").fetchSemanticsNodes().size)
 
+        // Se lleva también los permisos de los bancos y el emparejamiento: antes de borrar, se pregunta.
         pantalla.onNodeWithText("Borrar las claves guardadas").performClick()
+        esperar("¿Borrar las claves de este móvil?")
+        assertNotNull(soporte.bloque)
+        pantalla.onNodeWithText("Borrar").performClick()
         pantalla.waitUntil(timeoutMillis = 10_000) { pantalla.onAllNodesWithText("Importar la clave").fetchSemanticsNodes().size == 2 }
         assertNull(soporte.bloque)
         pantalla.onNode(hasText("Ajustes") and hasClickAction()).performClick()
-        esperar("Falta la clave de Enable Banking")
+        esperar("Faltan la de los bancos y la de los precios")
         assertEquals(0, pantalla.onAllNodesWithText("No se pueden leer las claves").fetchSemanticsNodes().size)
     }
 
@@ -289,8 +304,7 @@ class PantallaAjustesTest {
         val vacias = Secretos(AlmacenSecretos(CifradorAesGcm({ clave }), soporte)) { AppConjunta.hoyMadrid() }
         pantalla.setContent { TemaConjunta { PantallaAjustes(app, null, {}, secretos = vacias) } }
 
-        esperar("Falta la clave de Enable Banking")
-        esperar("Sin clave de EODHD")
+        esperar("Faltan la de los bancos y la de los precios")
         assertTrue("No se ha leído el almacén", hilos.isNotEmpty())
         assertFalse("Se ha leído en el hilo de la pantalla", hilos.any { it })
     }
@@ -303,7 +317,7 @@ class PantallaAjustesTest {
         assertTrue(ventanaProtegida())
 
         // También dentro de sus pantallas, que es donde están las claves.
-        pantalla.onNode(hasText("Claves de los bancos") and hasClickAction()).performScrollTo().performClick()
+        pantalla.onNode(hasText("Claves") and hasClickAction()).performScrollTo().performClick()
         esperar("Clave de Ana")
         assertTrue(ventanaProtegida())
 
@@ -322,9 +336,7 @@ class PantallaAjustesTest {
     }
 
     /** Espera a que haya en pantalla un texto: los estados del menú llegan de Room y del almacén cifrado. */
-    private fun esperar(texto: String) {
-        pantalla.waitUntil(timeoutMillis = 10_000) { pantalla.onAllNodesWithText(texto).fetchSemanticsNodes().isNotEmpty() }
-    }
+    private fun esperar(texto: String) = pantalla.esperarTexto(texto)
 
     private companion object {
         const val APP_ID = "0a1b2c3d-0000-4000-8000-0123456789ab"

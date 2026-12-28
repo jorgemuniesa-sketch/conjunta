@@ -1,6 +1,9 @@
 package es.carteraconjunta.app.objetivos
 
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import es.carteraconjunta.app.ui.esperarTexto
 import es.carteraconjunta.app.ui.inicioEntero
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
@@ -11,6 +14,7 @@ import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.cartera.PantallaPanel
 import es.carteraconjunta.app.ui.TemaConjunta
 import es.carteraconjunta.core.Persona
+import es.carteraconjunta.core.modelo.Vista
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -57,27 +61,21 @@ class PantallaColchonTest {
         arrayOf<Any>(id, nombre, titular, saldo, "hash-$id"),
     )
 
-    private fun gasto(cuenta: String, texto: String, fecha: String, centimos: Long) = app.db.openHelper.writableDatabase.execSQL(
+    private fun gasto(cuenta: String, texto: String, fecha: String, centimos: Long, categoria: String = "supermercado") = app.db.openHelper.writableDatabase.execSQL(
         "INSERT INTO movements (account_id, id, date, amount_cents, description, counterparty, source, category, " +
-            "category_source, pair_id, actualizado_en, origen, borrado) VALUES (?, ?, ?, ?, ?, NULL, 'banco', 'supermercado', " +
+            "category_source, pair_id, actualizado_en, origen, borrado) VALUES (?, ?, ?, ?, ?, NULL, 'banco', ?, " +
             "'manual', NULL, 1, 'movil-a', 0)",
-        arrayOf<Any>(cuenta, "m-$fecha", fecha, centimos, texto),
+        arrayOf<Any>(cuenta, "m-$fecha", fecha, centimos, texto, categoria),
     )
 
-    private fun esperar(texto: String, subcadena: Boolean = false) = try {
-        pantalla.waitUntil(timeoutMillis = 10_000) {
-            pantalla.onAllNodesWithText(texto, substring = subcadena).fetchSemanticsNodes().isNotEmpty()
-        }
-    } catch (e: androidx.compose.ui.test.ComposeTimeoutException) {
-        val textos = pantalla.onAllNodes(androidx.compose.ui.test.isRoot()).fetchSemanticsNodes().flatMap { raiz ->
-            fun todos(n: androidx.compose.ui.semantics.SemanticsNode): List<String> =
-                n.config.getOrElse(androidx.compose.ui.semantics.SemanticsProperties.Text) { emptyList() }.map { it.text } + n.children.flatMap(::todos)
-            todos(raiz)
-        }
-        throw AssertionError("No sale «$texto». En pantalla: $textos", e)
-    }
+    private fun esperar(texto: String, subcadena: Boolean = false) = pantalla.esperarTexto(texto, subcadena)
 
-    private fun pulsar(texto: String) = pantalla.onNodeWithText(texto).performScrollTo().performClick()
+    private fun pulsar(texto: String) {
+        val nodo = pantalla.onNodeWithText(texto)
+        // La cabecera, con la vuelta, no se desplaza.
+        runCatching { nodo.performScrollTo() }
+        nodo.performClick()
+    }
 
     @Test
     fun laTarjetaDiceLosMesesCubiertosYAbreSuPantallaConLaMeta() {
@@ -87,9 +85,10 @@ class PantallaColchonTest {
         esperar("Meta de 6 meses cumplida")
         esperar("1.000,00\u00A0€")
 
-        pulsar("Vuestro colchón")
+        // Por «Ver», en su cabecera, o por el menú del final.
+        pantalla.onNode(hasText("Vuestro colchón") and hasClickAction()).performScrollTo().performClick()
+        esperar("Con lo que hay en las cuentas viviríais 8 meses.")
         esperar("Lo que cuesta vivir un mes")
-        esperar("Para 6 meses hacen falta 6.000,00\u00A0€.")
         pulsar("12 meses")
         esperar("Faltan 4.000,00\u00A0€ para 12 meses")
         // La meta va en los ajustes compartidos: viaja al otro móvil.
@@ -97,11 +96,26 @@ class PantallaColchonTest {
 
         // La vista de Ana no tiene gastos: aún no se sabe lo que le cuesta vivir un mes.
         pulsar("Ana")
-        esperar("Aún no se sabe")
+        esperar("Aún no se sabe para cuántos meses hay.")
 
         // De vuelta en Inicio, la tarjeta sigue la vista elegida, la de toda la app.
         pulsar("Inicio")
         esperar("Aún no se sabe lo que cuesta vivir un mes: faltan 3 meses completos de movimientos.")
         esperar("En las cuentas hay 5.000,00\u00A0€.")
+    }
+
+    @Test
+    fun enUnaVistaQueSoloInvierteNoFaltanMesesSinoGastos() {
+        // La de Ana lleva tres meses completos, todos de inversión: ya se sabe que no hay nada que cubrir.
+        listOf(3L, 2L, 1L).forEach { gasto("nomina", "PLAN INVENTADO", mes.minusMonths(it).atDay(2).toString(), -20_000, "inversion") }
+        app.preferencias.elegirVista(Vista.P1)
+        pantalla.setContent { TemaConjunta { PantallaPanel(app) } }
+        esperar("En un mes normal, de estas cuentas no sale ningún gasto.")
+        esperar("En las cuentas hay 5.000,00\u00A0€.")
+        pantalla.onNode(hasText("Vuestro colchón") and hasClickAction()).performScrollTo().performClick()
+        esperar("Lo que cuesta vivir un mes")
+        esperar("En un mes normal, de estas cuentas no sale ningún gasto.")
+        // «Hacen falta 0 meses completos más» no decía nada.
+        assertEquals(0, pantalla.onAllNodesWithText("Aún no se sabe").fetchSemanticsNodes().size)
     }
 }

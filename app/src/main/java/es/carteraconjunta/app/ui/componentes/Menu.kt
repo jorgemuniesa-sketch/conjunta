@@ -1,9 +1,9 @@
 package es.carteraconjunta.app.ui.componentes
 
 import androidx.activity.compose.BackHandler
-import androidx.annotation.DrawableRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -21,12 +21,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import es.carteraconjunta.app.R
 import es.carteraconjunta.app.ui.Conjunta
@@ -39,7 +43,7 @@ import es.carteraconjunta.app.ui.Espacio
 /** Título de una pantalla interior, con una frase debajo si hace falta. Se anuncia como encabezado. */
 @Composable
 fun TituloPantalla(titulo: String, modifier: Modifier = Modifier, descripcion: String? = null) {
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(titulo, style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
         if (descripcion != null) {
             Text(descripcion, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -48,8 +52,34 @@ fun TituloPantalla(titulo: String, modifier: Modifier = Modifier, descripcion: S
 }
 
 /**
- * Una pantalla interior de una pestaña: el botón atrás del móvil y la vuelta de arriba llevan a [volverA], y debajo
- * va el contenido, que se desplaza. Con [titulo], su título y su [descripcion]; sin él, el contenido trae el suyo.
+ * La cabecera de una pantalla interior: la flecha que vuelve a [volverA] y, a su lado, el [titulo] y las [acciones], con
+ * una frase debajo si hace falta ([descripcion]).
+ */
+@Composable
+fun CabeceraInterior(
+    volverA: String,
+    alVolver: () -> Unit,
+    titulo: String?,
+    modifier: Modifier = Modifier,
+    descripcion: String? = null,
+    acciones: @Composable () -> Unit = {},
+) {
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
+            BotonVolver(volverA, alVolver)
+            // El aire de arriba y abajo solo se nota en un título de dos líneas, que si no toca el borde.
+            Box(Modifier.weight(1f).padding(vertical = 6.dp)) { if (titulo != null) TituloPantalla(titulo) }
+            acciones()
+        }
+        if (descripcion != null) {
+            Text(descripcion, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+/**
+ * Una pantalla interior de una pestaña: el botón atrás del móvil y la flecha de arriba llevan a [volverA], y debajo va el
+ * contenido, que se desplaza. Con [titulo], su título y su [descripcion]; sin él, el contenido trae el suyo.
  */
 @Composable
 fun PantallaInterior(
@@ -58,113 +88,87 @@ fun PantallaInterior(
     modifier: Modifier = Modifier,
     titulo: String? = null,
     descripcion: String? = null,
+    separacion: Dp = Espacio.xl,
     contenido: @Composable ColumnScope.() -> Unit,
 ) {
     BackHandler(onBack = alVolver)
-    Column(
-        modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = Espacio.l)
-            .padding(top = Espacio.s, bottom = Espacio.xl),
-        verticalArrangement = Arrangement.spacedBy(Espacio.m),
-    ) {
-        BotonVolver(volverA, alVolver)
-        if (titulo != null) TituloPantalla(titulo, descripcion = descripcion)
-        contenido()
+    Column(modifier.fillMaxSize()) {
+        // La cabecera no se desplaza: desde cualquier sitio de la pantalla se ve dónde se está y se puede volver.
+        CabeceraInterior(volverA, alVolver, titulo, Modifier.padding(horizontal = Espacio.margen))
+        Column(
+            Modifier
+                .weight(1f)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = Espacio.margen)
+                .padding(top = Espacio.xs, bottom = Espacio.xxl),
+            verticalArrangement = Arrangement.spacedBy(separacion),
+        ) {
+            if (descripcion != null) {
+                Text(descripcion, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            contenido()
+        }
     }
 }
 
 /**
- * Una entrada de un menú: su [icono], su [titulo] y una línea de [estado] que dice cómo está eso ahora. Con [atencion]
- * el estado pide que se mire (va en ámbar; lo dice el texto, no solo el color). Sin [alAbrir] solo informa.
+ * Una entrada de un menú: su [titulo] y una línea de [estado] que dice cómo está eso ahora. Con [atencion]
+ * el estado pide que se mire (va en su color; lo dice el texto, no solo el color). Sin [alAbrir] solo informa.
  */
 @Immutable
 class EntradaMenu(
     val titulo: String,
     val estado: String?,
-    @DrawableRes val icono: Int,
     val atencion: Boolean = false,
     val alAbrir: (() -> Unit)? = null,
 )
 
-/** Un grupo de un menú: su nombre encima y sus [entradas] en una tarjeta, separadas por una línea. */
+/** Un grupo de un menú: su nombre sobre la raya y sus [entradas], una debajo de otra. */
 @Composable
 fun GrupoMenu(titulo: String, entradas: List<EntradaMenu>, modifier: Modifier = Modifier) {
     if (entradas.isEmpty()) return
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
-        Text(
-            titulo,
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            // En el margen, como los títulos de las listas: 4 dp hacia dentro se veían como un descuido.
-            modifier = Modifier.semantics { heading() },
-        )
-        Tarjeta(relleno = 0.dp, separacion = 0.dp) {
-            entradas.forEachIndexed { i, entrada ->
-                if (i > 0) {
-                    // La línea empieza donde el texto, debajo del icono no hay nada que separar.
-                    Separador(Modifier.padding(start = SANGRIA_TEXTO, end = Espacio.l))
-                }
-                FilaMenu(entrada)
-            }
-        }
+    Seccion(titulo, modifier) {
+        entradas.forEach { FilaMenu(it) }
     }
 }
 
-/** La fila de una [EntradaMenu]: icono en su círculo, nombre, estado y la flecha de entrar. */
+/** La fila de una [EntradaMenu]: el nombre, cómo está y la flecha de entrar, sobre su línea. */
 @Composable
 fun FilaMenu(entrada: EntradaMenu, modifier: Modifier = Modifier) {
     val alAbrir = entrada.alAbrir
+    val trazo = Conjunta.colores.trazo
     Row(
         modifier
             .fillMaxWidth()
+            .drawBehind { drawRect(trazo, Offset(0f, size.height - 1.dp.toPx()), Size(size.width, 1.dp.toPx())) }
             .then(if (alAbrir != null) Modifier.clickable(role = Role.Button, onClick = alAbrir) else Modifier)
-            .heightIn(min = 68.dp)
-            .padding(horizontal = Espacio.l, vertical = Espacio.m)
+            .heightIn(min = 64.dp)
+            .padding(horizontal = Espacio.margen, vertical = 10.dp)
             .semantics(mergeDescendants = true) {},
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Espacio.m),
     ) {
-        IconoCirculo(entrada.icono, if (entrada.atencion) Conjunta.colores.atencion else MaterialTheme.colorScheme.primary, tamano = TAMANO_ICONO)
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            // El nombre en medio peso: un menú entero en seminegrita pesa demasiado con Inter.
-            Text(entrada.titulo, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+            Text(entrada.titulo, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
             if (entrada.estado != null) {
-                // Lo que pide atención lleva además su icono delante: no se dice solo con el color.
-                Row(horizontalArrangement = Arrangement.spacedBy(Espacio.xs)) {
-                    if (entrada.atencion) {
-                        Icon(
-                            painterResource(R.drawable.ic_info),
-                            contentDescription = null,
-                            tint = Conjunta.colores.atencion,
-                            modifier = Modifier.alineadoConPrimeraLinea(MaterialTheme.typography.bodyMedium, 16.dp).size(16.dp),
-                        )
-                    }
-                    Text(
-                        entrada.estado,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = if (entrada.atencion) Conjunta.colores.atencion else MaterialTheme.colorScheme.onSurfaceVariant,
-                        // Con la letra al 130 % el paso que toca («Importad vuestra clave de Enable Banking») no cabía en
-                        // dos líneas y acababa en «…»: el estado se deja partir.
-                        maxLines = 4,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
+                Text(
+                    entrada.estado,
+                    style = MaterialTheme.typography.bodySmall,
+                    fontWeight = if (entrada.atencion) FontWeight.SemiBold else null,
+                    color = if (entrada.atencion) Conjunta.colores.atencion else MaterialTheme.colorScheme.onSurfaceVariant,
+                    // Con la letra al 130 % el paso que toca («Importad vuestra clave de Enable Banking») no cabía en dos
+                    // líneas y acababa en «…»: el estado se deja partir.
+                    maxLines = 4,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         }
-        if (alAbrir != null) {
-            Icon(
-                painterResource(R.drawable.ic_chevron_derecha),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(20.dp),
-            )
-        }
+        if (alAbrir != null) Entrar()
     }
 }
 
-private val TAMANO_ICONO = 40.dp
-
-/** Donde empieza el texto de una fila: el relleno, el icono y su separación. */
-private val SANGRIA_TEXTO = Espacio.l + TAMANO_ICONO + Espacio.m
+/** La flecha de que algo se abre. Decorativa: que se puede tocar lo dice la fila. */
+@Composable
+fun Entrar(modifier: Modifier = Modifier) {
+    Icon(painterResource(R.drawable.ic_chevron_derecha), contentDescription = null, tint = MaterialTheme.colorScheme.outline, modifier = modifier.size(20.dp))
+}

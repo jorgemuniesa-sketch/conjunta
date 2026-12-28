@@ -77,26 +77,26 @@ class RecorridoTest {
     @Test
     fun deInicioASusPantallasInterioresYVuelta() {
         pantalla.setContent { TemaConjunta { PantallaPrincipal(app) } }
-        esperar("Patrimonio · Total")
+        esperar("Lo que hay")
 
         // Tocar una cuenta abre directamente la suya, y de ella se vuelve a Inicio, no a la lista.
         pantalla.onNode(hasText("Cuenta nómina") and hasClickAction()).performScrollTo().performClick()
         esperar("Leer ahora")
         esperar("Últimos movimientos")
         volverA("Inicio")
-        esperar("Patrimonio · Total")
+        esperar("Lo que hay")
 
-        // La lista de cuentas sigue en «Gestionar».
-        pantalla.onNode(hasText("Gestionar") and hasClickAction()).performScrollTo().performClick()
+        // La lista de cuentas está en el menú del final.
+        pantalla.onNode(hasText("Cuentas y bancos") and hasClickAction()).performScrollTo().performClick()
         esperar("Conectar banco")
         volverA("Inicio")
-        esperar("Patrimonio · Total")
+        esperar("Lo que hay")
 
         // La cuenta conjunta: lo que entra, lo que sale y lo que queda.
         pantalla.onNode(hasText("Cuenta conjunta") and hasClickAction()).performScrollTo().performClick()
         esperar("De dónde viene")
         volverA("Inicio")
-        esperar("Patrimonio · Total")
+        esperar("Lo que hay")
 
         // Los objetivos.
         esperar("Entrada del piso")
@@ -104,14 +104,14 @@ class RecorridoTest {
         esperar("Añadir")
         esperar("Entrada del piso")
         volverA("Inicio")
-        esperar("Patrimonio · Total")
+        esperar("Lo que hay")
         esperar("Personalizar Inicio")
     }
 
     @Test
     fun deUnMovimientoASuDetalleYDeLaCarteraAUnEtf() {
         pantalla.setContent { TemaConjunta { PantallaPrincipal(app) } }
-        esperar("Patrimonio · Total")
+        esperar("Lo que hay")
 
         pestana("Movimientos")
         // El día 1 de cada mes Luis manda su parte a la cuenta de casa: ese movimiento está siempre en el mes en curso.
@@ -128,7 +128,7 @@ class RecorridoTest {
         pestana("Cartera")
         esperar("Vuestros ETF")
         pantalla.onNode(hasText("MSCI World Acc") and hasClickAction()).performScrollTo().performClick()
-        esperar("Posición · Total")
+        esperar("De cada uno")
         volverA("Cartera")
         esperar("Vuestros ETF")
     }
@@ -136,23 +136,20 @@ class RecorridoTest {
     @Test
     fun cadaFilaDeAjustesAbreSuPantallaYVuelveAlMenu() {
         pantalla.setContent { TemaConjunta { PantallaPrincipal(app) } }
-        esperar("Patrimonio · Total")
-        pestana("Ajustes")
+        esperar("Lo que hay")
+        pantalla.onNode(hasText("Ajustes") and hasClickAction() and !ES_PESTANA).performClick()
         esperar("Vosotros")
 
         // Cada fila, con algo que solo está dentro de su pantalla. El título de la pantalla es el de la fila.
         listOf(
-            // La fila de los nombres es la tarjeta de los dos, arriba del todo.
-            "Ana y Luis" to "Este móvil es de Ana.",
-            "Cuentas" to "Conectar banco",
-            "Presupuestos" to "Gasto total del mes",
-            "Sincronizar" to "Sincronizar ahora",
-            "Copias de los datos" to "Exportar datos",
-            "Claves de los bancos" to "Clave de Ana",
-            "Precios de los ETF" to "API token de EODHD",
+            "Nombres" to "Este móvil es de Ana.",
+            "Cuentas y bancos" to "Conectar banco",
+            "Sincronizar" to "Emparejar",
+            "Copias de los datos" to "Guardar una copia",
+            "Claves" to "Clave de Ana",
             "Apariencia" to "Ocultar los importes de Inicio",
-            "Avisos" to "Mostrar el detalle con el móvil bloqueado",
-            "Primeros pasos" to "Activad los avisos",
+            "Avisos" to "Mostrar el detalle",
+            "Primeros pasos: 2 de 5" to "Activad los avisos",
         ).forEach { (fila, dentro) ->
             pantalla.onNode(hasText(fila) and hasClickAction() and !ES_PESTANA).performScrollTo().performClick()
             esperar(dentro)
@@ -169,7 +166,7 @@ class RecorridoTest {
     @Test
     fun conLosImportesOcultosNingunaTarjetaDeInicioEnsenaUnaCifra() {
         pantalla.setContent { TemaConjunta { PantallaPrincipal(app) } }
-        esperar("Patrimonio · Total")
+        esperar("Lo que hay")
         // A la vista hay importes en todas las tarjetas: la prueba no pasa por no haber nada que tapar.
         TARJETAS_CON_IMPORTES.forEach { esperar(it) }
         assertTrue(importesALaVista().isNotEmpty())
@@ -180,13 +177,13 @@ class RecorridoTest {
         // En las cuatro vistas: patrimonio, este mes, cuentas, conjunta, objetivos, destacado, próximos cargos y la cartera.
         listOf("Total", "Ana", "Luis", "Conjunta").forEach { vista ->
             pantalla.onNode(hasText(vista) and isSelectable()).performScrollTo().performClick()
-            esperar("Patrimonio · $vista")
+            esperar(if (vista == "Total") "Vuestros ETF, sin contar lo aportado" else vista, subcadena = true)
             pantalla.waitForIdle()
             assertEquals("Importes a la vista en $vista", emptyList<String>(), importesALaVista())
         }
         // Siguen estando las tarjetas (en la vista total, todas), solo que sin cifras.
         pantalla.onNode(hasText("Total") and isSelectable()).performScrollTo().performClick()
-        esperar("Patrimonio · Total")
+        esperar("Lo que hay")
         TARJETAS_CON_IMPORTES.forEach { esperar(it) }
     }
 
@@ -208,11 +205,7 @@ class RecorridoTest {
     }
 
     /** Espera a que haya en pantalla un texto: los datos llegan de Room y los cálculos se hacen fuera del hilo principal. */
-    private fun esperar(texto: String, subcadena: Boolean = false) {
-        pantalla.waitUntil(timeoutMillis = ESPERA_MS) {
-            pantalla.onAllNodesWithText(texto, substring = subcadena).fetchSemanticsNodes().isNotEmpty()
-        }
-    }
+    private fun esperar(texto: String, subcadena: Boolean = false) = pantalla.esperarTexto(texto, subcadena, limite = ESPERA_MS)
 
     private companion object {
         const val ESPERA_MS = 15_000L
@@ -222,9 +215,9 @@ class RecorridoTest {
         /** Una cifra seguida del euro: «1.234,56 €», «50 €», «12,3 k€». */
         val IMPORTE = Regex("""\d[\d.,]*[\s\u00A0]*[kM]?[\s\u00A0]*€""")
 
-        val CON_EL_TITULO_DE_LA_FILA = setOf("Sincronizar", "Copias de los datos", "Claves de los bancos", "Precios de los ETF", "Apariencia", "Avisos")
+        val CON_EL_TITULO_DE_LA_FILA = setOf("Sincronizar", "Copias de los datos", "Claves", "Apariencia", "Avisos")
 
         /** El título de las tarjetas de Inicio que salen siempre con estos datos, sea el día que sea. */
-        val TARJETAS_CON_IMPORTES = listOf("Este mes", "Cuentas", "Cuenta conjunta", "Objetivos", "Reparto de la cartera", "Por ETF")
+        val TARJETAS_CON_IMPORTES = listOf("Ingresos", "Lo que hay", "Cuenta conjunta", "Objetivos", "Cómo va la bolsa")
     }
 }

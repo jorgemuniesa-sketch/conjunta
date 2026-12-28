@@ -1,5 +1,7 @@
 package es.carteraconjunta.app.avisos
 
+import android.Manifest
+import android.app.Application
 import android.app.NotificationManager
 import android.provider.Settings
 import androidx.compose.foundation.layout.Column
@@ -58,7 +60,7 @@ class PantallaAvisosTest {
     fun elDetalleConElMovilBloqueadoVieneApagadoYSeEnciendeConElInterruptor() {
         assertFalse(app.preferencias.avisosConDetalle)
         montar()
-        val detalle = "Mostrar el detalle con el móvil bloqueado"
+        val detalle = "Mostrar el detalle"
 
         interruptor(detalle).performScrollTo().assertIsOff().performClick()
         interruptor(detalle).assertIsOn()
@@ -96,18 +98,38 @@ class PantallaAvisosTest {
         montar()
         val ajustes = AjustesInteligentes(app)
         assertFalse(ajustes.todasLasCuentas)
-        pantalla.onNodeWithText("Las mías y la conjunta").performScrollTo().assertIsSelected()
-        pantalla.onNodeWithText("De las cuentas de Ana y de la conjunta", substring = true).assertExists()
+        pantalla.onNodeWithText("Ana y conjunta").performScrollTo().assertIsSelected()
+        pantalla.onNodeWithText("De las cuentas y los presupuestos de Ana, de la conjunta y del total.", substring = true).assertExists()
         pantalla.onNodeWithText("Todas").performClick()
         assertTrue(ajustes.todasLasCuentas)
         pantalla.onNodeWithText("también los de Luis", substring = true).assertExists()
-        pantalla.onNodeWithText("Como mucho 3 al día; si hay más, se juntan en uno.").assertExists()
+        pantalla.onNodeWithText("Como mucho 3 al día", substring = true).assertExists()
+    }
+
+    @Test
+    fun conLosAvisosApagadosSoloSePideActivarlos() {
+        shadowOf(app as Application).denyPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        montar()
+        pantalla.onNodeWithText("Activar avisos").assertExists()
+        pantalla.onNodeWithText("Quitar la restricción").assertDoesNotExist()
+        pantalla.onNodeWithText("Enviar uno de prueba").assertDoesNotExist()
+    }
+
+    @Test
+    fun elAvisoDePruebaDiceDondeBuscarlo() {
+        shadowOf(app as Application).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        montar()
+        pantalla.onNodeWithText("Enviar uno de prueba").performScrollTo().performClick()
+        pantalla.onNodeWithText("Enviado. Tiene que estar entre las notificaciones del móvil.").assertExists()
+        assertEquals(1, shadowOf(gestor).allNotifications.size)
     }
 
     @Test
     fun laBateriaSeArreglaConElMismoBotonQueEnEstadoDeEsteMovil() {
         // En Robolectric la app va con la batería optimizada: sale el consejo, con el botón de «Estado de este móvil»
-        // y el mismo camino (la información de la app → Batería), no otro ajuste con otro nombre.
+        // y el mismo camino (la información de la app → Batería), no otro ajuste con otro nombre. Con los avisos apagados no
+        // sale: lo primero es activarlos.
+        shadowOf(app as Application).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
         montar()
         pantalla.onNodeWithText("«Sin\u00A0restricciones»", substring = true).assertExists()
         pantalla.onNodeWithText("Abrir ajustes de batería").assertDoesNotExist()

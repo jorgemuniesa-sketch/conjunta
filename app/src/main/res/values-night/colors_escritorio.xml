@@ -1,21 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Los widgets en oscuro, con los tokens del tema oscuro de «Pino y salvia» (ui/Colores.kt), copiados a mano. -->
+<!-- Los widgets en oscuro, con los colores oscuros de «Dos tintas» (ui/Colores.kt), copiados a mano. -->
 <resources>
-    <color name="escritorio_fondo">#FF151C19</color>
-    <color name="escritorio_texto">#FFE6ECE8</color>
-    <color name="escritorio_texto_suave">#FFA3AFA8</color>
-    <color name="escritorio_primario">#FF8FD4BA</color>
-    <color name="escritorio_positivo">#FF6CD49C</color>
-    <color name="escritorio_negativo">#FFFF8F87</color>
-    <color name="escritorio_pista">#FF26302B</color>
-    <color name="escritorio_hueso">#FF242E29</color>
-    <color name="escritorio_pasado">#FF4F675C</color>
-    <color name="escritorio_circulo_banco">#2E8FD4BA</color>
-    <color name="escritorio_circulo_broker">#2E8DB5F2</color>
-    <color name="escritorio_broker">#FF8DB5F2</color>
-    <color name="escritorio_destacado_inicio">#FF1D4A3C</color>
-    <color name="escritorio_destacado_fin">#FF0F2A22</color>
-    <color name="escritorio_sobre_destacado">#FFFFFFFF</color>
-    <color name="escritorio_sobre_destacado_suave">#CCFFFFFF</color>
-    <color name="escritorio_sobre_destacado_velo">#1FFFFFFF</color>
+    <color name="escritorio_fondo">#FF101116</color>
+    <color name="escritorio_texto">#FFEFF0F3</color>
+    <color name="escritorio_texto_suave">#FFA9ADB8</color>
+    <color name="escritorio_positivo">#FF5FD39C</color>
+    <color name="escritorio_negativo">#FFFF8A80</color>
+    <color name="escritorio_pista">#FF242731</color>
+    <color name="escritorio_hueso">#FF242731</color>
+    <color name="escritorio_pasado">#FF565B68</color>
 </resources>

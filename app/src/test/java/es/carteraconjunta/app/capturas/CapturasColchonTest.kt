@@ -58,10 +58,9 @@ class CapturasColchonTest : CapturasBase() {
 
     /** Espera a que Inicio esté entero y deja a la vista la tarjeta del colchón. */
     private fun Escena.enInicio() {
-        esperar("MSCI World Acc")
-        esperar("Gasto total del mes")
-        esperar("cubiertos con lo que hay en las cuentas")
-        arriba("Vuestro colchón")
+        esperar("Todo lo demás")
+        esperar("Vivir un mes cuesta")
+        arriba("Vivir un mes cuesta")
     }
 
     @Test
@@ -79,7 +78,7 @@ class CapturasColchonTest : CapturasBase() {
             pulsar("Vuestro colchón")
             esperar("Lo que cuesta vivir un mes")
             pulsar("12 meses")
-            esperar("Para 12 meses hacen falta", subcadena = true)
+            esperar("para 12 meses", subcadena = true)
             arriba("Gastos anuales e irregulares")
             foto("colchon-anuales")
         }
@@ -111,7 +110,6 @@ class CapturasColchonTest : CapturasBase() {
             pulsar("Análisis")
             esperar("Gasto del día a día")
             pulsar("Conjunta")
-            esperar("Sin recibos · frente a lo habitual en un mes")
             arriba("Presupuestos")
             foto("dia-a-dia-conjunta")
         }

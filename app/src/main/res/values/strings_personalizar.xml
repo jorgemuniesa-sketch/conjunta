@@ -20,21 +20,18 @@
 
     <!-- La ayuda de debajo del título del editor. -->
     <string name="personalizar_ayuda_movimientos">Elegid qué sale en Movimientos y en qué orden. Se guarda en este móvil.</string>
-    <string name="personalizar_ayuda_analisis">Elegid qué tarjetas salen en el análisis del mes y en qué orden. Se guarda en este móvil.</string>
+    <string name="personalizar_ayuda_analisis">Elegid qué sale en el análisis del mes y en qué orden. Se guarda en este móvil.</string>
     <string name="personalizar_ayuda_cartera">Elegid qué sale en Cartera y en qué orden. Se guarda en este móvil.</string>
     <string name="personalizar_ayuda_etf">Elegid qué apartados salen en la pantalla de un ETF y en qué orden. Vale para todos los ETF y se guarda en este móvil.</string>
     <string name="personalizar_ayuda_cuenta">Elegid qué apartados salen en la pantalla de una cuenta y en qué orden. Vale para todas las cuentas y se guarda en este móvil.</string>
 
     <!-- Ajustes > Apariencia > Qué se ve en cada pantalla. -->
     <string name="personalizar_ajustes_titulo">Qué se ve en cada pantalla</string>
-    <string name="personalizar_ajustes_descripcion">Cada pantalla, a vuestro gusto: qué sale y en qué orden. Lo que elijáis se queda en este móvil; el de %1$s tiene lo suyo.</string>
-    <string name="personalizar_ajustes_descripcion_sin_nombre">Cada pantalla, a vuestro gusto: qué sale y en qué orden. Lo que elijáis se queda en este móvil.</string>
-    <string name="personalizar_ajustes_entrada_todo">Todo a la vista, como viene la app</string>
+    <string name="personalizar_ajustes_descripcion">Qué sale y en qué orden. Lo que elijáis se queda en este móvil.</string>
+    <string name="personalizar_ajustes_entrada_todo">Como viene la app</string>
     <string name="personalizar_ajustes_entrada_cambiado">A vuestro gusto en %1$s</string>
     <string name="personalizar_al_abrir">Al abrir la app</string>
-    <string name="personalizar_al_abrir_ayuda">La pestaña que se ve nada más entrar. El botón atrás del móvil vuelve a ella.</string>
     <string name="personalizar_pantallas">Pantallas</string>
-    <string name="personalizar_pantallas_interiores">Dentro de las pestañas</string>
     <string name="personalizar_estado_fabrica">Como viene la app</string>
     <string name="personalizar_estado_orden">Todo a la vista, en vuestro orden</string>
     <plurals name="personalizar_estado_ocultas">
@@ -57,31 +54,25 @@
     <string name="personalizar_pantalla_cuenta">Pantalla de una cuenta</string>
 
     <!-- Las secciones de Movimientos. -->
-    <string name="personalizar_mov_accesos">Buscar y análisis</string>
+    <string name="personalizar_mov_accesos">Análisis, etiquetas y palabras clave</string>
     <string name="personalizar_mov_resumen">Resumen del mes</string>
     <string name="personalizar_mov_por_revisar">Por revisar</string>
     <string name="personalizar_mov_lista">Movimientos del mes</string>
 
     <!-- Las del análisis del mes. -->
-    <string name="personalizar_ana_ano">Resumen del año</string>
+    <string name="personalizar_ana_ano">El año</string>
     <string name="personalizar_ana_presupuestos">Presupuestos</string>
-    <string name="personalizar_ana_gastos_categoria">Gastos por categoría</string>
-    <string name="personalizar_ana_ingresos_gastos">Ingresos y gastos de 12 meses</string>
-    <string name="personalizar_ana_resumen">Gastos del mes</string>
-    <string name="personalizar_ana_ritmo">Ritmo de gasto</string>
-    <string name="personalizar_ana_categorias">Cada categoría frente a su media</string>
+    <string name="personalizar_ana_ingresos_gastos">Los últimos 12 meses</string>
+    <string name="personalizar_ana_resumen">El mes</string>
+    <string name="personalizar_ana_categorias">En qué se va</string>
     <string name="personalizar_ana_comercios">Dónde más gastáis</string>
-    <string name="personalizar_ana_evolucion">Evolución del año</string>
-    <string name="personalizar_ana_suscripciones">Suscripciones y recibos</string>
 
     <!-- Las de Cartera. -->
     <string name="personalizar_car_pendiente">Pendiente de decidir</string>
     <string name="personalizar_car_resumen">Resumen de la cartera</string>
-    <string name="personalizar_car_cuadre">Cuadre con Trade Republic</string>
+    <string name="personalizar_car_cuadre">Aviso de cuadrar</string>
     <string name="personalizar_car_etf">Lista de ETF</string>
     <string name="personalizar_car_mercado">Cómo va la bolsa</string>
-    <string name="personalizar_car_grafico">Aportado y valor</string>
-    <string name="personalizar_car_coste">Lo que cuesta al año</string>
     <string name="personalizar_car_proyeccion">¿Y si seguimos así?</string>
     <string name="personalizar_car_gestion">Gestión</string>
 

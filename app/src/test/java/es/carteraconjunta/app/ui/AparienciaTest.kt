@@ -75,11 +75,11 @@ class AparienciaTest {
         pantalla.setContent { TemaConjunta { fondo = MaterialTheme.colorScheme.background } }
 
         // El móvil de la prueba va en claro, y sin elegir nada la app también.
-        pantalla.runOnIdle { assertEquals(EsquemaClaro.background, fondo) }
+        pantalla.runOnIdle { assertEquals(PapelClaro, fondo) }
         app.preferencias.elegirTema(ModoTema.OSCURO)
-        pantalla.runOnIdle { assertEquals(EsquemaOscuro.background, fondo) }
+        pantalla.runOnIdle { assertEquals(PapelOscuro, fondo) }
         app.preferencias.elegirTema(ModoTema.CLARO)
-        pantalla.runOnIdle { assertEquals(EsquemaClaro.background, fondo) }
+        pantalla.runOnIdle { assertEquals(PapelClaro, fondo) }
     }
 
     @Test
@@ -88,9 +88,9 @@ class AparienciaTest {
         var fondo = Color.Unspecified
         pantalla.setContent { TemaConjunta { fondo = MaterialTheme.colorScheme.background } }
 
-        pantalla.runOnIdle { assertEquals(EsquemaOscuro.background, fondo) }
+        pantalla.runOnIdle { assertEquals(PapelOscuro, fondo) }
         app.preferencias.elegirTema(ModoTema.CLARO)
-        pantalla.runOnIdle { assertEquals(EsquemaClaro.background, fondo) }
+        pantalla.runOnIdle { assertEquals(PapelClaro, fondo) }
     }
 
     @Test

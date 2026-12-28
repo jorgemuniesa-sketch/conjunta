@@ -1,40 +1,35 @@
 package es.carteraconjunta.app.movimientos
 
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.semantics.Role
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
-import es.carteraconjunta.app.presupuestos.BarraPresupuesto
-import es.carteraconjunta.app.presupuestos.ContenidoPresupuesto
-import es.carteraconjunta.app.ui.componentes.Separador
-import es.carteraconjunta.app.presupuestos.colorPresupuesto
+import es.carteraconjunta.app.analisis.FormatoAnalisis
+import es.carteraconjunta.app.destacados.InicioDeVista
+import es.carteraconjunta.app.presupuestos.FilaDeTope
+import es.carteraconjunta.app.ui.componentes.Cifra
+import es.carteraconjunta.app.ui.componentes.Cifras
+import es.carteraconjunta.app.ui.componentes.Frase
 import es.carteraconjunta.app.presupuestos.presupuestos
 import es.carteraconjunta.app.ui.Espacio
-import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
 import es.carteraconjunta.app.ui.componentes.Cargando
 import es.carteraconjunta.app.ui.componentes.LocalCalculo
-import es.carteraconjunta.app.ui.componentes.LocalImportesOcultos
+import es.carteraconjunta.app.ui.componentes.Separador
 import es.carteraconjunta.app.ui.componentes.Tarjeta
 import es.carteraconjunta.app.ui.componentes.AyudaPlegada
+import es.carteraconjunta.app.ui.componentes.aSangre
+import es.carteraconjunta.app.ui.componentes.conNegritas
 import es.carteraconjunta.app.ui.componentes.importeEnPantalla
-import es.carteraconjunta.core.analisis.PrevisionDelMes
+import es.carteraconjunta.core.analisis.CifraDelMes
 import es.carteraconjunta.core.categorias.TotalesMes
 import es.carteraconjunta.core.inicio.AhorroPrevisto
 import es.carteraconjunta.core.modelo.Vista
@@ -78,20 +73,23 @@ fun recordarPresupuestosDelMes(app: AppConjunta, mes: YearMonth): State<Map<Vist
 }
 
 /**
- * Tarjeta de Inicio con el mes en curso de una vista: ingresos, gastos, ahorro e invertido y, si esa vista tiene un
- * presupuesto para el gasto total, cómo va y cuánto queda. Las cifras son las mismas de la pestaña Movimientos.
- * [totales] son las de la vista en [mes] (ver [recordarTotalesDelMes]), o null si aún se están calculando, y
- * [presupuesto], el de su gasto total (ver [recordarPresupuestosDelMes]). [alAbrir] lleva a esa pestaña: con «Ver
- * movimientos», a la lista del mes, y tocando una cifra, a los movimientos de esa cifra ya filtrados (ver
- * [IrAMovimientos]), de donde se vuelve a Inicio con atrás.
+ * El mes en curso de una vista, lo primero de Inicio: la frase que dice cómo va el gasto ([fraseDelMes]), su dibujo
+ * ([DibujoDelMes]) y debajo lo que ha entrado, lo que se ahorra y lo invertido; si la vista tiene un tope para el gasto
+ * total, cómo va. Las cifras son las mismas de la pestaña Movimientos. [totales] son las de la vista en [mes] (ver
+ * [recordarTotalesDelMes]), o null si aún se están calculando; [deLaVista], lo previsto y el dibujo del mes; y
+ * [presupuesto], el de su gasto total (ver [recordarPresupuestosDelMes]).
  *
- * Antes de cobrar, con [prevision] (la de «Próximos cargos» de la vista, la misma de esa tarjeta), dice cómo acabaría el
- * ahorro con lo que falta por entrar y la previsión de gasto a fin de mes ([AhorroPrevisto]): «Con la nómina del 28 y el
- * gasto previsto, el ahorro del mes acabaría en +412,50 €.». Si con eso el mes acaba en cero o más, un ahorro aún
- * negativo no se pinta en rojo: es que no se ha cobrado.
+ * Todo se toca: el dibujo lleva a los gastos del mes y cada cifra a sus movimientos, ya filtrados (ver [IrAMovimientos]);
+ * de ahí se vuelve a Inicio con atrás ([alAbrir] cambia de pestaña).
  *
- * Con los importes ocultos ([LocalImportesOcultos]) las cifras van tapadas y se quedan los porcentajes y las frases: la
- * parte de lo que entra que queda y lo gastado del presupuesto.
+ * Antes de cobrar, con lo que falta por entrar y la previsión de gasto a fin de mes ([AhorroPrevisto]), dice cómo acabaría
+ * el ahorro: «Con la nómina del 28 y el gasto previsto, el ahorro del mes acabaría en +413 €.».
+ *
+ * Sin ninguna cuenta en la vista ([hayCuentas]) no hay mes que contar, y se dice eso: «Ana aún no ha gastado nada» no se
+ * sabe si es verdad.
+ *
+ * En la vista conjunta no van las cifras: allí lo que entra son traspasos, que no son ingresos, y lo cuenta la sección de la
+ * cuenta conjunta, que va justo debajo.
  */
 @Composable
 fun TarjetaEsteMes(
@@ -100,80 +98,77 @@ fun TarjetaEsteMes(
     presupuesto: ProgresoPresupuesto?,
     modifier: Modifier = Modifier,
     alAbrir: (() -> Unit)? = null,
-    prevision: PrevisionDelMes? = null,
+    vista: Vista = Vista.TOTAL,
+    nombre: String = "",
+    deLaVista: InicioDeVista? = null,
+    hayCuentas: Boolean = true,
 ) {
-    val ocultos = LocalImportesOcultos.current
     val ir = abrirEnMovimientos(alAbrir)
-
-    val accion: (@Composable () -> Unit)? = if (alAbrir == null) {
-        null
-    } else {
-        // Con el texto alineado con el borde del contenido, como las cifras de debajo.
-        { AccionCabecera(stringResource(R.string.inicio_ver_movimientos), alPulsar = alAbrir) }
-    }
+    val abrir: (CifraDelMes) -> (() -> Unit)? = { cifra -> ir?.let { { it(DestinoMovimientos.Cifra(cifra, mes)) } } }
     Tarjeta(modifier, separacion = Espacio.l) {
-        CabeceraSeccion(stringResource(R.string.inicio_este_mes), icono = R.drawable.ic_movimientos, subtitulo = nombreMes(mes), accion = accion)
         // Mientras llegan las cifras no se pintan ceros, que parecerían un mes sin movimientos.
         if (totales == null) {
             Cargando(compacto = true)
-        } else {
-            val ahorro = remember(totales, prevision) { AhorroPrevisto.de(totales, prevision) }
-            ResumenMes(
-                totales,
-                ocultos,
-                alAbrir = ir?.let { { cifra -> it(DestinoMovimientos.Cifra(cifra, mes)) } },
-                antesDeCobrar = ahorro?.takeIf { it.antesDeCobrar }?.let { antesDeCobrar(it) },
-                previsto = ahorro?.let { { LineaPrevisto(it) } },
+            return@Tarjeta
+        }
+        if (!hayCuentas) {
+            Frase(
+                when (vista) {
+                    Vista.TOTAL -> stringResource(R.string.mes_sin_cuentas_total)
+                    Vista.CONJUNTA -> stringResource(R.string.mes_sin_cuentas_conjunta)
+                    else -> stringResource(R.string.mes_sin_cuentas_persona, nombre)
+                },
+            )
+            return@Tarjeta
+        }
+        val acumulado = deLaVista?.acumulado
+        Frase(
+            fraseDelMes(vista, nombre, totales.gastos, deLaVista?.habitual, deLaVista?.prevision?.hoy?.dayOfMonth ?: 1, deCategorias = totales.gastosDeCategorias),
+        )
+        if (acumulado != null && totales.gastos.centimos > 0) {
+            val alTocar = abrir(CifraDelMes.GASTOS)
+            val verGastos = stringResource(R.string.mes_ver_gastos)
+            DibujoDelMes(
+                acumulado,
+                deLaVista.habitual,
+                vista,
+                if (alTocar == null) Modifier else Modifier.clickable(interactionSource = null, indication = null, onClickLabel = verGastos, role = Role.Button, onClick = alTocar),
             )
         }
-        if (presupuesto != null) {
-            Separador()
-            PresupuestoDelMes(presupuesto)
+        val ahorro = remember(totales, deLaVista) { AhorroPrevisto.de(totales, deLaVista?.prevision) }
+        if (vista != Vista.CONJUNTA) {
+            val ver = stringResource(R.string.analisis_ver_movimientos)
+            Cifras(
+                listOfNotNull(
+                    Cifra(stringResource(R.string.mes_entra), importeEnPantalla(FormatoAnalisis.eurosRedondos(totales.ingresos)), accion = ver, alTocar = abrir(CifraDelMes.INGRESOS)),
+                    Cifra(
+                        stringResource(R.string.movimientos_ahorro),
+                        importeEnPantalla(FormatoAnalisis.eurosRedondosConSigno(totales.ahorro)),
+                        nota = ahorro?.takeIf { it.antesDeCobrar }?.let { antesDeCobrar(it) },
+                        accion = ver,
+                        alTocar = abrir(CifraDelMes.AHORRO),
+                    ),
+                    Cifra(stringResource(R.string.movimientos_invertido), importeEnPantalla(FormatoAnalisis.eurosRedondos(totales.invertido)), accion = ver, alTocar = abrir(CifraDelMes.INVERTIDO))
+                        .takeIf { totales.invertido.centimos > 0 },
+                ),
+            )
+            if (ahorro != null) LineaPrevisto(ahorro)
         }
+        if (presupuesto != null) PresupuestoDelMes(presupuesto, abrir(CifraDelMes.GASTOS))
     }
 }
 
 /**
- * El presupuesto del gasto total del mes de una vista, como lo pinta «Este mes» (y «Cuenta conjunta» en la vista conjunta,
- * donde va en su lugar). Con los importes ocultos, sin cifras.
+ * El tope del gasto total del mes de una vista, como lo pinta «Este mes» (y «Cuenta conjunta» en la vista conjunta, donde va
+ * en su lugar). Con los importes ocultos, sin cifras. Con [alTocar] lleva a los gastos del mes.
  */
 @Composable
-internal fun PresupuestoDelMes(presupuesto: ProgresoPresupuesto) {
-    if (LocalImportesOcultos.current) PresupuestoOculto(presupuesto) else ContenidoPresupuesto(presupuesto)
+internal fun PresupuestoDelMes(presupuesto: ProgresoPresupuesto, alTocar: (() -> Unit)? = null) = Column(Modifier.aSangre()) {
+    Separador()
+    FilaDeTope(presupuesto, alTocar = alTocar)
 }
 
-/** El presupuesto del gasto total sin importes: su nombre, el tanto por ciento gastado y la barra. */
-@Composable
-private fun PresupuestoOculto(progreso: ProgresoPresupuesto) {
-    val color = colorPresupuesto(progreso.estado)
-    Column(verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.presupuestos_total), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-            Text(
-                stringResource(R.string.presupuestos_porcentaje, progreso.porcentaje),
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
-                color = color,
-            )
-        }
-        BarraPresupuesto(progreso.porcentaje, color)
-    }
-}
-
-/**
- * Si el ahorro de [totales] es negativo solo porque aún falta lo que entra este mes: con la misma previsión que «Este mes»
- * de Inicio ([AhorroPrevisto], la de «Próximos cargos»). Así Movimientos, el análisis y la pantalla del ahorro lo pintan
- * en tinta el mismo día que Inicio dice «Aún falta la nómina», y no en rojo. Sin previsión (otro mes, aún calculándose),
- * false.
- */
-@Composable
-internal fun ahorroAntesDeCobrar(app: AppConjunta, vista: Vista, totales: TotalesMes?): Boolean {
-    if (totales == null || !totales.ahorro.esNegativo) return false
-    val inicio = es.carteraconjunta.app.destacados.recordarDestacadosDeInicio(app).value
-    return AhorroPrevisto.de(totales, inicio?.get(vista)?.prevision)?.antesDeCobrar == true
-}
-
-/** Lo que dice la baldosa del ahorro cuando aún es negativo pero el mes acaba bien: qué falta. */
+/** Lo que dice la cifra del ahorro cuando aún es negativo pero el mes acaba bien: qué falta. */
 @Composable
 private fun antesDeCobrar(ahorro: AhorroPrevisto): String = stringResource(
     when {
@@ -185,12 +180,12 @@ private fun antesDeCobrar(ahorro: AhorroPrevisto): String = stringResource(
 
 /**
  * Cómo acabaría el ahorro del mes, en una frase normal: «Con la nómina del 28 y el gasto previsto, el ahorro del mes
- * acabaría en +412,50 €.» (sin el día si llega con retraso del mes pasado: «la nómina que falta»). Debajo, plegado tras su
- * (i), cómo se calcula y en qué se diferencia del saldo previsto de «Próximos cargos».
+ * acabaría en +413 €.» (sin el día si llega con retraso del mes pasado: «la nómina que falta»), en euros redondos como las
+ * cifras de encima: es una previsión, y los céntimos dirían más de lo que se sabe. Debajo, plegado tras su (i), cómo se calcula y en qué se diferencia del saldo previsto de «Próximos cargos».
  */
 @Composable
 private fun LineaPrevisto(ahorro: AhorroPrevisto) {
-    val importe = importeEnPantalla(conSigno(ahorro.previsto))
+    val importe = importeEnPantalla(FormatoAnalisis.eurosRedondosConSigno(ahorro.previsto))
     val unico = ahorro.unico
     val dia = ahorro.diaDelUnico
     val frase = when {
@@ -203,7 +198,7 @@ private fun LineaPrevisto(ahorro: AhorroPrevisto) {
         else -> stringResource(R.string.inicio_mes_con_lo_que_entra, importe)
     }
     Column {
-        Text(frase, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
+        Text(remember(frase) { conNegritas(frase) }, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
         AyudaPlegada(stringResource(R.string.inicio_mes_previsto_ayuda), etiqueta = stringResource(R.string.inicio_mes_previsto_como))
     }
 }

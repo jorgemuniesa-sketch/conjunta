@@ -21,18 +21,16 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.math.BigDecimal
 import java.time.LocalDate
 
 /**
- * Lo que Inicio calcula fuera del hilo de la pantalla: las cifras de las cuatro vistas, la rentabilidad de cada una y
- * la evolución. Sin Android. Cifras inventadas y hechas a mano.
+ * Lo que Inicio y Cartera calculan fuera del hilo de la pantalla: las cifras de las cuatro vistas, lo que espera una
+ * decisión y la rentabilidad de cada una. Sin Android. Cifras inventadas y hechas a mano.
  */
 class EstadoInicioTest {
 
@@ -68,29 +66,39 @@ class EstadoInicioTest {
     )
 
     @Test
-    fun primeroSalenLasCifrasYDespuesLaRentabilidadEmpezandoPorLaVistaQueSeVe() = runTest {
-        val estados = estadosDeInicio(flowOf(datos), hoy) { Vista.P1 }.toList()
+    fun primeroSalenLasCifrasYDespuesLoQueEsperaUnaDecision() = runTest {
+        val estados = estadosDeInicio(flowOf(datos), hoy).toList()
 
-        // Un estado con las cifras, para pintar cuanto antes, y uno más por cada vista según llega su rentabilidad.
-        assertEquals(5, estados.size)
-        assertTrue(estados[0].rentabilidad.isEmpty())
-        assertEquals(setOf(Vista.P1), estados[1].rentabilidad.keys)
-        assertEquals(Vista.entries.toSet(), estados.last().rentabilidad.keys)
+        // Un estado con las cifras, para pintar cuanto antes, y otro con lo que espera una decisión en Cartera.
+        assertEquals(2, estados.size)
+        assertNull(estados[0].porDecidir)
+        // Como lo cuenta Cartera: aquí, la compra de un ETF que no está dado de alta.
+        val enCartera = EstadoCartera.porDecidir(datos, emptyList(), emptyList(), hoy, emptyList())
+        assertEquals(1, enCartera)
+        assertEquals(enCartera, estados[1].porDecidir)
 
-        // Las cifras y la rentabilidad de cada vista son las de Panel, y las cifras no cambian mientras llega lo demás.
+        // Las cifras de cada vista son las de Panel, y no cambian mientras llega lo demás.
         val valoracion = Panel.valorar(datos, hoy)
-        Vista.entries.forEach { vista ->
-            assertEquals(Panel.cifras(valoracion, datos.cuentas, vista, datos.nombres), estados[0].cifras[vista])
-            assertEquals(Panel.rentabilidadAnual(datos, valoracion, vista, hoy), estados.last().rentabilidad[vista])
-        }
-        assertNotNull(estados.last().rentabilidad[Vista.P1])
-        assertNull(estados.last().rentabilidad[Vista.CONJUNTA])
-        assertEquals(estados[0].cifras, estados.last().cifras)
+        Vista.entries.forEach { vista -> assertEquals(Panel.cifras(valoracion, datos.cuentas, vista, datos.nombres), estados[0].cifras[vista]) }
+        assertEquals(estados[0].cifras, estados[1].cifras)
+    }
+
+    @Test
+    fun laRentabilidadDeCarteraLlegaVistaAVistaEmpezandoPorLaQueSeVe() = runTest {
+        val pasos = rentabilidadesDeCartera(flowOf(datos), hoy) { Vista.P1 }.toList()
+
+        assertEquals(4, pasos.size)
+        assertEquals(setOf(Vista.P1), pasos[0].keys)
+        assertEquals(Vista.entries.toSet(), pasos.last().keys)
+        val valoracion = Panel.valorar(datos, hoy)
+        Vista.entries.forEach { vista -> assertEquals(Panel.rentabilidadAnual(datos, valoracion, vista, hoy), pasos.last()[vista]) }
+        assertNotNull(pasos.last()[Vista.P1])
+        assertNull(pasos.last()[Vista.CONJUNTA])
     }
 
     @Test
     fun lasCifrasCuentanSiempreLasComprasDeducidas() = runTest {
-        val p1 = estadosDeInicio(flowOf(datos), hoy) { Vista.TOTAL }.toList().last().cifras.getValue(Vista.P1)
+        val p1 = estadosDeInicio(flowOf(datos), hoy).toList().last().cifras.getValue(Vista.P1)
         // 10 de partida y 10 compradas hoy, a 110 €: 2.200 €. Invertido: 800 € de partida y 1.100 € de la compra.
         assertEquals(Dinero(220_000), p1.valor)
         assertEquals(Dinero(190_000), p1.invertido)
@@ -100,44 +108,14 @@ class EstadoInicioTest {
     fun conElDiaDeAyerLaCompraDeHoyNoCuenta() = runTest {
         // Por eso Inicio vuelve a calcular al cambiar el día (recordarHoy): una pantalla abierta desde ayer dejaría fuera
         // la compra de hoy y no daría lo mismo que el otro móvil con los mismos datos.
-        val ayer = estadosDeInicio(flowOf(datos), hoy.minusDays(1)) { Vista.TOTAL }.first().cifras.getValue(Vista.P1)
-        val deHoy = estadosDeInicio(flowOf(datos), hoy) { Vista.TOTAL }.first().cifras.getValue(Vista.P1)
+        val ayer = estadosDeInicio(flowOf(datos), hoy.minusDays(1)).first().cifras.getValue(Vista.P1)
+        val deHoy = estadosDeInicio(flowOf(datos), hoy).first().cifras.getValue(Vista.P1)
         assertEquals(Dinero(80_000), ayer.invertido)
         assertNotEquals(ayer.valor, deHoy.valor)
     }
 
     @Test
-    fun laEvolucionSaleOrdenadaPorFechaYMontadaParaCadaVista() = runTest {
-        val estado = estadosDeInicio(flowOf(datos), hoy) { Vista.TOTAL }.first()
-
-        assertEquals(
-            listOf(LocalDate.parse("2026-09-29"), LocalDate.parse("2026-09-30")),
-            estado.evolucionCartera.getValue(Vista.TOTAL).map { it.fecha },
-        )
-        // En el total, valor e invertido; en cada persona, su valor; la conjunta no tiene cartera.
-        assertEquals(listOf(Dinero(100), Dinero(90)), estado.evolucionCartera.getValue(Vista.TOTAL).first().valores)
-        assertEquals(listOf(Dinero(60)), estado.evolucionCartera.getValue(Vista.P1).first().valores)
-        assertEquals(listOf(Dinero(100)), estado.evolucionCartera.getValue(Vista.P2).last().valores)
-        assertTrue(estado.evolucionCartera.getValue(Vista.CONJUNTA).isEmpty())
-    }
-
-    @Test
-    fun cadaPuntoDeLaCarteraLlevaLoAportadoEseDiaPorLasPersonasDeLaVista() = runTest {
-        // La compra de hoy cae después de la última foto: no se marca. Una de Ana el día 30, sí; y en la vista de Luis, no.
-        val conCompra = datos.copy(
-            compras = datos.compras + Compra(
-                "m2", Persona.P1, world, "plan", LocalDate.parse("2026-09-30"), Dinero(5_000), BigDecimal("100"),
-                LocalDate.parse("2026-09-30"), BigDecimal("0.5"), AsignacionCompra.PLAN,
-            ),
-        )
-        val estado = estadosDeInicio(flowOf(conCompra), hoy) { Vista.TOTAL }.first()
-        assertEquals(listOf(Dinero.CERO, Dinero(5_000)), estado.evolucionCartera.getValue(Vista.TOTAL).map { it.aportado })
-        assertEquals(listOf(Dinero.CERO, Dinero(5_000)), estado.evolucionCartera.getValue(Vista.P1).map { it.aportado })
-        assertEquals(listOf(Dinero.CERO, Dinero.CERO), estado.evolucionCartera.getValue(Vista.P2).map { it.aportado })
-    }
-
-    @Test
-    fun alCambiarLosDatosLaRentabilidadAnteriorSeSigueViendoHastaQueLlegaLaNueva() = runTest {
+    fun alCambiarLosDatosLoAnteriorSeSigueViendoHastaQueLlegaLoNuevo() = runTest {
         val sinCompra = datos.copy(compras = emptyList())
         // El segundo cambio llega cuando el primero ya está calculado del todo.
         val cambios = flow {
@@ -145,32 +123,24 @@ class EstadoInicioTest {
             delay(1)
             emit(datos)
         }
-        val estados = estadosDeInicio(cambios, hoy) { Vista.P1 }.toList()
+        val estados = estadosDeInicio(cambios, hoy).toList()
+        assertEquals(4, estados.size)
+        // El primer estado de los datos nuevos ya trae sus cifras y, de lo que espera una decisión, lo que había.
+        assertEquals(Panel.cifras(Panel.valorar(datos, hoy), datos.cuentas, Vista.P1, datos.nombres), estados[2].cifras[Vista.P1])
+        assertNotEquals(estados[1].cifras, estados[2].cifras)
+        assertEquals(estados[1].porDecidir, estados[2].porDecidir)
 
-        assertEquals(10, estados.size)
-        // El primer estado de los datos nuevos ya trae sus cifras, y de rentabilidad, la que había.
-        assertEquals(
-            Panel.cifras(Panel.valorar(sinCompra, hoy), sinCompra.cuentas, Vista.P1, sinCompra.nombres),
-            estados[4].cifras[Vista.P1],
-        )
-        assertEquals(
-            Panel.cifras(Panel.valorar(datos, hoy), datos.cuentas, Vista.P1, datos.nombres),
-            estados[5].cifras[Vista.P1],
-        )
-        assertNotEquals(estados[4].cifras, estados[5].cifras)
-        assertEquals(estados[4].rentabilidad, estados[5].rentabilidad)
-        assertEquals(Vista.entries.toSet(), estados[5].rentabilidad.keys)
-    }
-
-    @Test
-    fun alVolverAEmpezarLaRentabilidadQueYaSeVeiaSigueDesdeElPrimerEstado() = runTest {
-        val yaVista = estadosDeInicio(flowOf(datos), hoy) { Vista.P1 }.toList().last().rentabilidad
-
-        val estados = estadosDeInicio(flowOf(datos), hoy, rentabilidadAnterior = { yaVista }) { Vista.P1 }.toList()
-
-        assertEquals(5, estados.size)
-        assertEquals(yaVista, estados.first().rentabilidad)
-        assertEquals(yaVista, estados.last().rentabilidad)
+        // Con la rentabilidad, igual: la de cada vista cambia cuando llega la suya. Aquí, porque sube el precio.
+        val sube = flow {
+            emit(datos)
+            delay(1)
+            emit(datos.copy(precios = datos.precios.dropLast(1) + Precio(world, hoy, BigDecimal("130"), FuentePrecio.EODHD)))
+        }
+        val rentabilidades = rentabilidadesDeCartera(sube, hoy) { Vista.P1 }.toList()
+        assertEquals(8, rentabilidades.size)
+        assertEquals(Vista.entries.toSet(), rentabilidades[4].keys)
+        assertEquals(rentabilidades[3][Vista.TOTAL], rentabilidades[4][Vista.TOTAL])
+        assertNotEquals(rentabilidades[3][Vista.TOTAL], rentabilidades.last()[Vista.TOTAL])
     }
 
     private fun cuenta(id: String, titular: Titular, leida: Long?, estado: EstadoCuenta = EstadoCuenta.ACTIVA) = CuentaE(

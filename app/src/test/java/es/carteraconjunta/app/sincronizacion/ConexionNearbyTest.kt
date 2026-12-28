@@ -145,6 +145,26 @@ class ConexionNearbyTest {
         conectadosConPapelesDistintos()
     }
 
+    /**
+     * Nearby le da otro identificador al otro móvil si vuelve a anunciarse. Si pasa mientras una conexión con el de antes se
+     * queda a medias, al soltarla se pide al nuevo: antes se perdía el turno y solo quedaba esperar a que pidiera él.
+     */
+    @Test
+    fun siElOtroCambiaDeIdentificadorConUnaConexionAMediasSePideAlNuevo() {
+        aire.ve = { quien, _ -> quien == clienteA }
+        aire.resultadosPerdidos = 1
+        empezar(a)
+        empezar(b)
+        aire.avanzar(3_000)
+        b.dejarDeBuscar()
+        val conNuevoId = CompletableDeferred<ConexionEstablecida>()
+        val b2 = ConexionNearby(aire.movil("CCCC"), ConexionNearby.SERVICIO_EMPAREJAR, conNuevoId, nombre = "ffffbbbbffff")
+        empezar(b2)
+        aire.avanzar(ConexionNearby.ESPERA_RESULTADO_MS + 10_000)
+        assertTrue("no se ha pedido al nuevo", conectadoA.isCompleted && conNuevoId.isCompleted)
+        b2.terminar()
+    }
+
     @Test
     fun sinElOtroNoSeVeANadie() {
         empezar(a)

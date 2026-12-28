@@ -1,46 +1,20 @@
 package es.carteraconjunta.app.objetivos
 
 import androidx.annotation.DrawableRes
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.ProgressBarRangeInfo
-import androidx.compose.ui.semantics.progressBarRangeInfo
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
 import es.carteraconjunta.app.ui.Conjunta
-import es.carteraconjunta.app.ui.Movimiento
-import es.carteraconjunta.app.ui.componentes.esOscuro
+import es.carteraconjunta.app.ui.componentes.BarraProgreso
 import es.carteraconjunta.app.ui.componentes.LocalCalculo
 import es.carteraconjunta.app.ui.componentes.importeEnPantalla
 import es.carteraconjunta.app.ui.graficos.Formato
@@ -81,18 +55,6 @@ internal fun dibujo(icono: IconoObjetivo): Int = when (icono) {
     IconoObjetivo.ESTUDIOS -> R.drawable.ic_objetivo_estudios
 }
 
-/** El color de cada dibujo: el de la marca para la meta y, para los demás, uno de las series de los gráficos. */
-@Composable
-@ReadOnlyComposable
-internal fun colorDe(icono: IconoObjetivo): Color = when (icono) {
-    IconoObjetivo.META -> MaterialTheme.colorScheme.primary
-    IconoObjetivo.CASA -> Conjunta.colores.serie(1)
-    IconoObjetivo.COLCHON -> Conjunta.colores.serie(4)
-    IconoObjetivo.VIAJE -> Conjunta.colores.serie(2)
-    IconoObjetivo.COCHE -> Conjunta.colores.serie(3)
-    IconoObjetivo.ESTUDIOS -> Conjunta.colores.serie(5)
-}
-
 @Composable
 internal fun nombreDe(icono: IconoObjetivo): String = stringResource(
     when (icono) {
@@ -105,51 +67,10 @@ internal fun nombreDe(icono: IconoObjetivo): String = stringResource(
     },
 )
 
-/** El color con el que se pinta el progreso: el del objetivo y, cuando está conseguido, el positivo. */
+/** La barra de un objetivo: se llena hasta lo conseguido y no pasa de llena. */
 @Composable
-@ReadOnlyComposable
-internal fun colorDelProgreso(progreso: ProgresoObjetivo): Color =
-    if (progreso.cumplido) Conjunta.colores.positivo else colorDe(progreso.objetivo.icono)
-
-/**
- * La barra de un objetivo: se llena hasta lo conseguido y no pasa de llena. Con algo conseguido, por poco que sea, se
- * ve al menos un punto. Al cambiar el progreso se mueve con suavidad.
- */
-@Composable
-internal fun BarraObjetivo(progreso: ProgresoObjetivo, modifier: Modifier = Modifier, alto: Dp = 8.dp) {
-    val color = colorDelProgreso(progreso)
-    val fraccion by animateFloatAsState(progreso.fraccion, tween(Movimiento.GRAFICO, easing = Movimiento.Llegada), label = "progreso")
-    Box(
-        modifier
-            .fillMaxWidth()
-            .height(alto)
-            .clip(CircleShape)
-            .background(color.copy(alpha = if (esOscuro()) 0.22f else 0.14f))
-            .drawBehind {
-                if (fraccion > 0f) {
-                    val ancho = (size.width * fraccion).coerceAtLeast(size.height)
-                    drawRoundRect(color, size = Size(ancho, size.height), cornerRadius = CornerRadius(size.height / 2))
-                }
-            }
-            .semantics { progressBarRangeInfo = ProgressBarRangeInfo(progreso.fraccion, 0f..1f) },
-    )
-}
-
-/** La marca de un objetivo conseguido: una marca de verificación y la palabra, en el color positivo. Sin más fiesta. */
-@Composable
-internal fun MarcaConseguido(modifier: Modifier = Modifier) {
-    val c = Conjunta.colores
-    Surface(color = c.positivoSuave, contentColor = c.positivo, shape = CircleShape, modifier = modifier) {
-        Row(Modifier.padding(start = 6.dp, end = 10.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(painterResource(R.drawable.ic_check_circulo), contentDescription = null, modifier = Modifier.size(16.dp))
-            Text(
-                stringResource(R.string.objetivos_conseguido),
-                style = MaterialTheme.typography.labelMedium,
-                modifier = Modifier.padding(start = 4.dp),
-            )
-        }
-    }
-}
+internal fun BarraObjetivo(progreso: ProgresoObjetivo, modifier: Modifier = Modifier, alto: Dp = 8.dp) =
+    BarraProgreso(progreso.fraccion, Conjunta.colores.acento, modifier, alto)
 
 internal fun nombreDeCuenta(cuenta: Cuenta): String = cuenta.alias?.takeIf { it.isNotBlank() } ?: cuenta.nombre
 

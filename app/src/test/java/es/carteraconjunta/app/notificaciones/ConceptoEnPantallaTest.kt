@@ -16,6 +16,7 @@ import es.carteraconjunta.app.notificaciones.DatosNotificaciones.TR_LUIS
 import es.carteraconjunta.app.notificaciones.DatosNotificaciones.leida
 import es.carteraconjunta.app.notificaciones.DatosNotificaciones.sinTexto
 import es.carteraconjunta.app.ui.TemaConjunta
+import es.carteraconjunta.app.ui.esperarTexto
 import es.carteraconjunta.app.ui.graficos.Formato
 import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.notificaciones.FuenteNotificacion
@@ -55,9 +56,7 @@ class ConceptoEnPantallaTest {
         runBlocking { DatosNotificaciones.cuentas(app.db) }
     }
 
-    private fun esperar(texto: String) {
-        pantalla.waitUntil(timeoutMillis = 10_000) { pantalla.onAllNodesWithText(texto, substring = true).fetchSemanticsNodes().isNotEmpty() }
-    }
+    private fun esperar(texto: String) = pantalla.esperarTexto(texto, subcadena = true)
 
     private fun guardar(vararg movimientos: es.carteraconjunta.core.modelo.Movimiento) = runBlocking {
         RepositorioBancos(app.db, { app.preferencias.origen }, app::ahora).guardarMovimientos(movimientos.first().cuentaId, movimientos.toList())
@@ -72,8 +71,8 @@ class ConceptoEnPantallaTest {
         assertEquals("Pago con tarjeta · MERCADONA", runBlocking { app.db.bancos().movimientos(TR_ANA, listOf("h:pago")) }.single().description)
 
         pantalla.setContent { TemaConjunta { PantallaMovimientos(app) } }
-        esperar("Pago con tarjeta · MERCADONA")
-        pantalla.onNodeWithText("Pago con tarjeta · MERCADONA").performClick()
+        esperar("Mercadona")
+        pantalla.onNodeWithText("Mercadona").performClick()
         esperar("Según la notificación de Trade Republic del ${Formato.fechaCorta(hoy)}, 13:42")
         // Con su categoría por la palabra del comercio, como cualquier otro.
         esperar("Supermercado")

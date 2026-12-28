@@ -28,6 +28,7 @@ App de Android para seguir nuestro dinero conjunto: cartera de ETF, cuentas de I
 | Versión 3 · Cuarta tanda | Hecha (base de datos versión 8, mismas tablas): 32 categorías (ocio, viajes, coche, vivienda, luz, agua y gas, ropa, cuidado personal, deporte, educación, mascotas, regalos, comisiones, ayudas y ventas), unas 1.590 palabras clave y todo se clasifica solo; revisión completa de la app con tres fallos arreglados |
 | Versión 3 · Quinta tanda | Hecha (base de datos versión 8): el comercio de Trade Republic por sus notificaciones en el móvil, calendario a 60 días, vuestro colchón, gasto del día a día y presupuestos de Hogar a luz, agua y gas. Falta ver los textos reales de las notificaciones de Trade Republic |
 | Versión 3 · Estabilidad y rediseño | Hecho: el cierre al abrir un movimiento arreglado, registro local de cierres, recorrido de humo por toda la app y el rediseño «Pino y salvia» de todas las pantallas (guía en `docs/DISENO.md`). Falta verlo en los móviles |
+| Versión 4 · «Dos tintas» | La app rehecha desde cero por fuera (guía en `docs/DISENO.md`), emparejar y sincronizar con un solo botón por Bluetooth y por la wifi a la vez, tres pestañas y Ajustes más corto |
 
 ## Instalación y actualizaciones
 
@@ -127,18 +128,18 @@ Cada fusión a `main` publica una APK firmada en *Releases*. Se descarga directa
 | Cada 90 días | Cada uno | Renovar el permiso de su Trade Republic cuando la app avise: tocar la cuenta en *Inicio* → *Reconectar* |
 | Cada 180 días | jorge | Renovar el permiso de la Ibercaja conjunta igual. Los movimientos y la sesión nueva llegan al otro móvil la próxima vez que sincronicéis, estando juntos o en la wifi de casa |
 | Cada mes | Uno de los dos | *Ajustes* → *Copias de los datos* → *Exportar datos* y guardar el archivo fuera del móvil |
-| Cada año (o al caducar) | jorge | Renovar el token de EODHD y pegarlo en *Ajustes* → *Precios de los ETF* |
+| Cada año (o al caducar) | jorge | Renovar el token de EODHD y pegarlo en *Ajustes* → *Claves* |
 | Cada mes | Claude o jorge | Revisar y fusionar el PR de Dependabot si CI está en verde |
 
 ### Si se pierde o se cambia un móvil
 
 1. En el panel de Enable Banking, el dueño de cada clave genera una clave nueva para su aplicación y descarga el `.pem`.
 2. En el móvil nuevo: instalar la APK, primer arranque, importar la clave nueva y emparejar con el otro móvil (o restaurar la última exportación).
-3. Volver a conectar los bancos de esa persona desde *Inicio* → *Cuentas* → *Gestionar*.
+3. Volver a conectar los bancos de esa persona desde *Inicio* → *Cuentas y bancos* (abajo).
 
 ### Claves y direcciones
 
 - **Firma de la APK:** copia en `Documents\conjunta-firma` del PC de jorge y como secretos `ANDROID_KEYSTORE_*` de GitHub Actions. Sin ella no se puede publicar una actualización que se instale encima: guardarla en un gestor de contraseñas o un USB.
 - **Enable Banking:** una aplicación por persona en modo *Production* restringido, con las *Redirect URLs* `https://localhost/vuelta` y `https://jorgemuniesa-sketch.github.io/conjunta-legal/vuelta.html`.
 - **Páginas públicas** (privacidad, condiciones y vuelta del banco): repositorio público [`conjunta-legal`](https://github.com/jorgemuniesa-sketch/conjunta-legal), servido con GitHub Pages. No contiene datos.
-- **Ninguna clave va nunca en el código, en GitHub ni por chat**: el `.pem` y el token se importan en *Ajustes* (*Claves de los bancos* y *Precios de los ETF*) y viajan al otro móvil solo por el emparejamiento cifrado.
+- **Ninguna clave va nunca en el código, en GitHub ni por chat**: el `.pem` y el token se importan en *Ajustes* (*Claves*) y viajan al otro móvil solo por el emparejamiento cifrado.

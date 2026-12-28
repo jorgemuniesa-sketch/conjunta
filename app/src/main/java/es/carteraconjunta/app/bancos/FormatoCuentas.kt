@@ -1,11 +1,12 @@
 package es.carteraconjunta.app.bancos
 
+import androidx.compose.ui.text.font.FontWeight
+import es.carteraconjunta.app.ui.componentes.CirculosDeFila
+import es.carteraconjunta.app.ui.componentes.Dato
+import es.carteraconjunta.app.ui.componentes.vistaDe
 import es.carteraconjunta.core.banco.NombreCuenta
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -15,21 +16,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
 import es.carteraconjunta.app.datos.db.CuentaE
 import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
-import es.carteraconjunta.app.ui.componentes.IconoCirculo
 import es.carteraconjunta.app.ui.componentes.alineadoConPrimeraLinea
-import es.carteraconjunta.app.ui.componentes.colorBaldosa
 import es.carteraconjunta.core.Fechas
 import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.banco.TiempoDicho
@@ -119,16 +115,10 @@ private const val MINUTO_MS = 60_000L
 internal fun bancoYCifras(cuenta: CuentaE): String =
     cuenta.ibanLast4?.takeIf { it.isNotBlank() }?.let { stringResource(R.string.bancos_iban, cuenta.bank, it) } ?: cuenta.bank
 
-/** Iconos genéricos: un edificio para los bancos y una gráfica para el bróker, sin logos de marcas. */
+/** De quién es una cuenta, con los dos círculos: el banco y el nombre van escritos al lado. */
 @Composable
-internal fun IconoCuenta(cuenta: CuentaE, tamano: Dp, modifier: Modifier = Modifier) {
-    val broker = FormatoCuentas.esBroker(cuenta)
-    IconoCirculo(
-        if (broker) R.drawable.ic_cat_inversion else R.drawable.ic_cuentas,
-        if (broker) Conjunta.colores.serie(1) else MaterialTheme.colorScheme.primary,
-        modifier,
-        tamano = tamano,
-    )
+internal fun IconoCuenta(cuenta: CuentaE, modifier: Modifier = Modifier) {
+    CirculosDeFila(vistaDe(Titular.deId(cuenta.owner)), modifier)
 }
 
 /** Nombre que se enseña de un titular. */
@@ -147,7 +137,7 @@ internal fun textoAviso(aviso: AvisoCuenta): String = when (aviso) {
     AvisoCuenta.Error -> stringResource(R.string.bancos_aviso_error)
 }
 
-/** El aviso de una cuenta en su fila: un icono y una línea en ámbar, que dicen lo que pasa sin depender del color. */
+/** El aviso de una cuenta en su fila: un icono y una línea en ciruela, que dicen lo que pasa sin depender del color. */
 @Composable
 internal fun LineaAviso(aviso: AvisoCuenta, modifier: Modifier = Modifier) {
     val color = Conjunta.colores.atencion
@@ -163,7 +153,7 @@ internal fun LineaAviso(aviso: AvisoCuenta, modifier: Modifier = Modifier) {
 }
 
 /**
- * El plazo del permiso del banco en una baldosa: con la marca verde si va bien; si hay que renovarlo, en ámbar, con el
+ * El plazo del permiso del banco en una fila: con su marca si va bien; si hay que renovarlo, en ciruela, con el
  * icono de aviso y la frase que lo dice.
  */
 @Composable
@@ -171,31 +161,21 @@ internal fun EstadoPermiso(cuenta: CuentaE, ahora: Long, modifier: Modifier = Mo
     val aviso = FormatoCuentas.aviso(cuenta, ahora)
     val renovar = aviso != null
     val hasta = cuenta.consentUntil
+    val vigente = hasta?.takeIf { aviso != AvisoCuenta.Caducada }
     val texto = when {
         aviso == AvisoCuenta.Caducada -> stringResource(R.string.bancos_permiso_caducado)
-        hasta != null -> FormatoCuentas.diasRestantes(hasta, ahora).let { dias ->
-            pluralStringResource(R.plurals.bancos_permiso_hasta, dias, FormatoCuentas.fecha(hasta), dias)
-        }
+        vigente != null -> stringResource(R.string.bancos_permiso_hasta, FormatoCuentas.fecha(vigente))
         else -> stringResource(R.string.bancos_permiso_sin_fecha)
     }
-    val c = Conjunta.colores
-    val color = if (renovar) c.atencion else c.positivo
-    Row(
-        modifier
-            .fillMaxWidth()
-            .clip(MaterialTheme.shapes.medium)
-            .background(if (renovar) c.atencionSuave else colorBaldosa())
-            .padding(horizontal = Espacio.m, vertical = Espacio.m)
-            .semantics(mergeDescendants = true) {},
-        verticalAlignment = Alignment.Top,
-        horizontalArrangement = Arrangement.spacedBy(Espacio.m),
-    ) {
-        Icon(
-            painterResource(if (renovar) R.drawable.ic_error_circulo else R.drawable.ic_check_circulo),
-            contentDescription = null,
-            tint = color,
-            modifier = Modifier.alineadoConPrimeraLinea(MaterialTheme.typography.bodyMedium, 20.dp).size(20.dp),
-        )
-        Text(texto, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
-    }
+    Dato(
+        stringResource(R.string.bancos_permiso),
+        texto,
+        modifier,
+        detalle = vigente?.let { FormatoCuentas.diasRestantes(it, ahora) }?.let { pluralStringResource(R.plurals.bancos_permiso_quedan, it, it) },
+        extra = if (renovar) {
+            { Text(stringResource(R.string.bancos_permiso_renovar), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold, color = Conjunta.colores.atencion) }
+        } else {
+            null
+        },
+    )
 }

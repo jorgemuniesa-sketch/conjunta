@@ -73,9 +73,9 @@ data class Filtro(
     fun fechas(hoy: LocalDate): Pair<LocalDate?, LocalDate?> =
         periodo.rango(hoy) ?: if (periodo == Periodo.PERSONALIZADO) desde to hasta else null to null
 
-    /** Cuántos filtros, además de la vista y el periodo, están puestos (para el aviso de «Quitar filtros»). */
+    /** Cuántos de «Más filtros» están puestos: sin contar la vista, el periodo ni el texto, que se ven y se quitan aparte. */
     val filtrosExtra: Int
-        get() = listOf(texto.isNotBlank(), cuentas.isNotEmpty(), categorias.isNotEmpty(), etiquetas.isNotEmpty(),
+        get() = listOf(cuentas.isNotEmpty(), categorias.isNotEmpty(), etiquetas.isNotEmpty(),
             tipos.isNotEmpty(), minimo != null, maximo != null).count { it }
 }
 

@@ -16,6 +16,7 @@ import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.movimientos.DestinoMovimientos
 import es.carteraconjunta.app.ui.TemaConjunta
 import es.carteraconjunta.app.ui.componentes.LocalImportesOcultos
+import es.carteraconjunta.app.ui.esperarTexto
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.analisis.ClasePrevisto
@@ -130,7 +131,7 @@ class TarjetasDestacadosTest {
     @Test
     fun cadaDestacadoLlevaASusMovimientos() {
         val gastos = DestinoMovimientos.Cifra(CifraDelMes.GASTOS, octubre)
-        assertEquals(gastos, destinoDe(Destacado.RitmoDeGasto(Dinero(45_104), Dinero(17_579), 4, Categoria.OTROS_GASTOS), octubre))
+        assertEquals(gastos, destinoDe(Destacado.RitmoDeGasto(Dinero(45_104), Dinero(17_579), 4, Destacado.CategoriaDesviada(Categoria.OTROS_GASTOS, Dinero(45_104), Dinero(17_579))), octubre))
         assertEquals(gastos, destinoDe(Destacado.PresupuestoSuperado(null, Dinero(3), Dinero(2)), octubre))
         assertEquals(
             DestinoMovimientos.DeCategoria(Categoria.COMPRAS, octubre),
@@ -166,19 +167,19 @@ class TarjetasDestacadosTest {
             Destacado.IngresoRetrasado("NOMINA EMPRESA INVENTADA SL", "nomina", Dinero(224_000), false, octubre.atDay(1)) to
                 ("Nomina Empresa Inventada aún no ha llegado" to "Se esperaba el día 1: 2.240,00\u00A0€"),
             Destacado.RitmoDeGasto(Dinero(115_001), Dinero(97_520), 6) to
-                ("Este mes se gasta un 18\u00A0% más de lo habitual" to "1.150,01\u00A0€ hasta hoy; lo habitual a estas alturas, 975,20\u00A0€"),
+                ("Este mes se gasta un 18\u00A0% más de lo habitual" to "1.150,01\u00A0€ hasta hoy, con recibos; suelen ser 975,20\u00A0€"),
             Destacado.RitmoDeGasto(Dinero(81_200), Dinero(97_520), 6) to
-                ("Este mes se gasta un 17\u00A0% menos de lo habitual" to "812,00\u00A0€ hasta hoy; lo habitual a estas alturas, 975,20\u00A0€"),
+                ("Este mes se gasta un 17\u00A0% menos de lo habitual" to "812,00\u00A0€ hasta hoy, con recibos; suelen ser 975,20\u00A0€"),
             // Lo que vio el dueño, dicho una sola vez y con la categoría dentro.
-            Destacado.RitmoDeGasto(Dinero(45_104), Dinero(17_579), 4, Categoria.OTROS_GASTOS) to
+            Destacado.RitmoDeGasto(Dinero(45_104), Dinero(17_579), 4, Destacado.CategoriaDesviada(Categoria.OTROS_GASTOS, Dinero(45_104), Dinero(17_579))) to
                 (
                     "Este mes se gasta un 157\u00A0% más de lo habitual" to
-                        "451,04\u00A0€ hasta hoy; lo habitual a estas alturas, 175,79\u00A0€. Sobre todo en Otros gastos"
+                        "451,04\u00A0€ hasta hoy, con recibos; suelen ser 175,79\u00A0€. Sobre todo en Otros gastos"
                     ),
             Destacado.CategoriaDesviada(Categoria.COMPRAS, Dinero(31_250), Dinero(17_230)) to
-                ("Compras: 140,20\u00A0€ más de lo habitual" to "312,50\u00A0€ hasta hoy; lo habitual a estas alturas, 172,30\u00A0€"),
+                ("Compras: 140,20\u00A0€ más de lo habitual" to "312,50\u00A0€ hasta hoy; suelen ser 172,30\u00A0€"),
             Destacado.CategoriaDesviada(Categoria.SUPERMERCADO, Dinero(9_410), Dinero(15_870)) to
-                ("Supermercado: 64,60\u00A0€ menos de lo habitual" to "94,10\u00A0€ hasta hoy; lo habitual a estas alturas, 158,70\u00A0€"),
+                ("Supermercado: 64,60\u00A0€ menos de lo habitual" to "94,10\u00A0€ hasta hoy; suelen ser 158,70\u00A0€"),
             Destacado.RecurrenteNuevo("CANAL INVENTADO PLUS", Categoria.SUSCRIPCIONES, Dinero(899)) to
                 ("Nuevo cargo de cada mes: Canal Inventado Plus" to "8,99\u00A0€ al mes, 107,88\u00A0€ al año"),
             Destacado.CierreDelMesAnterior(YearMonth.of(2026, 9), Dinero(304_000), Dinero(260_790), java.math.BigDecimal("14.2")) to
@@ -257,20 +258,20 @@ class TarjetasDestacadosTest {
         hay("Hasta el 31\u00A0oct")
         hay("Quedan 6 cargos")
         // 36,00 + 74,10 + 10,99 + 52,30 + 47,10 + 8,99, con dos importes aproximados.
-        hay("≈ 229,48\u00A0€")
+        hay("≈\u00A0-229,48\u00A0€")
         hay("Telefono Inventado")
-        hay("Cuenta de casa inventada · con retraso")
+        hay("lun 5 · Cuenta de casa inventada · con retraso")
         hay("Electrica Inventada Recibo Luz")
-        hay("≈ 74,10\u00A0€")
+        hay("≈\u00A0-74,10\u00A0€")
         hay("Musica Inventada")
-        hay("Cuenta inventada de Ana")
+        hay("dom 11 · Cuenta inventada de Ana")
         hay("Gas Inventado Recibo")
         noHay("Agua Inventada")
         noHay("Canal Inventado Plus")
 
         pantalla.onNodeWithText("y 2 más").performClick()
         hay("Agua Inventada")
-        hay("Cuenta de casa inventada · cada 3 meses")
+        pantalla.esperarTexto("Cuenta de casa inventada · cada 3 meses", subcadena = true)
         hay("Canal Inventado Plus")
         pantalla.onNodeWithText("Ver menos").performClick()
         noHay("Canal Inventado Plus")
@@ -285,16 +286,17 @@ class TarjetasDestacadosTest {
         hay("+2.240,00\u00A0€")
         hay("Saldo previsto a fin de mes")
         // -50,09 € en la cuenta de casa y 8.146,41 € en la de Ana.
-        hay("≈ 8.096,32\u00A0€")
+        hay("≈\u00A08.096,32\u00A0€")
         hay("Hoy, 6.085,80\u00A0€")
         hay(frase("Cuenta de casa inventada se quedaría en negativo el día 15: hasta -50,09\u00A0€"))
     }
 
     @Test
-    fun unSoloCargoVaEnSingularYSinCargosSeDiceQueNoQuedan() {
+    fun unSoloCargoNoSeSumaYSinCargosSeDiceQueNoQuedan() {
         var datos by mutableStateOf(vista(cargos = cargos.take(1)))
         pantalla.setContent { TemaConjunta { ProximosCargosDeVista(datos) } }
-        hay("Queda 1 cargo")
+        hay("Telefono Inventado")
+        noHay("Queda 1 cargo")
         noHay("y 2 más")
 
         datos = vista(cargos = emptyList())
@@ -330,7 +332,6 @@ class TarjetasDestacadosTest {
                 }
             }
         }
-        hay("Queda 1 cargo")
         hay("Telefono Inventado")
         hay(frase("Cuenta inventada está en negativo: -25,00\u00A0€"))
         // Lo dice el pie de «Próximos cargos», que está a la vista: «Destacado» no lo repite.
@@ -340,15 +341,29 @@ class TarjetasDestacadosTest {
         noHay("Destacado")
         noHay("Próximos cargos")
         vista = Vista.CONJUNTA
-        hay("Queda 1 cargo")
+        hay("Telefono Inventado")
     }
 
     /** Espera a que haya en pantalla un texto: los datos llegan de Room y se calculan fuera del hilo de la pantalla. */
-    private fun hay(texto: String) {
-        pantalla.waitUntil(timeoutMillis = 10_000) { pantalla.onAllNodesWithText(texto).fetchSemanticsNodes().isNotEmpty() }
-    }
+    private fun hay(texto: String) = pantalla.esperarTexto(texto)
 
-    private fun noHay(texto: String) {
-        pantalla.waitUntil(timeoutMillis = 10_000) { pantalla.onAllNodesWithText(texto).fetchSemanticsNodes().isEmpty() }
+    private fun noHay(texto: String) = pantalla.esperarTexto(texto, falta = true)
+
+    /** A primeros de enero, una nómina que se esperaba el 30 de diciembre se dice con su mes: «el día 30» sería el de enero. */
+    @Test
+    fun unIngresoQueSeEsperabaElMesPasadoSeDiceConSuFecha() {
+        val nominaDeDiciembre = Destacado.IngresoRetrasado("NOMINA EMPRESA INVENTADA SL", "nomina", Dinero(224_000), false, LocalDate.of(2026, 12, 30))
+        var enero by mutableStateOf<TextoDestacado?>(null)
+        var diciembre by mutableStateOf<TextoDestacado?>(null)
+        pantalla.setContent {
+            TemaConjunta {
+                enero = textoDe(nominaDeDiciembre, mapOf("nomina" to nomina), mes = YearMonth.of(2027, 1))
+                diciembre = textoDe(nominaDeDiciembre, mapOf("nomina" to nomina), mes = YearMonth.of(2026, 12))
+            }
+        }
+        pantalla.waitForIdle()
+        assertEquals("Se esperaba el 30\u00A0dic 2026: 2.240,00\u00A0€", enero?.detalle)
+        // En su mes, como hasta ahora.
+        assertEquals("Se esperaba el día 30: 2.240,00\u00A0€", diciembre?.detalle)
     }
 }

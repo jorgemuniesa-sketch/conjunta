@@ -16,22 +16,21 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDateRangePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import es.carteraconjunta.app.ui.componentes.BotonTexto
 import es.carteraconjunta.app.ui.componentes.ChipOpcion
 import es.carteraconjunta.app.ui.componentes.Tarjeta
 import es.carteraconjunta.app.ui.Espacio
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
+import es.carteraconjunta.app.ui.componentes.aSangre
 import es.carteraconjunta.core.Fechas
-import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.busqueda.Filtro
 import es.carteraconjunta.core.busqueda.Orden
 import es.carteraconjunta.core.busqueda.Periodo
@@ -39,7 +38,6 @@ import es.carteraconjunta.core.busqueda.TipoMovimiento
 import es.carteraconjunta.core.etiquetas.EtiquetaUsada
 import es.carteraconjunta.core.modelo.Categoria
 import es.carteraconjunta.core.modelo.Cuenta
-import es.carteraconjunta.core.modelo.Vista
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -57,13 +55,14 @@ internal fun ChipsPeriodo(filtro: Filtro, alElegirPeriodo: (Periodo) -> Unit, al
     )
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         FilaDeslizable {
-            Periodo.entries.forEach { p ->
+            // «Todo», con el que se abre, el primero: así se ve cuál está puesto.
+            Periodo.entries.sortedBy { it != Periodo.TODO }.forEach { p ->
                 ChipOpcion(nombres.getValue(p), filtro.periodo == p, { if (p == Periodo.PERSONALIZADO) alPedirFechas() else alElegirPeriodo(p) })
             }
         }
         if (filtro.periodo == Periodo.PERSONALIZADO) {
             val sinLimite = stringResource(R.string.buscador_sin_limite)
-            TextButton(onClick = alPedirFechas) {
+            BotonTexto(onClick = alPedirFechas) {
                 Text(
                     stringResource(
                         R.string.buscador_rango,
@@ -170,11 +169,11 @@ internal fun DialogoFechas(desde: LocalDate?, hasta: LocalDate?, alCerrar: () ->
     DatePickerDialog(
         onDismissRequest = alCerrar,
         confirmButton = {
-            TextButton(onClick = { alElegir(estado.selectedStartDateMillis?.let(::aFecha), estado.selectedEndDateMillis?.let(::aFecha)) }) {
+            BotonTexto(onClick = { alElegir(estado.selectedStartDateMillis?.let(::aFecha), estado.selectedEndDateMillis?.let(::aFecha)) }) {
                 Text(stringResource(R.string.buscador_aceptar))
             }
         },
-        dismissButton = { TextButton(onClick = alCerrar) { Text(stringResource(R.string.buscador_cancelar)) } },
+        dismissButton = { BotonTexto(onClick = alCerrar) { Text(stringResource(R.string.buscador_cancelar)) } },
     ) {
         DateRangePicker(state = estado, modifier = Modifier.weight(1f))
     }
@@ -208,7 +207,7 @@ private fun Seccion(texto: String) {
 @Composable
 internal fun FilaDeslizable(content: @Composable () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+        Modifier.fillMaxWidth().aSangre().horizontalScroll(rememberScrollState()).padding(horizontal = Espacio.margen),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) { content() }
 }

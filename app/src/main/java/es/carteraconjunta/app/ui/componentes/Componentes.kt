@@ -1,16 +1,11 @@
 package es.carteraconjunta.app.ui.componentes
 
 import androidx.annotation.DrawableRes
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.ui.semantics.progressBarRangeInfo
-import androidx.compose.ui.semantics.ProgressBarRangeInfo
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -26,17 +21,17 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -44,38 +39,43 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import es.carteraconjunta.app.R
+import es.carteraconjunta.app.ui.ColoresConjunta
 import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.Movimiento
@@ -96,7 +96,7 @@ import java.math.BigDecimal
 fun esOscuro(): Boolean = MaterialTheme.colorScheme.surface.luminance() < 0.5f
 
 /**
- * Lo que hace al pulsar algo grande (una tarjeta, una baldosa): encoge un pelo mientras el dedo está encima, como un
+ * Lo que hace al pulsar algo grande (una fila, un botón): encoge un pelo mientras el dedo está encima, como un
  * botón físico. Con las animaciones del móvil quitadas no se mueve.
  */
 @Composable
@@ -125,9 +125,29 @@ fun Modifier.alineadoConPrimeraLinea(estilo: TextStyle, lado: Dp): Modifier {
     return padding(top = ((linea - lado) / 2).coerceAtLeast(0.dp))
 }
 
+/** Saca lo que lleva hasta los dos bordes de la pantalla, cruzando el margen: las rayas, los gráficos y lo que se toca entero. */
+fun Modifier.aSangre(margen: Dp = Espacio.margen): Modifier = layout { medible, restricciones ->
+    val fuera = margen.roundToPx()
+    if (!restricciones.hasBoundedWidth) {
+        val suelto = medible.measure(restricciones)
+        return@layout layout(suelto.width, suelto.height) { suelto.place(0, 0) }
+    }
+    val ancho = restricciones.maxWidth + 2 * fuera
+    val colocable = medible.measure(restricciones.copy(minWidth = ancho, maxWidth = ancho))
+    layout(restricciones.maxWidth, colocable.height) { colocable.place(-fuera, 0) }
+}
+
+/** Llega solo hasta el borde derecho: lo que se desliza a lo ancho se va por el canto de la pantalla, no se corta en el margen. */
+fun Modifier.hastaElBorde(margen: Dp = Espacio.margen): Modifier = layout { medible, restricciones ->
+    val ancho = if (restricciones.hasBoundedWidth) restricciones.maxWidth + margen.roundToPx() else restricciones.maxWidth
+    val colocable = medible.measure(restricciones.copy(minWidth = 0, maxWidth = ancho))
+    layout(colocable.width.coerceAtMost(restricciones.maxWidth), colocable.height) { colocable.placeRelative(0, 0) }
+}
+
 /**
- * Tarjeta base de la app: una superficie blanca (pizarra verdosa en oscuro) con un borde finísimo y esquinas de 24 dp.
- * Con [alTocar] entera es un botón, con su ripple y un leve hundimiento al pulsar.
+ * Una sección de la pantalla, sin caja: va sobre el papel, de borde a borde, y la abre la raya de su [CabeceraSeccion]. Lo
+ * de dentro empieza en el margen; con [relleno] a cero, el margen lo pone cada fila, y así su ripple y sus líneas llegan a
+ * los bordes. Con [alTocar] entera es un botón.
  */
 @Composable
 fun Tarjeta(
@@ -137,96 +157,42 @@ fun Tarjeta(
     separacion: Dp = Espacio.m,
     contenido: @Composable ColumnScope.() -> Unit,
 ) {
-    val forma = MaterialTheme.shapes.large
-    val interaccion = remember { MutableInteractionSource() }
-    val base = modifier
-        .fillMaxWidth()
-        .then(if (alTocar != null) Modifier.pulsable(interaccion) else Modifier)
-        .clip(forma)
-        .background(colorTarjeta())
-        .border(BorderStroke(1.dp, Conjunta.colores.trazo), forma)
-    val tocable = if (alTocar == null) base else base.clickable(interaccion, ripple(), role = Role.Button, onClick = alTocar)
-    // Lo de dentro va en tinta aunque la tarjeta esté sobre otra superficie (una hoja, un diálogo): como una Surface.
+    val base = modifier.fillMaxWidth().aSangre()
+    val tocable = if (alTocar == null) base else base.clickable(role = Role.Button, onClick = alTocar).padding(vertical = Espacio.s)
+    // Lo de dentro va en tinta aunque la sección esté sobre otra superficie (una hoja, un diálogo): como una Surface.
     CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
-        Column(tocable.padding(relleno), verticalArrangement = Arrangement.spacedBy(separacion), content = contenido)
+        Column(
+            tocable.padding(horizontal = if (relleno == 0.dp) 0.dp else Espacio.margen),
+            verticalArrangement = Arrangement.spacedBy(separacion),
+            content = contenido,
+        )
     }
 }
 
-/** El color de una [Tarjeta]: blanco en claro, pizarra verdosa en oscuro. Para lo que tiene que parecer una tarjeta. */
+/** El fondo de lo que flota (una hoja, un diálogo): el papel; de noche, un punto más claro para que se despegue. */
 @Composable
 @ReadOnlyComposable
-fun colorTarjeta(): Color =
-    if (esOscuro()) MaterialTheme.colorScheme.surfaceContainer else MaterialTheme.colorScheme.surfaceContainerLowest
+fun colorTarjeta(): Color = MaterialTheme.colorScheme.surfaceContainerLow
 
-/**
- * El fondo de una baldosa: un bloque dentro de una tarjeta (una cifra del mes, un periodo de la bolsa, una fecha). Un
- * gris verdoso apenas distinto de la tarjeta: agrupa sin hacer ruido. Las baldosas llevan `MaterialTheme.shapes.medium`.
- */
+/** El gris apenas visible de un bloque dentro de una sección, cuando de verdad hace falta agrupar. Se usa poco. */
 @Composable
 @ReadOnlyComposable
-fun colorBaldosa(): Color =
-    if (esOscuro()) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.surfaceContainer
+fun colorBaldosa(): Color = MaterialTheme.colorScheme.surfaceContainer
 
 /**
- * Panel de tinta: la cifra principal de una pantalla interior sobre el verde pino de la marca, con una luz suave arriba
- * a la izquierda. El texto de dentro va en blanco. En Inicio la cifra principal va al aire, en [Portada].
- */
-@Composable
-fun TarjetaDestacada(modifier: Modifier = Modifier, contenido: @Composable ColumnScope.() -> Unit) {
-    val c = Conjunta.colores
-    Box(
-        modifier
-            .fillMaxWidth()
-            .clip(MaterialTheme.shapes.extraLarge)
-            .background(Brush.linearGradient(listOf(c.destacadoInicio, c.destacadoFin), start = Offset.Zero, end = Offset(0f, Float.POSITIVE_INFINITY)))
-            .drawBehind {
-                drawCircle(
-                    Brush.radialGradient(
-                        listOf(Color.White.copy(alpha = 0.10f), Color.Transparent),
-                        center = Offset(size.width * 0.12f, 0f),
-                        radius = size.width * 0.9f,
-                    ),
-                    radius = size.width * 0.9f,
-                    center = Offset(size.width * 0.12f, 0f),
-                )
-            },
-    ) {
-        CompositionLocalProvider(LocalContentColor provides Color.White) {
-            Column(Modifier.padding(Espacio.xl), verticalArrangement = Arrangement.spacedBy(Espacio.s), content = contenido)
-        }
-    }
-}
-
-/**
- * Título de una tarjeta o de un bloque, con icono y acción opcionales. Se anuncia como encabezado. El icono va pequeño
- * y en el gris de la tinta secundaria: acompaña al título, no compite con las cifras.
+ * Abre una sección: su título y, debajo, una raya de tinta de borde a borde. Se anuncia como encabezado. A la derecha, si
+ * la hay, su [accion]. Con [subtitulo], una línea en gris que dice de qué o de cuándo es.
  */
 @Composable
 fun CabeceraSeccion(
     titulo: String,
     modifier: Modifier = Modifier,
-    @DrawableRes icono: Int? = null,
     subtitulo: String? = null,
     accion: (@Composable () -> Unit)? = null,
 ) {
-    // Con una acción al lado, la fila mide lo que un botón de texto, para que título y botón vayan centrados; sin ella, lo
-    // que mida el título, para que no sobre aire encima de él.
-    Row(modifier.fillMaxWidth().heightIn(min = if (accion != null) 32.dp else 0.dp), verticalAlignment = Alignment.CenterVertically) {
-        // El icono va siempre con la primera línea del título: con la letra grande (o un título largo al lado de una
-        // acción) el título se parte en dos y el icono no puede quedarse flotando entre las dos líneas.
-        Row(Modifier.weight(1f), verticalAlignment = Alignment.Top) {
-            if (icono != null) {
-                Icon(
-                    painterResource(icono),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier
-                        .alineadoConPrimeraLinea(MaterialTheme.typography.titleMedium, 18.dp)
-                        .padding(end = 10.dp)
-                        .size(18.dp),
-                )
-            }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    Column(modifier.fillMaxWidth()) {
+        Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), Arrangement.spacedBy(Espacio.m), Alignment.CenterVertically) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
                 Text(
                     titulo,
                     style = MaterialTheme.typography.titleMedium,
@@ -237,70 +203,88 @@ fun CabeceraSeccion(
                     Text(subtitulo, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
+            if (accion != null) Box(Modifier.sinDarAlto()) { accion() }
         }
-        accion?.invoke()
+        Raya()
     }
 }
 
 /**
- * Vuelta desde una pantalla interior: una flecha en un círculo y el nombre de la pantalla a la que se vuelve. La
- * flecha queda alineada con el borde del contenido de debajo. Mide al menos 48 dp de alto.
+ * Para la acción de una cabecera: sus 48 dp de alto, que pide el dedo, se salen por arriba y por abajo en vez de separar el
+ * título de su raya. Así un título con acción queda como los que no la tienen.
+ */
+private fun Modifier.sinDarAlto(): Modifier = layout { medible, restricciones ->
+    val colocable = medible.measure(restricciones.copy(minHeight = 0))
+    val alto = minOf(colocable.height, 24.dp.roundToPx())
+    layout(colocable.width, alto) { colocable.place(0, (alto - colocable.height) / 2) }
+}
+
+/**
+ * Una sección hecha de filas (las de un [FilaLibro] o un menú): su título sobre la raya y, debajo, las filas de borde a
+ * borde, una detrás de otra.
+ */
+@Composable
+fun Seccion(
+    titulo: String,
+    modifier: Modifier = Modifier,
+    subtitulo: String? = null,
+    accion: (@Composable () -> Unit)? = null,
+    filas: @Composable ColumnScope.() -> Unit,
+) {
+    Tarjeta(modifier, relleno = 0.dp, separacion = 0.dp) {
+        CabeceraSeccion(titulo, Modifier.padding(horizontal = Espacio.margen), subtitulo = subtitulo, accion = accion)
+        filas()
+    }
+}
+
+/** La raya de tinta que abre una sección o cierra una suma, de borde a borde. */
+@Composable
+fun Raya(modifier: Modifier = Modifier) {
+    Box(modifier.fillMaxWidth().aSangre().height(1.5.dp).background(Conjunta.colores.raya))
+}
+
+/**
+ * La vuelta de una pantalla interior: la flecha, en la esquina de arriba. [texto], el nombre de la pantalla a la que se
+ * vuelve, es lo que dice a quien no la ve. Va en el margen: su punta cae en la vertical en la que empieza todo lo de debajo,
+ * y el título que la sigue, en la de los nombres de las filas con icono. Lo que se toca llega hasta el borde.
  */
 @Composable
 fun BotonVolver(texto: String, alVolver: () -> Unit, modifier: Modifier = Modifier) {
-    val interaccion = remember { MutableInteractionSource() }
-    Row(
-        modifier
-            .heightIn(min = 48.dp)
-            .offset(x = -Espacio.xs)
-            .clip(CircleShape)
-            .clickable(interaccion, ripple(), role = Role.Button, onClick = alVolver)
-            .padding(start = Espacio.xs, end = Espacio.m),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Espacio.s),
-    ) {
-        Box(
-            Modifier.size(32.dp).clip(CircleShape).background(colorTarjeta()).border(1.dp, Conjunta.colores.trazo, CircleShape),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                painterResource(R.drawable.ic_chevron_izquierda),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.size(18.dp),
-            )
-        }
-        Text(texto, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface)
+    val enSuSitio = Modifier.layout { medible, restricciones ->
+        val boton = medible.measure(restricciones.copy(minWidth = 0, minHeight = 0))
+        layout((ANCHO_ICONO + SEPARACION_ICONO).roundToPx(), boton.height) { boton.place(-Espacio.margen.roundToPx(), 0) }
+    }
+    IconButton(alVolver, modifier.then(enSuSitio).semantics { text = AnnotatedString(texto) }) {
+        Icon(painterResource(R.drawable.ic_chevron_izquierda), contentDescription = null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(24.dp))
     }
 }
 
-/**
- * Icono sobre una baldosa de esquinas suaves de su color, muy diluido (categorías, bancos, estados). Es el mismo
- * «squircle» en toda la app: nunca un círculo, para que se reconozca de un vistazo.
- */
+/** El sitio de un icono delante de una fila: así todos los textos empiezan en la misma vertical. */
+internal val ANCHO_ICONO = 28.dp
+
+/** Lo que hay entre ese sitio y el nombre de la fila. */
+internal val SEPARACION_ICONO = 10.dp
+
+/** Un icono delante de una fila, en su [color]. [tamano] es el alto que ocupa en la fila. */
 @Composable
 fun IconoCirculo(@DrawableRes icono: Int, color: Color, modifier: Modifier = Modifier, tamano: Dp = 40.dp, descripcion: String? = null) {
-    Box(
-        modifier.size(tamano).clip(RoundedCornerShape(percent = 32)).background(color.copy(alpha = if (esOscuro()) 0.18f else 0.11f)),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(painterResource(icono), contentDescription = descripcion, tint = color, modifier = Modifier.size(tamano * 0.52f))
+    Box(modifier.width(maxOf(ANCHO_ICONO, tamano * 0.6f)).heightIn(min = minOf(tamano, 32.dp)), contentAlignment = Alignment.CenterStart) {
+        Icon(painterResource(icono), contentDescription = descripcion, tint = color, modifier = Modifier.size(maxOf(20.dp, tamano * 0.56f)))
     }
 }
 
 /**
- * Variación con flecha y signo (no solo color): `↑ +1.234,56 € · +5,23 %`. En [sobreDestacado] va en blanco translúcido
- * para leerse sobre el panel de tinta. Con los importes ocultos ([LocalImportesOcultos]) deja solo el porcentaje.
+ * Lo que ha ganado o perdido la cartera, con flecha y signo (no solo color): `↑ +1.234,56 € · +5,23 %`. Con los importes
+ * ocultos ([LocalImportesOcultos]) deja solo el porcentaje.
  */
 @Composable
-fun ChipVariacion(importe: Dinero, porcentaje: BigDecimal?, modifier: Modifier = Modifier, sobreDestacado: Boolean = false) {
+fun ChipVariacion(importe: Dinero, porcentaje: BigDecimal?, modifier: Modifier = Modifier) {
     val c = Conjunta.colores
     val signo = java.lang.Long.signum(importe.centimos)
-    val (fondo, tinta) = when {
-        sobreDestacado -> Color.White.copy(alpha = 0.14f) to Color.White
-        signo > 0 -> c.positivoSuave to c.positivo
-        signo < 0 -> c.negativoSuave to c.negativo
-        else -> MaterialTheme.colorScheme.surfaceVariant to MaterialTheme.colorScheme.onSurfaceVariant
+    val tinta = when {
+        signo > 0 -> c.positivo
+        signo < 0 -> c.negativo
+        else -> MaterialTheme.colorScheme.onSurfaceVariant
     }
     val texto = variacionEnPantalla(importe, porcentaje)
     val descripcion = stringResource(
@@ -311,18 +295,16 @@ fun ChipVariacion(importe: Dinero, porcentaje: BigDecimal?, modifier: Modifier =
         },
         texto,
     )
-    Surface(color = fondo, contentColor = tinta, shape = CircleShape, modifier = modifier.clearAndSetSemantics { contentDescription = descripcion }) {
-        Row(Modifier.padding(start = if (signo != 0) 8.dp else 10.dp, end = 10.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (signo != 0) {
-                Icon(
-                    painterResource(if (signo > 0) R.drawable.ic_flecha_subida else R.drawable.ic_flecha_bajada),
-                    contentDescription = null,
-                    modifier = Modifier.size(14.dp),
-                )
-                Box(Modifier.width(4.dp))
-            }
-            Text(texto, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    Row(modifier.clearAndSetSemantics { contentDescription = descripcion }, verticalAlignment = Alignment.CenterVertically) {
+        if (signo != 0) {
+            Icon(
+                painterResource(if (signo > 0) R.drawable.ic_flecha_subida else R.drawable.ic_flecha_bajada),
+                contentDescription = null,
+                tint = tinta,
+                modifier = Modifier.padding(end = 4.dp).size(16.dp),
+            )
         }
+        Text(texto, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, color = tinta, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -332,31 +314,6 @@ fun textoVariacion(importe: Dinero, porcentaje: BigDecimal?): String {
     return if (porcentaje == null) cifra else cifra + " · " + (if (porcentaje.signum() > 0) "+" else "") + Formato.porcentaje(porcentaje)
 }
 
-/**
- * Fila etiqueta–valor: la etiqueta en tinta secundaria a la izquierda, el valor a la derecha con cifras de ancho fijo.
- * La [destacada] (un total, lo más importante de la lista) lleva la etiqueta en tinta y el valor más grande; las dos van
- * centradas en la fila, así que una etiqueta de dos líneas no descoloca la cifra.
- */
-@Composable
-fun FilaDato(etiqueta: String, valor: String, modifier: Modifier = Modifier, color: Color = Color.Unspecified, destacada: Boolean = false) {
-    val tipo = MaterialTheme.typography
-    Row(modifier.fillMaxWidth().heightIn(min = 24.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            etiqueta,
-            Modifier.weight(1f).padding(end = Espacio.m),
-            style = if (destacada) tipo.titleSmall else tipo.bodyMedium,
-            color = if (destacada) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Text(
-            valor,
-            style = if (destacada) tipo.titleMedium else tipo.bodyMedium,
-            color = color,
-            fontWeight = if (destacada) FontWeight.SemiBold else FontWeight.Medium,
-            textAlign = TextAlign.End,
-        )
-    }
-}
-
 /** Una línea finísima para separar filas dentro de una tarjeta. */
 @Composable
 fun Separador(modifier: Modifier = Modifier) {
@@ -364,25 +321,74 @@ fun Separador(modifier: Modifier = Modifier) {
 }
 
 /**
- * Selector de vista (persona 1, persona 2, conjunta, total): un [Segmentado] con las cuatro. Al cambiar de vista el
- * móvil da un toque suave.
+ * De quién es lo que se mira: total, cada persona o la conjunta, cada una con sus círculos y su nombre. La elegida lleva
+ * debajo una raya de su tinta (la del total, de las dos), la misma con la que se tiñe la pantalla. Al cambiar, el móvil da
+ * un toque suave.
  */
 @Composable
 fun SelectorVista(actual: Vista, nombres: Map<Vista, String>, alElegir: (Vista) -> Unit, modifier: Modifier = Modifier) {
-    val opciones = Vista.entries
-    Segmentado(
-        opciones = opciones.map { nombres.getValue(it) },
-        elegida = opciones.indexOf(actual),
-        alElegir = { alElegir(opciones[it]) },
-        modifier = modifier,
-    )
+    val haptico = LocalHapticFeedback.current
+    val c = Conjunta.colores
+    Row(modifier.fillMaxWidth().drawBehind { drawRect(c.trazo, Offset(0f, size.height - 1.dp.toPx()), Size(size.width, 1.dp.toPx())) }.selectableGroup()) {
+        VISTAS_EN_ORDEN.forEach { vista ->
+            val esta = vista == actual
+            val apagado by animateFloatAsState(if (esta) 1f else 0.6f, tween(Movimiento.CORTO), label = "circulos")
+            Column(
+                Modifier
+                    .weight(1f)
+                    .heightIn(min = 56.dp)
+                    .drawBehind { if (esta) rayaDeVista(vista, c) }
+                    .selectable(selected = esta, interactionSource = null, indication = ripple(), role = Role.RadioButton) {
+                        if (!esta) {
+                            haptico.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                            alElegir(vista)
+                        }
+                    }
+                    .padding(top = 8.dp, bottom = 10.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(5.dp),
+            ) {
+                Circulos(vista, Modifier.graphicsLayer { alpha = apagado })
+                // Con la letra muy grande el nombre se encoge lo justo para caber: nunca «Conju…».
+                val estilo = MaterialTheme.typography.labelMedium
+                BasicText(
+                    nombres.getValue(vista),
+                    Modifier.padding(horizontal = 2.dp),
+                    style = estilo.copy(
+                        fontWeight = if (esta) FontWeight.SemiBold else FontWeight.Normal,
+                        color = if (esta) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                    ),
+                    overflow = TextOverflow.Ellipsis,
+                    maxLines = 1,
+                    autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = estilo.fontSize, stepSize = 0.5.sp),
+                )
+            }
+        }
+    }
+}
+
+/** El total primero, que es con lo que se abre la app; después, cada uno y lo de los dos. */
+private val VISTAS_EN_ORDEN = listOf(Vista.TOTAL, Vista.P1, Vista.P2, Vista.CONJUNTA)
+
+/** La raya de la vista elegida, abajo del todo: de su tinta o, en el total, mitad de una y mitad de otra. */
+internal fun DrawScope.rayaDeVista(vista: Vista, c: ColoresConjunta, grueso: Dp = 3.dp, arriba: Boolean = false) {
+    val alto = grueso.toPx()
+    val y = if (arriba) 0f else size.height - alto
+    val (izquierda, derecha) = when (vista) {
+        Vista.P1 -> c.uno to c.uno
+        Vista.P2 -> c.dos to c.dos
+        Vista.CONJUNTA -> c.ambos to c.ambos
+        Vista.TOTAL -> c.uno to c.dos
+    }
+    drawRect(izquierda, Offset(0f, y), Size(size.width / 2f, alto))
+    drawRect(derecha, Offset(size.width / 2f, y), Size(size.width / 2f, alto))
 }
 
 /**
- * El control segmentado de la app: un carril con las [opciones] a partes iguales y una pastilla que se desliza a la
- * [elegida]. Para elegir una de pocas cosas hermanas (la vista, un periodo, un modo de un gráfico). Cada opción mide
- * 40 dp de alto (48 con el margen del carril) y es una opción de un grupo para los lectores de pantalla; con
- * [descripciones], cada una se anuncia con la suya (p. ej. «el último mes» en vez de «1M»).
+ * Para elegir una de pocas cosas hermanas (un periodo, un modo de un gráfico): sus nombres en fila sobre una línea fina,
+ * con la elegida en negrita y una raya de la tinta de la vista que se desliza hasta ella. Cada una mide 48 dp de alto y es
+ * una opción de un grupo para los lectores de pantalla; con [descripciones], se anuncia con la suya («el último mes» en
+ * vez de «1M»).
  */
 @Composable
 fun Segmentado(
@@ -393,48 +399,29 @@ fun Segmentado(
     descripciones: List<String>? = null,
 ) {
     val haptico = LocalHapticFeedback.current
-    val oscuro = esOscuro()
-    BoxWithConstraints(
-        modifier
-            .fillMaxWidth()
-            .clip(CircleShape)
-            .background(if (oscuro) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.surfaceVariant)
-            .padding(4.dp),
-    ) {
+    val c = Conjunta.colores
+    BoxWithConstraints(modifier.fillMaxWidth()) {
         val ancho = maxWidth / opciones.size.coerceAtLeast(1)
-        val x by animateDpAsState(ancho * elegida.coerceAtLeast(0), tween(Movimiento.MEDIO, easing = Movimiento.Estandar), label = "pastilla")
-        val pastilla = if (oscuro) MaterialTheme.colorScheme.surfaceBright else MaterialTheme.colorScheme.surfaceContainerLowest
-        val borde = if (oscuro) Color.Transparent else Conjunta.colores.trazo
-        // La pastilla se pinta detrás de la fila: así mide lo que mida la fila, también con la letra grande.
+        val x by animateDpAsState(ancho * elegida.coerceAtLeast(0), tween(Movimiento.MEDIO, easing = Movimiento.Estandar), label = "raya")
         Row(
             Modifier
                 .fillMaxWidth()
                 .drawBehind {
-                    if (elegida < 0) return@drawBehind
-                    val esquina = CornerRadius(size.height / 2)
-                    val origen = Offset(x.toPx(), 0f)
-                    val medida = Size(ancho.toPx(), size.height)
-                    drawRoundRect(pastilla, origen, medida, esquina)
-                    drawRoundRect(borde, origen, medida, esquina, style = Stroke(1.dp.toPx()))
+                    val fina = 1.dp.toPx()
+                    drawRect(c.trazo, Offset(0f, size.height - fina), Size(size.width, fina))
+                    if (elegida >= 0) drawRect(c.acento, Offset(x.toPx(), size.height - 3.dp.toPx()), Size(ancho.toPx(), 3.dp.toPx()))
                 }
                 .selectableGroup(),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             opciones.forEachIndexed { i, texto ->
                 val esta = i == elegida
-                val color by animateColorAsState(
-                    if (esta) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
-                    tween(Movimiento.CORTO),
-                    label = "texto",
-                )
                 val descripcion = descripciones?.getOrNull(i)
                 Box(
                     Modifier
                         .weight(1f)
-                        .heightIn(min = 40.dp)
-                        .clip(CircleShape)
-                        // Sin ripple: lo que responde al dedo es la pastilla, que se desliza.
-                        .selectable(selected = esta, interactionSource = null, indication = null, role = Role.RadioButton) {
+                        .heightIn(min = 48.dp)
+                        .selectable(selected = esta, interactionSource = null, indication = ripple(), role = Role.RadioButton) {
                             if (!esta) {
                                 haptico.performHapticFeedback(HapticFeedbackType.SegmentTick)
                                 alElegir(i)
@@ -443,15 +430,19 @@ fun Segmentado(
                         .then(if (descripcion != null) Modifier.semantics { contentDescription = descripcion } else Modifier),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(
+                    // Con la letra grande el nombre se encoge lo justo para caber entero: nunca «Mías y conju…».
+                    val estilo = MaterialTheme.typography.labelLarge
+                    BasicText(
                         texto,
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = if (esta) FontWeight.SemiBold else FontWeight.Medium,
-                        color = color,
+                        Modifier.padding(horizontal = 4.dp, vertical = 10.dp),
+                        style = estilo.copy(
+                            fontWeight = if (esta) FontWeight.SemiBold else FontWeight.Normal,
+                            color = if (esta) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
+                        ),
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 10.dp),
+                        softWrap = false,
+                        autoSize = TextAutoSize.StepBased(minFontSize = 11.sp, maxFontSize = estilo.fontSize, stepSize = 0.5.sp),
                     )
                 }
             }
@@ -460,15 +451,15 @@ fun Segmentado(
 }
 
 /**
- * El chip de elegir de toda la app (periodo, titular, filtros): una pastilla con borde fino; la elegida, en el verde de
- * la marca y con una marca de verificación, para que no dependa solo del color.
+ * El chip de elegir de toda la app (titular, filtros): un recuadro de borde fino; el elegido, relleno y con una marca de
+ * verificación, para que no dependa solo del color.
  */
 @Composable
 fun ChipOpcion(texto: String, elegida: Boolean, alElegir: () -> Unit, modifier: Modifier = Modifier, activa: Boolean = true) {
     FilterChip(
         selected = elegida,
         onClick = alElegir,
-        modifier = modifier.heightIn(min = 36.dp),
+        modifier = modifier.heightIn(min = 40.dp),
         enabled = activa,
         label = { Text(texto, maxLines = 1, style = MaterialTheme.typography.labelLarge) },
         leadingIcon = if (elegida) {
@@ -476,7 +467,7 @@ fun ChipOpcion(texto: String, elegida: Boolean, alElegir: () -> Unit, modifier: 
         } else {
             null
         },
-        shape = CircleShape,
+        shape = MaterialTheme.shapes.small,
         colors = FilterChipDefaults.filterChipColors(
             containerColor = colorTarjeta(),
             labelColor = MaterialTheme.colorScheme.onSurface,
@@ -495,41 +486,33 @@ fun ChipOpcion(texto: String, elegida: Boolean, alElegir: () -> Unit, modifier: 
 }
 
 /**
- * Una barra de composición: las [partes] (fracción de 0 a 1 y su color) una detrás de otra, con un hueco entre ellas.
- * Para decir de un vistazo de qué está hecho un total (cuentas frente a cartera). Decorativa: lo que dice va escrito al
- * lado.
+ * Lo hecho frente a lo que falta (un tope de gasto, un objetivo, el colchón): una barra fina a escuadra que crece desde
+ * cero al aparecer. [fraccion] va de 0 a 1. Con [marca] (también de 0 a 1), una muesca que dice por dónde se suele ir. Se
+ * anuncia como progreso.
  */
 @Composable
-fun BarraComposicion(partes: List<Pair<Float, Color>>, modifier: Modifier = Modifier, alto: Dp = 8.dp) {
-    val visibles = partes.filter { it.first > 0f }
-    Row(modifier.fillMaxWidth().height(alto), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-        visibles.forEach { (fraccion, color) ->
-            val animada by animateFloatAsState(fraccion, tween(Movimiento.GRAFICO, easing = Movimiento.Llegada), label = "parte")
-            Box(Modifier.weight(animada.coerceAtLeast(0.001f)).fillMaxHeight().clip(CircleShape).background(color))
-        }
-    }
-}
-
-/**
- * Una barra de progreso de la app (presupuestos, objetivos, colchón): una pista redonda del mismo color muy diluido y lo
- * hecho encima, que crece desde cero al aparecer. [fraccion] va de 0 a 1. Se anuncia como progreso.
- */
-@Composable
-fun BarraProgreso(fraccion: Float, color: Color, modifier: Modifier = Modifier, alto: Dp = 8.dp) {
+fun BarraProgreso(fraccion: Float, color: Color, modifier: Modifier = Modifier, alto: Dp = 6.dp, marca: Float? = null) {
     val objetivo = fraccion.coerceIn(0f, 1f)
     val avance = remember { Animatable(0f) }
     LaunchedEffect(objetivo) { avance.animateTo(objetivo, tween(Movimiento.GRAFICO, easing = Movimiento.Llegada)) }
+    val pista = Conjunta.colores.hueco
+    val muesca = Conjunta.colores.raya
     Box(
         modifier
             .fillMaxWidth()
             .height(alto)
-            .clip(CircleShape)
-            // La pista, apenas teñida: en oscuro, más tenue, para que una barra a cero no parezca llena.
-            .background(color.copy(alpha = if (esOscuro()) 0.14f else 0.13f))
+            .drawBehind {
+                drawRect(pista)
+                drawRect(color, size = Size(size.width * avance.value, size.height))
+                if (marca != null) {
+                    val ancho = 2.dp.toPx()
+                    val sale = 4.dp.toPx()
+                    val x = (size.width * marca.coerceIn(0f, 1f) - ancho / 2).coerceIn(0f, size.width - ancho)
+                    drawRect(muesca, Offset(x, -sale), Size(ancho, size.height + 2 * sale))
+                }
+            }
             .semantics { progressBarRangeInfo = ProgressBarRangeInfo(objetivo, 0f..1f) },
-    ) {
-        Box(Modifier.fillMaxWidth(avance.value).fillMaxHeight().clip(CircleShape).background(color))
-    }
+    )
 }
 
 /** Nombres de las cuatro vistas con los nombres de las personas. */

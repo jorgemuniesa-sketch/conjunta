@@ -1,29 +1,12 @@
 package es.carteraconjunta.app.sincronizacion
 
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
-import es.carteraconjunta.app.ui.Conjunta
-import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.componentes.horaDeAhora
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -46,7 +29,7 @@ sealed interface SincronizacionBreve {
     data class Atrasada(val desde: Long) : SincronizacionBreve
 
     companion object {
-        /** A partir de cuánto sin sincronizar se dice «Sin sincronizar desde…», en ámbar. */
+        /** A partir de cuánto sin sincronizar se dice «Sin sincronizar desde…», en ciruela. */
         const val ATRASADA_MS = 24 * 60 * 60_000L
 
         /** La línea según lo último que fue bien por cada vía ([bienPor]; 0 si nunca). */
@@ -99,37 +82,3 @@ fun falloEnPalabras(u: UltimaSincronizacion?): String? {
     }
 }
 
-/**
- * Una línea con el estado de la sincronización con el otro móvil, para ponerla fuera de Ajustes (en Inicio, debajo de
- * la frescura de los datos, por ejemplo): «Sincronizado estando juntos hace 5 minutos», «Sincronizado en casa ayer a
- * las 20:10» o, si pasa de un día, «Sin sincronizar desde el 3 de octubre», en ámbar. Sin emparejar no pinta nada. Con
- * [alTocar] (por ejemplo, abrir Ajustes > Sincronizar) se puede tocar.
- */
-@Composable
-fun EstadoSincronizacionBreve(app: AppConjunta, modifier: Modifier = Modifier, alTocar: (() -> Unit)? = null) {
-    val ahora by horaDeAhora()
-    val breve = recordarSincronizacionBreve(app) ?: return
-    val texto = when (breve) {
-        SincronizacionBreve.Nada -> return
-        SincronizacionBreve.Nunca -> stringResource(R.string.sinc_breve_nunca)
-        is SincronizacionBreve.Atrasada -> stringResource(R.string.sinc_breve_desde, cuandoDicho(breve.desde, ahora))
-        is SincronizacionBreve.AlDia -> stringResource(
-            when (breve.via) {
-                Via.NEARBY -> R.string.sinc_breve_juntos
-                Via.WIFI -> R.string.sinc_breve_casa
-            },
-            cuandoDicho(breve.cuando, ahora),
-        )
-    }
-    val color = if (breve is SincronizacionBreve.Atrasada) Conjunta.colores.estimado else MaterialTheme.colorScheme.onSurfaceVariant
-    Row(
-        modifier
-            .then(if (alTocar != null) Modifier.clickable(role = Role.Button, onClick = alTocar).heightIn(min = 48.dp) else Modifier)
-            .semantics(mergeDescendants = true) {},
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Espacio.xs),
-    ) {
-        Icon(painterResource(R.drawable.ic_sincronizar), contentDescription = null, tint = color, modifier = Modifier.size(14.dp))
-        Text(texto, style = MaterialTheme.typography.bodySmall, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
-    }
-}

@@ -5,15 +5,17 @@ import es.carteraconjunta.app.ui.graficos.PuntoEvolucion
 import es.carteraconjunta.app.ui.graficos.Reparto
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.Persona
-import es.carteraconjunta.core.inversiones.Aportaciones
+import es.carteraconjunta.core.inversiones.ComprasAutomaticas
 import es.carteraconjunta.core.inversiones.CosteAnual
 import es.carteraconjunta.core.inversiones.CosteCartera
 import es.carteraconjunta.core.inversiones.EtfDeLosPlanes
+import es.carteraconjunta.core.inversiones.EvolucionCartera
 import es.carteraconjunta.core.inversiones.HistoricoPrecios
 import es.carteraconjunta.core.inversiones.MercadoDePeriodo
 import es.carteraconjunta.core.inversiones.MotivoEtf
 import es.carteraconjunta.core.inversiones.PeriodoMercado
 import es.carteraconjunta.core.inversiones.PlanesParados
+import es.carteraconjunta.core.inversiones.RentabilidadCartera
 import es.carteraconjunta.core.inversiones.SavebackYRedondeos
 import es.carteraconjunta.core.inversiones.Posicion
 import es.carteraconjunta.core.inversiones.Tenencia
@@ -33,6 +35,7 @@ import es.carteraconjunta.core.suma
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import java.math.BigDecimal
@@ -100,6 +103,8 @@ internal data class PosicionDeEtf(
     val datoReal: LocalDate? = null,
     /** Hay que cuadrar con Trade Republic ([hayQueCuadrar]). */
     val porCuadrar: Boolean = false,
+    /** Lo que hay que cuadrar es un posible split. */
+    val porSplit: Boolean = false,
     /** Lo ganado (o perdido) al vender participaciones de este ETF ([es.carteraconjunta.core.inversiones.Cifras.realizada]). */
     val realizada: Dinero = Dinero.CERO,
 )
@@ -194,9 +199,20 @@ internal data class EstadoCartera(
     val splits: List<AvisoSplit> = emptyList(),
     /** El ETF al que cada persona lleva el Saveback y los redondeos; quien no lo ha elegido no sale ([SavebackYRedondeos]). */
     val destinoSaveback: Map<Persona, String> = emptyMap(),
+    /** Cuántas salidas de Trade Republic son la ejecución de cada plan, por su id ([ComprasAutomaticas.repartir]). */
+    val salidasDePlan: Map<String, Int> = emptyMap(),
 ) {
     /** Las compras que esperan que alguien les asigne el ETF. */
     val comprasSinAsignar: List<Compra> get() = compras.filter { it.isin == null }
+
+    /**
+     * Cuántas cosas esperan una decisión en lo pendiente: una por cada fila de sus tarjetas que pide algo (ETF por dar de
+     * alta, posibles splits, planes que ya no se ejecutan, planes detectados y compras sin ETF). Los [gemelos] no cuentan:
+     * la app ya ha elegido cuál sigue y no piden nada. Es lo que dice la línea plegada de Cartera y el aviso de Inicio
+     * ([Companion.porDecidir]).
+     */
+    val porDecidir: Int
+        get() = contarPorDecidir(asignaciones.nuevos.size, splits.size, parados.size, detectados.size, comprasSinAsignar.size)
 
     /** El nombre de un ETF; si aún no está dado de alta, el que dice el concepto de sus compras o, si no, su ISIN. */
     fun nombreFondo(isin: String?): String =
@@ -221,7 +237,7 @@ internal data class EstadoCartera(
             movimientos: List<Movimiento> = emptyList(),
             destinoSaveback: Map<Persona, String> = emptyMap(),
         ): EstadoCartera {
-            val detectados = todosLosPlanes.filter { it.origen == OrigenPlan.DETECTADO && it.isin == null }
+            val detectados = detectados(todosLosPlanes)
             val planes = todosLosPlanes - detectados.toSet()
             // Como en Inicio: con todo lo que se sabe, también las compras deducidas de Trade Republic.
             val valoracion = Panel.valorar(datos, hoy)
@@ -254,13 +270,42 @@ internal data class EstadoCartera(
                 cuadres = datos.cuadres.sortedWith(compareByDescending<Cuadre> { it.fecha }.thenBy { it.persona }.thenBy { it.isin }),
                 paraCuadrar = Persona.entries.associateWith { paraCuadrar(it, fondos, datos, valoracion, hoy) },
                 asignaciones = asignaciones,
-                parados = PlanesParados.buscar(datos.cuentas, movimientos, todosLosPlanes, datos.compras)
-                    .filter { it.plan.origen == OrigenPlan.MANUAL },
+                parados = parados(datos, movimientos, todosLosPlanes),
                 gemelos = gemelos(todosLosPlanes, hoy),
+                salidasDePlan = Persona.entries.flatMap { persona ->
+                    ComprasAutomaticas.repartir(
+                        ComprasAutomaticas.salidasDeInversion(persona, datos.cuentas, movimientos),
+                        todosLosPlanes.filter { it.persona == persona },
+                    ) { it.id }.values
+                }.groupingBy { it.id }.eachCount(),
                 splits = splits,
                 destinoSaveback = destinoSaveback,
             )
         }
+
+        /**
+         * Cuántas cosas esperan una decisión en Cartera ([EstadoCartera.porDecidir]) sin calcular lo demás de la pestaña:
+         * lo que dice el aviso de Inicio, con los mismos datos y las mismas cuentas, para que diga lo mismo que Cartera.
+         */
+        fun porDecidir(datos: DatosPanel, fondos: List<Fondo>, todosLosPlanes: List<Plan>, hoy: LocalDate, movimientos: List<Movimiento>): Int =
+            contarPorDecidir(
+                nuevos = Asignaciones.de(datos, fondos, todosLosPlanes, movimientos).nuevos.size,
+                splits = splits(fondos, datos, HistoricoPrecios(datos.precios), hoy).size,
+                parados = parados(datos, movimientos, todosLosPlanes).size,
+                detectados = detectados(todosLosPlanes).size,
+                compras = datos.compras.count { it.isin == null },
+            )
+
+        /** Lo que suma lo pendiente: una cosa por cada fila de sus tarjetas que pide algo. */
+        private fun contarPorDecidir(nuevos: Int, splits: Int, parados: Int, detectados: Int, compras: Int): Int =
+            nuevos + splits + parados + detectados + compras
+
+        /** Los planes que la app ha detectado y esperan que alguien les elija el ETF. */
+        private fun detectados(planes: List<Plan>): List<Plan> = planes.filter { it.origen == OrigenPlan.DETECTADO && it.isin == null }
+
+        /** Los planes dados de alta a mano que han dejado de ejecutarse ([PlanesParados]). */
+        private fun parados(datos: DatosPanel, movimientos: List<Movimiento>, planes: List<Plan>): List<PlanesParados.Parado> =
+            PlanesParados.buscar(datos.cuentas, movimientos, planes, datos.compras).filter { it.plan.origen == OrigenPlan.MANUAL }
 
         /**
          * Los posibles splits ([HistoricoPrecios.saltos]) que aún no se han cuadrado: el último salto de cada ETF, si es
@@ -357,7 +402,7 @@ internal data class EstadoCartera(
                 coste = CosteAnual.deCartera(filas.map { it.etf.isin to it.etf.valor }) { porIsin[it]?.ter },
                 aportacionSemanal = activos.map { it.importe }.suma(),
                 planesActivos = activos.size,
-                evolucion = evolucion(vista, fotos, datos),
+                evolucion = evolucion(vista, fotos, datos.compras),
                 mercado = Panel.mercado(datos, valoracion, vista, historico),
                 datoReal = real,
                 porCuadrar = hayQueCuadrar(cifras.etfs.any { it.conCompras }, real, hoy, porSplit),
@@ -366,27 +411,23 @@ internal data class EstadoCartera(
         }
 
         /**
-         * El valor y lo aportado hasta cada día con foto. En el total, lo que guardó la foto; en cada persona, su valor
-         * de la foto y lo que lleva aportado hasta ese día con los datos de ahora ([Posicion.aportadoHasta]), porque
-         * la foto no guarda lo invertido de cada uno. Cada punto lleva lo aportado ese día ([Aportaciones]).
+         * El valor de la cartera de la vista cada día con foto ([fotos], ya ordenadas por fecha), desde el primero con
+         * cartera, y lo aportado desde ese primer día ([EvolucionCartera]): la misma base que «Cómo va la bolsa». Cada punto
+         * lleva también lo comprado ese día, que se marca en la línea. Es la de «Aportado y valor» y la de la evolución de
+         * la cartera de Inicio: las dos dicen lo mismo con el mismo periodo y la misma vista.
          */
-        private fun evolucion(vista: Vista, fotos: List<Foto>, datos: DatosPanel): List<PuntoEvolucion> {
-            val persona = when (vista) {
-                Vista.TOTAL -> {
-                    val aportado = Aportaciones.porPunto(fotos.map { it.fecha }, datos.compras)
-                    return fotos.mapIndexed { i, f -> PuntoEvolucion(f.fecha, listOf(f.valorCartera, f.invertido), aportado[i]) }
+        fun evolucion(vista: Vista, fotos: List<Foto>, compras: List<Compra>): List<PuntoEvolucion> {
+            if (vista == Vista.CONJUNTA) return emptyList()
+            val personas = personasDe(vista)
+            val dias = fotos.map { f ->
+                f.fecha to when (vista) {
+                    Vista.P1 -> f.valorP1
+                    Vista.P2 -> f.valorP2
+                    else -> f.valorCartera
                 }
-                Vista.CONJUNTA -> return emptyList()
-                Vista.P1 -> Persona.P1
-                Vista.P2 -> Persona.P2
             }
-            val partida = datos.partida.filter { it.persona == persona }
-            val compras = datos.compras.filter { it.persona == persona }
-            val cuadres = datos.cuadres.filter { it.persona == persona }
-            val aportado = Aportaciones.porPunto(fotos.map { it.fecha }, compras)
-            return fotos.mapIndexed { i, foto ->
-                val valor = if (persona == Persona.P1) foto.valorP1 else foto.valorP2
-                PuntoEvolucion(foto.fecha, listOf(valor, Posicion.aportadoHasta(foto.fecha, partida, compras, cuadres)), aportado[i])
+            return EvolucionCartera.puntos(dias, compras.filter { it.persona in personas }).map {
+                PuntoEvolucion(it.fecha, listOf(it.valor, it.aportado), it.aportadoDelDia)
             }
         }
 
@@ -425,6 +466,7 @@ internal data class EstadoCartera(
                     conCompras = etf.estimada,
                     datoReal = real,
                     porCuadrar = hayQueCuadrar(etf.estimada, real, hoy, split),
+                    porSplit = split,
                     realizada = etf.realizada,
                 )
             }
@@ -474,6 +516,23 @@ internal fun estadosDeCartera(
     }
         .conflate()
         .map { e -> EstadoCartera.de(e.datos, e.fondos, e.planes, hoy, ahora(), e.inversiones, e.destinos) }
+
+/**
+ * La rentabilidad de la cartera de cada vista contando cuándo entró cada euro ([Panel.rentabilidadAnual]), con cada cambio
+ * de [datos]. Es lo más lento de la pestaña, así que va aparte y sale vista a vista, empezando por la que se está viendo
+ * ([vistaActual]); la de antes se sigue viendo hasta que llega la nueva. Una vista que aún no está se está calculando.
+ */
+internal fun rentabilidadesDeCartera(datos: Flow<DatosPanel>, hoy: LocalDate, vistaActual: () -> Vista): Flow<Map<Vista, RentabilidadCartera?>> = flow {
+    var sabidas = emptyMap<Vista, RentabilidadCartera?>()
+    datos.conflate().collect { leidos ->
+        val valoracion = Panel.valorar(leidos, hoy)
+        val primera = vistaActual()
+        for (vista in listOf(primera) + Vista.entries.filter { it != primera }) {
+            sabidas = sabidas + (vista to Panel.rentabilidadAnual(leidos, valoracion, vista, hoy))
+            emit(sabidas)
+        }
+    }
+}
 
 private class Entrada(
     val datos: DatosPanel,

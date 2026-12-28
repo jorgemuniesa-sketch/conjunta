@@ -7,7 +7,9 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -15,38 +17,36 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.MainActivity
 import es.carteraconjunta.app.R
-import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.TemaConjunta
+import es.carteraconjunta.app.ui.componentes.BandaAviso
+import es.carteraconjunta.app.ui.componentes.Boton
 import es.carteraconjunta.app.ui.componentes.Esqueleto
+import es.carteraconjunta.app.ui.componentes.Frase
 import es.carteraconjunta.app.ui.componentes.HuesoDeFila
-import es.carteraconjunta.app.ui.componentes.IconoCirculo
-import es.carteraconjunta.app.ui.componentes.LogoConjunta
-import es.carteraconjunta.app.ui.componentes.Tarjeta
+import es.carteraconjunta.app.ui.componentes.TituloPantalla
+import es.carteraconjunta.app.ui.componentes.Ventana
 
 /**
  * Recibe la vuelta del banco: `carteraconjunta://vuelta?code=…&state=…` (ver [ConexionBancos.ESQUEMA_VUELTA]), que abre
- * la página de vuelta, o la dirección que el usuario pega en la pestaña Cuentas (llega como dato del intent).
+ * la página de vuelta, o la dirección que el usuario pega en Cuentas (llega como dato del intent).
  * La comprobación del `state` evita que otra app o una página fuerce una conexión.
  *
  * Es una actividad exportada que no pide el desbloqueo, así que solo enseña el resultado de la vuelta que la abrió: si
@@ -68,9 +68,7 @@ class VueltaBancoActivity : ComponentActivity() {
         setContent {
             TemaConjunta {
                 val estado by app.bancos.estadoConexion.collectAsStateWithLifecycle()
-                Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                    PantallaVuelta(if (conVuelta) estado else null, alVolver = ::volver)
-                }
+                Ventana { PantallaVuelta(if (conVuelta) estado else null, alVolver = ::volver) }
             }
         }
     }
@@ -128,86 +126,73 @@ class VueltaBancoActivity : ComponentActivity() {
     }
 }
 
-/** [estado] null: la pantalla se abrió sin una vuelta del banco y no enseña nada más. */
+/**
+ * Cómo ha ido: una frase que lo dice, lo que haya que saber debajo y, abajo, a mano del pulgar, la vuelta a la app. [estado]
+ * null: la pantalla se abrió sin una vuelta del banco y no enseña nada más.
+ */
 @Composable
-private fun PantallaVuelta(estado: EstadoConexion?, alVolver: () -> Unit) {
-    Column(
-        Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(horizontal = Espacio.margen, vertical = Espacio.xl),
-        verticalArrangement = Arrangement.spacedBy(Espacio.entreTarjetas),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        LogoConjunta(56.dp, Modifier.padding(top = Espacio.xl))
-        Text(
-            stringResource(R.string.bancos_vuelta_titulo),
-            style = MaterialTheme.typography.headlineSmall,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.semantics { heading() },
-        )
-        Tarjeta(separacion = Espacio.l) {
-            when (estado) {
-                null -> Aviso(R.drawable.ic_info, MaterialTheme.colorScheme.onSurfaceVariant) { Linea(stringResource(R.string.bancos_vuelta_no_pendiente)) }
-                EstadoConexion.Inactiva -> Aviso(R.drawable.ic_info, MaterialTheme.colorScheme.onSurfaceVariant) {
-                    Linea(stringResource(R.string.bancos_vuelta_nada))
+internal fun PantallaVuelta(estado: EstadoConexion?, alVolver: () -> Unit) {
+    val dicho = dichoDe(estado)
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        Column(
+            Modifier
+                .fillMaxSize()
+                .safeDrawingPadding()
+                .verticalScroll(rememberScrollState())
+                .heightIn(min = maxHeight - 64.dp)
+                .padding(horizontal = Espacio.margen, vertical = Espacio.l),
+            verticalArrangement = Arrangement.spacedBy(Espacio.xl),
+        ) {
+            TituloPantalla(stringResource(R.string.bancos_vuelta_titulo))
+            // El resultado llega solo, sin que nadie toque nada: se anuncia.
+            Column(Modifier.semantics { liveRegion = LiveRegionMode.Polite }, verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
+                Frase(dicho.frase)
+                if (dicho.detalle != null) {
+                    Text(dicho.detalle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                // Mientras se guardan las cuentas, el esqueleto de las que van a llegar: no una rueda.
-                EstadoConexion.EnCurso -> Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Espacio.l)) {
-                    Esqueleto(separacion = Espacio.l) { repeat(3) { HuesoDeFila() } }
-                    Linea(stringResource(R.string.bancos_vuelta_en_curso))
-                }
-                is EstadoConexion.Fallo -> Aviso(R.drawable.ic_error_circulo, Conjunta.colores.atencion) {
-                    Linea(stringResource(R.string.bancos_vuelta_fallo, estado.mensaje))
-                }
-                is EstadoConexion.Hecha -> TextoResultado(estado.resultado)
             }
-        }
-        if (estado !is EstadoConexion.EnCurso) {
-            Button(onClick = alVolver, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-                Text(stringResource(R.string.bancos_vuelta_volver))
+            if (dicho.avisos.isNotEmpty()) BandaAviso(dicho.avisos.joinToString("\n"))
+            // Mientras se guardan las cuentas, el esqueleto de las que van a llegar: no una rueda.
+            if (estado is EstadoConexion.EnCurso) {
+                Esqueleto(separacion = Espacio.l) { repeat(3) { HuesoDeFila() } }
+            } else {
+                Spacer(Modifier.weight(1f))
+                Boton(onClick = alVolver, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
+                    Text(stringResource(R.string.bancos_vuelta_volver))
+                }
             }
         }
     }
 }
 
-/** Un resultado: su icono en su baldosa de color, centrado, y lo que dice debajo. */
+/** Lo que se dice de una vuelta: la [frase], qué hacer o qué ha llegado ([detalle]) y lo que no fue del todo bien ([avisos]). */
+private class Dicho(val frase: String, val detalle: String?, val avisos: List<String> = emptyList())
+
 @Composable
-private fun Aviso(icono: Int, color: androidx.compose.ui.graphics.Color, contenido: @Composable () -> Unit) {
-    Column(
-        Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(Espacio.s),
-    ) {
-        IconoCirculo(icono, color, Modifier.padding(bottom = Espacio.xs), tamano = 56.dp)
-        contenido()
-    }
+private fun dichoDe(estado: EstadoConexion?): Dicho = when (estado) {
+    null, EstadoConexion.Inactiva -> Dicho(stringResource(R.string.bancos_vuelta_nada), null)
+    EstadoConexion.EnCurso -> Dicho(stringResource(R.string.bancos_vuelta_en_curso), stringResource(R.string.bancos_vuelta_en_curso_detalle))
+    is EstadoConexion.Fallo -> Dicho(stringResource(R.string.bancos_vuelta_fallo), falloDelBanco(estado.mensaje))
+    is EstadoConexion.Hecha -> dichoDe(estado.resultado)
 }
 
 @Composable
-private fun Linea(texto: String, destacada: Boolean = false, color: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurfaceVariant) {
-    Text(
-        texto,
-        style = if (destacada) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyMedium,
-        color = if (destacada) MaterialTheme.colorScheme.onSurface else color,
-        textAlign = TextAlign.Center,
+private fun dichoDe(r: ConexionBancos.Resultado): Dicho = when (r) {
+    is ConexionBancos.Resultado.Conectado -> Dicho(
+        if (r.cuentas == 0) {
+            stringResource(R.string.bancos_vuelta_ninguna, r.banco)
+        } else {
+            pluralStringResource(R.plurals.bancos_vuelta_conectadas, r.cuentas, r.banco, r.cuentas)
+        },
+        if (r.cuentas == 0) stringResource(R.string.bancos_vuelta_otra_vez) else pluralStringResource(R.plurals.bancos_vuelta_movimientos, r.movimientos, r.movimientos),
+        (if (r.sinAcceso > 0) listOf(pluralStringResource(R.plurals.bancos_vuelta_sin_acceso, r.sinAcceso, r.sinAcceso)) else emptyList()) + r.avisos.map { it.trimEnd('.') + "." },
     )
-}
-
-@Composable
-private fun TextoResultado(r: ConexionBancos.Resultado) {
-    when (r) {
-        is ConexionBancos.Resultado.Conectado -> Aviso(R.drawable.ic_check_circulo, Conjunta.colores.positivo) {
-            Linea(pluralStringResource(R.plurals.bancos_vuelta_conectadas, r.cuentas, r.banco, r.cuentas), destacada = true)
-            Linea(pluralStringResource(R.plurals.bancos_vuelta_movimientos, r.movimientos, r.movimientos))
-            if (r.sinAcceso > 0) Linea(pluralStringResource(R.plurals.bancos_vuelta_sin_acceso, r.sinAcceso, r.sinAcceso), color = Conjunta.colores.atencion)
-            r.avisos.forEach { Linea(it, color = Conjunta.colores.atencion) }
-        }
-        is ConexionBancos.Resultado.Cancelado -> Aviso(R.drawable.ic_error_circulo, Conjunta.colores.atencion) {
-            Linea(stringResource(R.string.bancos_vuelta_cancelada, r.descripcion.orEmpty()))
-        }
-        ConexionBancos.Resultado.StateNoValido -> Aviso(R.drawable.ic_error_circulo, Conjunta.colores.atencion) {
-            Linea(stringResource(R.string.bancos_vuelta_state))
-        }
-        ConexionBancos.Resultado.SinPendiente -> Aviso(R.drawable.ic_info, MaterialTheme.colorScheme.onSurfaceVariant) {
-            Linea(stringResource(R.string.bancos_vuelta_sin_pendiente))
-        }
-    }
+    is ConexionBancos.Resultado.Cancelado -> Dicho(
+        stringResource(R.string.bancos_vuelta_cancelada),
+        stringResource(R.string.bancos_vuelta_otra_vez),
+        // El motivo, si el banco lo da en palabras: un código («access_denied») no dice nada a nadie.
+        listOfNotNull(r.descripcion?.takeIf { ' ' in it }?.let { stringResource(R.string.bancos_vuelta_dice, it) }),
+    )
+    ConexionBancos.Resultado.StateNoValido -> Dicho(stringResource(R.string.bancos_vuelta_state), stringResource(R.string.bancos_vuelta_state_detalle))
+    ConexionBancos.Resultado.SinPendiente -> Dicho(stringResource(R.string.bancos_vuelta_nada), stringResource(R.string.bancos_vuelta_otra_vez))
 }

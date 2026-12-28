@@ -6,14 +6,15 @@ import android.util.SizeF
 import android.view.View
 import android.widget.RemoteViews
 import androidx.annotation.ColorRes
+import androidx.annotation.DrawableRes
 import androidx.annotation.IdRes
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
+import es.carteraconjunta.app.ui.componentes.vistaDe
 import es.carteraconjunta.app.ui.graficos.Formato
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.Fechas
 import es.carteraconjunta.core.modelo.Vista
-import java.math.BigDecimal
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZonedDateTime
@@ -73,6 +74,7 @@ internal object PintorEscritorio {
             is ContenidoWidget.Bloqueado -> bloqueado(context, contenido.tipo, aspecto, tamano)
             is ContenidoWidget.Vacio -> vacio(context, contenido, aspecto)
         }
+        vistas.setImageViewResource(R.id.escritorio_circulos, circulos(aspecto.vista))
         vistas.setOnClickPendingIntent(android.R.id.background, Widgets.alTocar(context, contenido.tipo))
         return vistas
     }
@@ -87,9 +89,8 @@ internal object PintorEscritorio {
 
         v.setTextViewText(R.id.escritorio_titulo, context.getString(R.string.escritorio_este_mes))
         v.cabecera(context.getString(R.string.escritorio_mes_y_vista, Escritorio.nombreMes(c.mes), aspecto.nombreVista), ancho, alto)
-        // Con su signo y su color, como «Gastos» e «Ingresos» en la tarjeta «Este mes» de Inicio: la misma cifra se ve igual.
+        // En tinta y con su signo, como en la app: gastar no es un error ni cobrar un premio.
         v.setTextViewText(R.id.escritorio_cifra, if (ocultos) IMPORTE_TAPADO else Escritorio.gasto(c.gastado))
-        v.colorDeTexto(context, R.id.escritorio_cifra, if (c.gastado.centimos > 0) R.color.escritorio_negativo else R.color.escritorio_texto)
 
         // Frente al mes pasado a estas alturas.
         val frente = c.frenteAlPasado
@@ -100,18 +101,11 @@ internal object PintorEscritorio {
         v.visible(R.id.escritorio_barra, frente != null && alto >= (if (ancho) ALTO_BARRA_ANCHO else ALTO_BARRA))
         if (frente != null && comparacion != null) {
             v.setTextViewText(R.id.escritorio_comparacion_texto, comparacion)
-            val color = when (frente.sentido) {
-                1 -> R.color.escritorio_negativo
-                -1 -> R.color.escritorio_positivo
-                else -> R.color.escritorio_texto_suave
-            }
-            v.colorDeTexto(context, R.id.escritorio_comparacion_texto, color)
             v.visible(R.id.escritorio_comparacion_flecha, frente.sentido != 0)
             v.setImageViewResource(
                 R.id.escritorio_comparacion_flecha,
                 if (frente.sentido > 0) R.drawable.escritorio_flecha_subida else R.drawable.escritorio_flecha_bajada,
             )
-            v.colorDeImagen(context, R.id.escritorio_comparacion_flecha, color)
 
             v.setProgressBar(R.id.escritorio_barra_progreso, MIL, frente.rellenoAhora, false)
             v.setInt(R.id.escritorio_barra_progreso, "setSecondaryProgress", frente.rellenoPasado)
@@ -135,16 +129,9 @@ internal object PintorEscritorio {
         // A lo ancho, también lo que ha entrado y lo que queda.
         v.visible(R.id.escritorio_columna_derecha, ancho)
         v.setTextViewText(R.id.escritorio_ingresado, if (ocultos) IMPORTE_TAPADO else Escritorio.conSigno(c.ingresado))
-        v.colorDeTexto(context, R.id.escritorio_ingresado, colorDeSigno(c.ingresado.centimos))
         v.setTextViewText(R.id.escritorio_ahorro, if (ocultos) IMPORTE_TAPADO else Escritorio.conMenos(Escritorio.conSigno(c.ahorro)))
-        // Antes de cobrar, como en Inicio: un ahorro negativo que con lo que falta por entrar acaba en positivo va en tinta,
-        // y debajo, lo previsto.
+        // Debajo, como en Inicio, en cuánto acabaría con lo que falta por entrar.
         val previsto = c.previsto
-        v.colorDeTexto(
-            context,
-            R.id.escritorio_ahorro,
-            if (previsto?.antesDeCobrar == true) R.color.escritorio_texto else colorDeSigno(c.ahorro.centimos),
-        )
         val textoPrevisto = previsto?.let {
             context.getString(R.string.escritorio_ahorro_previsto, if (ocultos) IMPORTE_TAPADO else Escritorio.conMenos(Escritorio.conSigno(it.previsto)))
         }
@@ -255,9 +242,7 @@ internal object PintorEscritorio {
                     cuenta.ultimas4?.let { context.getString(R.string.escritorio_banco_cifras, cuenta.banco, it) } ?: cuenta.banco,
                 )
                 v.visible(fila.banco, conBanco)
-                v.setImageViewResource(fila.icono, if (cuenta.esBroker) R.drawable.ic_cat_inversion else R.drawable.ic_cuentas)
-                v.setInt(fila.icono, "setBackgroundResource", if (cuenta.esBroker) R.drawable.escritorio_circulo_broker else R.drawable.escritorio_circulo_banco)
-                v.colorDeImagen(context, fila.icono, if (cuenta.esBroker) R.color.escritorio_broker else R.color.escritorio_primario)
+                v.setImageViewResource(fila.icono, circulos(vistaDe(cuenta.titular)))
             }
             // Tocar una cuenta abre su pantalla.
             v.setOnClickPendingIntent(fila.raiz, Widgets.alTocar(context, TipoWidget.CUENTAS, CODIGO_FILAS + i, cuenta.id))
@@ -313,6 +298,8 @@ internal object PintorEscritorio {
             val signo = c.sesion.rentabilidad.signum().takeIf { it != 0 } ?: java.lang.Long.signum(c.sesion.ganancia.centimos)
             v.visible(R.id.escritorio_sesion_flecha, signo != 0)
             v.setImageViewResource(R.id.escritorio_sesion_flecha, if (signo > 0) R.drawable.escritorio_flecha_subida else R.drawable.escritorio_flecha_bajada)
+            v.colorDeTexto(context, R.id.escritorio_sesion_texto, colorDeSigno(signo))
+            if (signo != 0) v.colorDeImagen(context, R.id.escritorio_sesion_flecha, colorDeSigno(signo))
         }
 
         // Lo que hay de alto, de arriba abajo; lo que no cabe se quita: primero los ETF, después el pie y la línea.
@@ -394,8 +381,7 @@ internal object PintorEscritorio {
     // ---- Bloqueado y sin nada todavía ----
 
     private fun bloqueado(context: Context, tipo: TipoWidget, aspecto: AspectoWidget, tamano: SizeF): RemoteViews {
-        val destacado = tipo == TipoWidget.CARTERA
-        val v = RemoteViews(context.packageName, if (destacado) R.layout.escritorio_bloqueado_destacado else R.layout.escritorio_bloqueado)
+        val v = RemoteViews(context.packageName, R.layout.escritorio_bloqueado)
         val titulo = titulo(context, tipo)
         v.setTextViewText(R.id.escritorio_titulo, titulo)
         v.cabecera(aspecto.nombreVista, tamano.width >= ANCHO_AMPLIO, tamano.height)
@@ -405,8 +391,7 @@ internal object PintorEscritorio {
     }
 
     private fun vacio(context: Context, contenido: ContenidoWidget.Vacio, aspecto: AspectoWidget): RemoteViews {
-        val destacado = contenido.tipo == TipoWidget.CARTERA
-        val v = RemoteViews(context.packageName, if (destacado) R.layout.escritorio_vacio_destacado else R.layout.escritorio_vacio)
+        val v = RemoteViews(context.packageName, R.layout.escritorio_vacio)
         val titulo = titulo(context, contenido.tipo)
         val texto = when (contenido.motivo) {
             MotivoVacio.SIN_ESTRENAR -> context.getString(R.string.escritorio_vacio_sin_estrenar)
@@ -445,10 +430,19 @@ internal object PintorEscritorio {
 
     private fun RemoteViews.visible(@IdRes id: Int, visible: Boolean) = setViewVisibility(id, if (visible) View.VISIBLE else View.GONE)
 
+    /** Los dos círculos con la parte de [vista] rellena: de quién es lo que se ve. */
+    @DrawableRes
+    private fun circulos(vista: Vista): Int = when (vista) {
+        Vista.P1 -> R.drawable.escritorio_circulos_uno
+        Vista.P2 -> R.drawable.escritorio_circulos_dos
+        Vista.CONJUNTA -> R.drawable.escritorio_circulos_conjunta
+        Vista.TOTAL -> R.drawable.escritorio_circulos_total
+    }
+
     @ColorRes
-    private fun colorDeSigno(centimos: Long): Int = when {
-        centimos < 0 -> R.color.escritorio_negativo
-        centimos > 0 -> R.color.escritorio_positivo
+    private fun colorDeSigno(signo: Int): Int = when {
+        signo < 0 -> R.color.escritorio_negativo
+        signo > 0 -> R.color.escritorio_positivo
         else -> R.color.escritorio_texto
     }
 

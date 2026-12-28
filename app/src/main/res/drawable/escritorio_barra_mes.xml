@@ -1,10 +1,7 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- La barra de «Este mes»: lo gastado este mes (lleno, en el verde de la marca) sobre lo gastado el mes pasado a estas
-     alturas (tenue). Las dos partes acaban redondeadas. -->
+<!-- La barra de «Este mes»: lo gastado este mes (en tinta) sobre lo gastado el mes pasado a estas alturas (en gris). -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:id="@android:id/background">
         <shape android:shape="rectangle">
-            <corners android:radius="99dp" />
             <solid android:color="@color/escritorio_pista" />
         </shape>
     </item>
@@ -13,7 +10,6 @@
             android:scaleGravity="left|center_vertical"
             android:scaleWidth="100%">
             <shape android:shape="rectangle">
-                <corners android:radius="99dp" />
                 <solid android:color="@color/escritorio_pasado" />
             </shape>
         </scale>
@@ -23,8 +19,7 @@
             android:scaleGravity="left|center_vertical"
             android:scaleWidth="100%">
             <shape android:shape="rectangle">
-                <corners android:radius="99dp" />
-                <solid android:color="@color/escritorio_primario" />
+                <solid android:color="@color/escritorio_texto" />
             </shape>
         </scale>
     </item>

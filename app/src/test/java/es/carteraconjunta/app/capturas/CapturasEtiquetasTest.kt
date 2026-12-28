@@ -1,5 +1,7 @@
 package es.carteraconjunta.app.capturas
 
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onFirst
@@ -33,8 +35,8 @@ class CapturasEtiquetasTest : CapturasBase() {
             val todos = app.db.movimientos().movimientos().filter { !it.borrado }.sortedByDescending { it.date }
             fun ids(texto: String, cuantos: Int) = todos.filter { it.description == texto }.take(cuantos).map { IdMovimiento(it.accountId, it.id) }
             val notas = app.notas
-            notas.etiquetarEnLote(ids("IKEA", 3) + ids("DECATHLON", 1) + ids("EL CORTE INGLES", 1), "reforma salón")
-            notas.etiquetarEnLote(ids("RENFE VIAJEROS", 2) + ids("BAR EL TUBO", 2) + ids("CABIFY", 1), "escapada Bilbao")
+            notas.etiquetarEnLote(ids("IKEA", 3) + ids("DECATHLON", 1) + ids("EL CORTE INGLES", 1), "#reforma salón")
+            notas.etiquetarEnLote(ids("RENFE VIAJEROS", 2) + ids("BAR EL TUBO", 2) + ids("CABIFY", 1), "#escapada Bilbao")
             val cena = ids("RESTAURANTE CASA PASCUAL", 1).single()
             notas.etiquetarEnLote(listOf(cena) + ids("BIZUM DE MARTA CENA", 1), "cumple Marta")
             notas.anadirEtiqueta(cena.cuentaId, cena.id, "cenas fuera")
@@ -80,10 +82,10 @@ class CapturasEtiquetasTest : CapturasBase() {
         escena {
             pestana("Movimientos")
             pulsar("Etiquetas")
-            esperar("reforma salón")
+            esperar("#reforma salón")
             foto("etiquetas-lista", alta = true)
-            pulsar("reforma salón")
-            esperar("Gastado")
+            pulsar("#reforma salón")
+            esperar("Se han gastado", subcadena = true)
             foto("etiquetas-una", alta = true)
             pulsar("Renombrar")
             esperar("Renombrar #reforma salón")
@@ -94,8 +96,8 @@ class CapturasEtiquetasTest : CapturasBase() {
         escena {
             pestana("Movimientos")
             pulsar("Etiquetas")
-            pulsar("escapada Bilbao")
-            esperar("Gastado")
+            pulsar("#escapada Bilbao")
+            esperar("Se han gastado", subcadena = true)
             pulsar("Borrar")
             esperar("¿Borrar #escapada Bilbao?")
             foto("etiquetas-borrar")
@@ -104,7 +106,7 @@ class CapturasEtiquetasTest : CapturasBase() {
             foto("etiquetas-borrada-deshacer")
             // Lo mismo en oscuro: se deshace para que la siguiente pasada la encuentre.
             pulsar("Deshacer")
-            esperar("escapada Bilbao")
+            esperar("#escapada Bilbao")
         }
     }
 
@@ -114,8 +116,8 @@ class CapturasEtiquetasTest : CapturasBase() {
         escena {
             pestana("Movimientos")
             pulsar("Etiquetas")
-            pulsar("reforma salón")
-            esperar("Gastado")
+            pulsar("#reforma salón")
+            esperar("Se han gastado", subcadena = true)
             pulsar("Buscador")
             esperar("Etiquetar", subcadena = true, enLista = true)
             foto("etiquetas-buscador-filtrado", alta = true)
@@ -127,12 +129,28 @@ class CapturasEtiquetasTest : CapturasBase() {
             pulsarLoQueContiene("Etiquetar")
             esperar("En estos movimientos")
             foto("etiquetas-buscador-lote")
-            pulsar("#escapada Bilbao")
+            pulsarEnLaHoja("#escapada Bilbao", "Usadas hace poco")
             esperar("Deshacer")
             foto("etiquetas-buscador-lote-hecho")
             pulsar("Deshacer")
             esperar("Deshacer", falta = true)
         }
+    }
+
+    /**
+     * Pulsa lo que lleva justo ese texto dentro de la hoja abierta, la que enseña [deLaHoja]. Detrás de la hoja sigue el
+     * buscador, y la fila de un movimiento que lleva esa etiqueta sola dice lo mismo («#escapada Bilbao»): con los datos
+     * de un día en el que ese movimiento es de hoy, va arriba de la lista y era lo primero que se encontraba, así que se
+     * abría su detalle en vez de poner la etiqueta. En el móvil no pasa, porque el velo de la hoja tapa la lista, pero la
+     * prueba pulsa por semántica. La hoja va en su propia ventana, con su raíz: se busca entre lo que cuelga de ella.
+     */
+    private fun pulsarEnLaHoja(texto: String, deLaHoja: String) {
+        val candidatos = pantalla.onAllNodes(hasText(texto) and hasClickAction() and hasAnyAncestor(hasAnyDescendant(hasText(deLaHoja))))
+        pantalla.waitUntil(timeoutMillis = ESPERA_MS) {
+            pantalla.mainClock.advanceTimeByFrame()
+            candidatos.fetchSemanticsNodes().size == 1
+        }
+        candidatos.onFirst().performClick()
     }
 
     /** Pulsa lo primero que se puede pulsar y lleva ese trozo de texto. */

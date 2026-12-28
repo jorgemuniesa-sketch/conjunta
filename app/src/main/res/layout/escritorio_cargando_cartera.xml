@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  El widget «Cartera» mientras llegan sus primeras cifras: el esqueleto sobre el verde, sin ceros.
+  El widget «Cartera» mientras llegan sus primeras cifras: el esqueleto, sin ceros.
 
   Se pinta con RemoteViews, sin AppCompat: el tinte va con android:tint y los huecos con FrameLayout (de ahí los
   avisos de lint que se ignoran).
@@ -10,7 +10,7 @@
     android:id="@android:id/background"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/escritorio_fondo_destacado"
+    android:background="@drawable/escritorio_fondo"
     android:clipToOutline="true"
     android:contentDescription="@string/escritorio_cargando"
     android:orientation="vertical"
@@ -24,10 +24,11 @@
         android:orientation="horizontal">
 
         <ImageView
-            android:layout_width="20dp"
-            android:layout_height="20dp"
+            android:id="@+id/escritorio_circulos"
+            android:layout_width="22dp"
+            android:layout_height="14dp"
             android:importantForAccessibility="no"
-            android:src="@drawable/escritorio_logo_destacado" />
+            android:src="@drawable/escritorio_circulos_total" />
 
         <TextView
             android:id="@+id/escritorio_titulo"
@@ -39,7 +40,7 @@
             android:fontFamily="sans-serif-medium"
             android:maxLines="1"
             android:text="@string/escritorio_cartera"
-            android:textColor="@color/escritorio_sobre_destacado"
+            android:textColor="@color/escritorio_texto"
             android:textSize="14sp" />
     </LinearLayout>
     <FrameLayout
@@ -50,17 +51,17 @@
     <FrameLayout
         android:layout_width="104dp"
         android:layout_height="26dp"
-        android:background="@drawable/escritorio_hueso_destacado" />
+        android:background="@drawable/escritorio_hueso" />
 
     <FrameLayout
         android:layout_width="72dp"
         android:layout_height="10dp"
         android:layout_marginTop="10dp"
-        android:background="@drawable/escritorio_hueso_destacado" />
+        android:background="@drawable/escritorio_hueso" />
 
     <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="6dp"
         android:layout_marginTop="18dp"
-        android:background="@drawable/escritorio_hueso_destacado" />
+        android:background="@drawable/escritorio_hueso" />
 </LinearLayout>

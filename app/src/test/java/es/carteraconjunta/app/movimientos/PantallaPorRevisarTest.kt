@@ -3,17 +3,18 @@ package es.carteraconjunta.app.movimientos
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
-import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.test.core.app.ApplicationProvider
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.ui.TemaConjunta
+import es.carteraconjunta.app.ui.esperarTexto
 import es.carteraconjunta.app.ui.graficos.Formato
 import es.carteraconjunta.core.Persona
 import kotlinx.coroutines.runBlocking
@@ -123,8 +124,8 @@ class PantallaPorRevisarTest {
         esperar("Alfareria Inventada")
         pantalla.onNodeWithText("Alfareria Inventada").performClick()
 
-        esperar("Es otros gastos, dejarlo así")
-        pantalla.onNodeWithText("Es otros gastos, dejarlo así").performScrollTo().performClick()
+        esperar("Dejarlo en otros gastos")
+        pantalla.onNodeWithText("Dejarlo en otros gastos").performScrollTo().performClick()
 
         // Sigue en otros gastos, pero ya por una regla: la bandeja queda vacía y la fila de la lista desaparece.
         esperar("Todo clasificado")
@@ -141,7 +142,13 @@ class PantallaPorRevisarTest {
         // Lo que se dejó así se ve, y se puede deshacer, en las palabras clave.
         pantalla.onNodeWithText("Palabras clave").performClick()
         esperar("mercadona")
-        pantalla.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("alfareria inventada"))
+        // Entre centenares de palabras, se busca: solo quedan las que llevan lo escrito y su categoría.
+        pantalla.onNode(hasSetTextAction()).performTextInput("Alfarería")
+        esperar("alfareria inventada")
+        pantalla.waitUntil(10_000) { pantalla.onAllNodesWithText("mercadona").fetchSemanticsNodes().isEmpty() }
+        pantalla.onNode(hasSetTextAction()).performTextReplacement("no hay ninguna así")
+        esperar("Ninguna palabra ni categoría lleva «no hay ninguna así».")
+        pantalla.onNode(hasSetTextAction()).performTextReplacement("alfar")
         esperar("alfareria inventada")
         assertTrue(pantalla.onAllNodesWithText("Otros gastos").fetchSemanticsNodes().isNotEmpty())
     }
@@ -208,7 +215,7 @@ class PantallaPorRevisarTest {
         pantalla.onNodeWithText("2 movimientos · el último, ${Formato.fechaCorta(hoy)}").performClick()
         esperar("Regla nueva")
         pantalla.onNode(hasSetTextAction()).assertTextContains("zoquete inventado")
-        pantalla.onNodeWithText("Es compras, dejarlo así").performScrollTo().performClick()
+        pantalla.onNodeWithText("Dejarlo en compras").performScrollTo().performClick()
         // Sale de la bandeja; la salida sin concepto sigue.
         esperarQueNoEste("Compras supuestas")
         esperar("Es un Bizum")
@@ -254,11 +261,7 @@ class PantallaPorRevisarTest {
         )
     }
 
-    private fun esperar(texto: String) {
-        pantalla.waitUntil(timeoutMillis = 10_000) { pantalla.onAllNodesWithText(texto).fetchSemanticsNodes().isNotEmpty() }
-    }
+    private fun esperar(texto: String) = pantalla.esperarTexto(texto)
 
-    private fun esperarQueNoEste(texto: String) {
-        pantalla.waitUntil(timeoutMillis = 10_000) { pantalla.onAllNodesWithText(texto).fetchSemanticsNodes().isEmpty() }
-    }
+    private fun esperarQueNoEste(texto: String) = pantalla.esperarTexto(texto, falta = true)
 }

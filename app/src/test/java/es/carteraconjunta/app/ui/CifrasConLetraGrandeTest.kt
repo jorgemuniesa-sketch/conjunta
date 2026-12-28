@@ -86,9 +86,9 @@ class CifrasConLetraGrandeTest {
         var miradas = 0
         for ((vista, nombre) in VISTAS) {
             pantalla.runOnIdle { app.preferencias.elegirVista(vista) }
-            esperar("Patrimonio · $nombre")
-            // Las tarjetas que calculan lo suyo aparte llegan un momento después: se espera a la última de la lista.
-            esperar(if (vista == Vista.CONJUNTA) "Cuenta conjunta" else "Personalizar Inicio")
+            // La frase del mes es la de cada vista: cuando está, lo demás también (Inicio sale entero de una vez).
+            val suya = Regex(if (vista == Vista.TOTAL) "Lleváis gastados .* este mes" else if (vista == Vista.CONJUNTA) "De la cuenta conjunta .* este mes" else "$nombre .* este mes")
+            pantalla.waitUntil(timeoutMillis = ESPERA_MS) { suya.containsMatchIn(pantalla.textos()) }
             miradas += mirar("Inicio · $nombre", cortadas)
         }
         // Que de verdad se han mirado cifras: las de Inicio entero en cuatro vistas son muchas.
@@ -102,20 +102,17 @@ class CifrasConLetraGrandeTest {
         var miradas = 0
         for ((vista, nombre) in VISTAS) {
             pantalla.runOnIdle { app.preferencias.elegirVista(vista) }
-            esperar("Patrimonio · $nombre")
+            esperar(if (vista == Vista.TOTAL) "Entre los dos tenéis" else if (vista == Vista.CONJUNTA) "conjunta" else nombre)
+            esperar("En qué está hoy")
             if (vista == Vista.CONJUNTA) {
                 // Sin cartera no hay tipos que elegir: va por cuenta.
-                esperar("Hoy, por cuenta")
                 miradas += mirar("Patrimonio · $nombre", cortadas)
                 continue
             }
-            esperar("Hoy, por tipo")
             miradas += mirar("Patrimonio · $nombre · por tipo", cortadas)
             pulsar("Por cuenta")
-            esperar("Hoy, por cuenta")
             miradas += mirar("Patrimonio · $nombre · por cuenta", cortadas)
             pulsar("Por tipo")
-            esperar("Hoy, por tipo")
         }
         comprobar(miradas, 40, cortadas)
     }
@@ -129,7 +126,7 @@ class CifrasConLetraGrandeTest {
         miradas += mirar("Conjunta · este mes", cortadas)
         for (periodo in listOf("Este año", "12 meses")) {
             pulsar(periodo)
-            esperar("Diferencia en")
+            esperar(if (periodo == "Este año") "Este año han" else "En 12 meses han")
             miradas += mirar("Conjunta · $periodo", cortadas)
         }
         comprobar(miradas, 20, cortadas)
@@ -138,7 +135,7 @@ class CifrasConLetraGrandeTest {
     @Test
     fun ningunaCifraDeLaPantallaDeUnEtfSeCorta() {
         conLetraGrande { PantallaPrincipal(app) }
-        esperar("Patrimonio · Total")
+        esperar("Lo que hay")
         val cortadas = mutableListOf<String>()
         var miradas = 0
         for (etf in listOf("MSCI World Acc", "S&P 500 Acc")) {

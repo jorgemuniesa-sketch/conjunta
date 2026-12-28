@@ -35,13 +35,7 @@ private val COLUMNAS_UNION = setOf(COL_ACTUALIZADO, COL_ORIGEN, COL_BORRADO)
  * siempre porque los dos móviles tienen versiones distintas de la app. No se guarda nada y la marca no avanza, así
  * que tras actualizar se repite. El texto es fijo y no cita datos.
  */
-class EsquemaDistinto : Exception("Los dos móviles tienen versiones distintas de la app: instala la misma en los dos")
-
-/**
- * Lo que llega del otro móvil trae horas de cambio de más de un día en el futuro (o lo de aquí del pasado): la hora de
- * uno de los dos móviles está mal. Ganarían para siempre, así que no se guarda nada y la marca no avanza.
- */
-class RelojAdelantado : Exception("La hora de uno de los dos móviles está mal: poned la hora automática en los dos")
+class EsquemaDistinto : Exception("Los dos móviles tienen versiones distintas de la app: instalad la última en los dos")
 
 internal class Columna(val nombre: String, val tipo: String, val noNula: Boolean)
 
@@ -177,8 +171,12 @@ internal fun DescripcionTabla.completar(v: ContentValues) {
     }
 }
 
-/** Texto más largo que se acepta del otro móvil en una celda (conceptos, alias, JSON de cabeceras). */
-internal const val MAXIMO_TEXTO = 4096
+/**
+ * Texto más largo que se acepta del otro móvil en una celda (conceptos, alias, JSON de cabeceras). Con holgura sobre lo más
+ * largo que escribe la app, los 91 saldos apuntados de una cuenta (unos 4.000 caracteres): si no cupieran, los dos móviles
+ * dejarían de pasarse cambios.
+ */
+internal const val MAXIMO_TEXTO = 8 * 1024
 
 internal val COLUMNAS_DECIMALES = setOf("price", "shares", "avg_price", "ter")
 private val DECIMAL = Regex("""-?\d{1,15}(\.\d{1,12})?""")

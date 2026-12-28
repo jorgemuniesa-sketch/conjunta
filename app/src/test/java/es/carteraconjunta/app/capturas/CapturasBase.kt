@@ -135,8 +135,15 @@ abstract class CapturasBase {
             .invoke(null, segundos, TimeUnit.SECONDS)
     }
 
-    protected fun <T> montar(altoDp: Int, oscuro: Boolean, contenido: @Composable () -> Unit, usar: (ActivityScenario<ComponentActivity>) -> T): T {
-        RuntimeEnvironment.setQualifiers("es-rES-w${ANCHO_MOVIL}dp-h${altoDp}dp-port-${if (oscuro) "night" else "notnight"}-xhdpi")
+    protected fun <T> montar(
+        altoDp: Int,
+        oscuro: Boolean,
+        contenido: @Composable () -> Unit,
+        anchoDp: Int = ANCHO_MOVIL,
+        usar: (ActivityScenario<ComponentActivity>) -> T,
+    ): T {
+        val postura = if (anchoDp > altoDp) "land" else "port"
+        RuntimeEnvironment.setQualifiers("es-rES-w${anchoDp}dp-h${altoDp}dp-$postura-${if (oscuro) "night" else "notnight"}-xhdpi")
         return ActivityScenario.launch(ComponentActivity::class.java).use { escenario ->
             escenario.onActivity { it.setContent { TemaConjunta { contenido() } } }
             usar(escenario)
@@ -214,7 +221,7 @@ abstract class CapturasBase {
 
         /** Avanza fotograma a fotograma hasta que se cumple: los datos llegan de Room por flujos, desde otros hilos. */
         private fun hasta(que: String, condicion: () -> Boolean) {
-            val limite = System.nanoTime() + ESPERA_MS * 1_000_000
+            val limite = System.nanoTime() + (if (SUELTAS) ESPERA_SUELTAS_MS else ESPERA_MS) * 1_000_000
             while (true) {
                 pantalla.mainClock.advanceTimeByFrame()
                 pantalla.waitForIdle()
@@ -226,40 +233,60 @@ abstract class CapturasBase {
 
         /** Espera a que haya en pantalla un texto o, con [falta], a que deje de haberlo. */
         fun esperar(texto: String, subcadena: Boolean = false, enLista: Boolean = false, falta: Boolean = false) {
-            if (enLista && !falta) irA(texto, subcadena)
-            hasta("«$texto»") { pantalla.onAllNodesWithText(texto, substring = subcadena).fetchSemanticsNodes().isNotEmpty() != falta }
+            siLlega(texto) {
+                if (enLista && !falta) irA(texto, subcadena)
+                hasta("«$texto»") { pantalla.onAllNodesWithText(texto, substring = subcadena).fetchSemanticsNodes().isNotEmpty() != falta }
+            }
+        }
+
+        /**
+         * Con `CAPTURAS_SUELTAS=1`, lo que no llega no corta la escena: se apunta en `no-llega.txt` y se sigue con el paso
+         * siguiente. Tras cambiar textos o pantallas, así salen de una vez todas las fotos y la lista de lo que hay que
+         * poner al día.
+         */
+        private fun siLlega(que: String, paso: () -> Unit) {
+            if (!SUELTAS) return paso()
+            try {
+                paso()
+            } catch (e: AssertionError) {
+                val linea = Thread.currentThread().stackTrace.firstOrNull { it.fileName?.startsWith("Capturas") == true && it.fileName != "CapturasBase.kt" }
+                File(CARPETA, "no-llega.txt").appendText("${linea?.fileName}:${linea?.lineNumber} $modo «$que»\n")
+            }
         }
 
         /** Pulsa lo que lleva ese texto (o esa descripción). Con varios iguales, el de la posición [indice]. */
-        fun pulsar(texto: String, indice: Int = 0, enLista: Boolean = false) {
-            if (enLista) irA(texto, false)
-            val candidatos = pantalla.onAllNodes((hasText(texto) or hasContentDescription(texto)) and hasClickAction())
-            hasta("algo que pulsar con «$texto»") { candidatos.fetchSemanticsNodes().size > indice }
-            traerALaVista(candidatos[indice].fetchSemanticsNode())
-            candidatos[indice].performClick()
-            reposar()
+        fun pulsar(texto: String, indice: Int = 0, enLista: Boolean = false, subcadena: Boolean = false) {
+            siLlega("pulsar $texto") {
+                if (enLista) irA(texto, subcadena)
+                val candidatos = pantalla.onAllNodes((hasText(texto, subcadena) or hasContentDescription(texto, subcadena)) and hasClickAction())
+                hasta("algo que pulsar con «$texto»") { candidatos.fetchSemanticsNodes().size > indice }
+                traerALaVista(candidatos[indice].fetchSemanticsNode())
+                candidatos[indice].performClick()
+                reposar()
+            }
         }
 
         /** Cambia de pestaña en la barra de abajo. */
-        fun pestana(nombre: String) {
-            pantalla.onNode(hasText(nombre) and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)).performClick()
+        fun pestana(nombre: String) = siLlega("pestaña $nombre") {
+            // Ajustes no está en la barra de abajo: es el botón de la cabecera.
+            val papel = if (nombre == "Ajustes") Role.Button else Role.Tab
+            pantalla.onNode(hasText(nombre) and SemanticsMatcher.expectValue(SemanticsProperties.Role, papel)).performClick()
             reposar()
         }
 
         /** Escribe en el campo con esa etiqueta, o en el primer campo de texto si no se dice cuál. */
-        fun escribir(etiqueta: String?, texto: String) {
+        fun escribir(etiqueta: String?, texto: String) = siLlega("campo $etiqueta") {
             val campo = if (etiqueta != null) pantalla.onNode(hasText(etiqueta) and hasSetTextAction()) else pantalla.onAllNodes(hasSetTextAction()).onFirst()
             campo.performTextInput(texto)
             reposar()
         }
 
         /** Deja arriba del todo de la pantalla lo que lleva ese texto, para que la foto enseñe esa sección. */
-        fun arriba(texto: String, enLista: Boolean = false) {
+        fun arriba(texto: String, enLista: Boolean = false) = siLlega("arriba $texto") {
             if (enLista) irA(texto, false)
             hasta("«$texto»") { pantalla.onAllNodesWithText(texto).fetchSemanticsNodes().isNotEmpty() }
             val nodo = pantalla.onAllNodesWithText(texto).onFirst().fetchSemanticsNode()
-            val contenedor = contenedorDesplazable(nodo) ?: return
-            desplazar(contenedor, nodo.positionInRoot.y - contenedor.positionInRoot.y - MARGEN_ARRIBA_PX)
+            contenedorDesplazable(nodo)?.let { desplazar(it, nodo.positionInRoot.y - it.positionInRoot.y - MARGEN_ARRIBA_PX) }
         }
 
         /**
@@ -339,11 +366,13 @@ abstract class CapturasBase {
         const val PASO_MS = 400L
         const val ANIMACIONES_MS = 1_000L
         const val ESPERA_MS = 15_000L
+        const val ESPERA_SUELTAS_MS = 3_000L
         const val ESPERA_REPOSO_S = 6L
         const val APP_ID = "0a1b2c3d-0000-4000-8000-0123456789ab"
 
         val CARPETA = File("build/capturas")
         val ALTAS: Boolean = (System.getProperty("capturas.altas") ?: System.getenv("CAPTURAS_ALTAS")).let { it == "1" || it == "true" }
+        val SUELTAS: Boolean = System.getenv("CAPTURAS_SUELTAS") == "1"
         val DESPLAZABLE = SemanticsMatcher("se desplaza en vertical") { it.config.contains(SemanticsProperties.VerticalScrollAxisRange) }
     }
 }

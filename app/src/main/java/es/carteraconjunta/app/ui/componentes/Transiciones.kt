@@ -10,10 +10,12 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
@@ -42,12 +44,14 @@ fun <S> AnimatedContentTransitionScope<S>.transicionInterior(haciaDentro: Boolea
 /**
  * Una pestaña con pantallas interiores: sin [interior] se ve [principal]; con uno, [pantalla] de ese interior, que
  * entra y sale con [transicionInterior]. Lo que tenga que sobrevivir al ir y volver (la posición de la lista, lo que
- * ya se ha calculado) se recuerda fuera, en quien llama.
+ * ya se ha calculado) se recuerda fuera, en quien llama. [haciaDentro] dice si ir de un interior a otro es entrar o volver;
+ * por sí solo, todo lo que no es ir a [principal] es entrar.
  */
 @Composable
 fun <T : Any> ConInterior(
     interior: T?,
     modifier: Modifier = Modifier,
+    haciaDentro: (desde: T?, hasta: T?) -> Boolean = { _, hasta -> hasta != null },
     principal: @Composable () -> Unit,
     pantalla: @Composable (T) -> Unit,
 ) {
@@ -55,7 +59,7 @@ fun <T : Any> ConInterior(
     AnimatedContent(
         targetState = interior,
         modifier = modifier,
-        transitionSpec = { transicionInterior(haciaDentro = targetState != null) },
+        transitionSpec = { transicionInterior(haciaDentro(initialState, targetState)) },
         label = "interior",
     ) { actual ->
         if (actual == null) principal() else pantalla(actual)
@@ -88,3 +92,13 @@ fun AvisarInterior(abierto: Boolean) {
         onDispose { if (abierto) abiertos.cuantos-- }
     }
 }
+
+/**
+ * Lo que una pestaña pone en la cabecera en lugar de su nombre: Movimientos, el mes con sus flechas. Lo da
+ * `PantallaPrincipal`; fuera de ella (una prueba de la pestaña suelta) no hay cabecera y la pestaña lo pinta dentro.
+ */
+class CabeceraDePestana {
+    var contenido by mutableStateOf<(@Composable RowScope.() -> Unit)?>(null)
+}
+
+val LocalCabecera = staticCompositionLocalOf<CabeceraDePestana?> { null }

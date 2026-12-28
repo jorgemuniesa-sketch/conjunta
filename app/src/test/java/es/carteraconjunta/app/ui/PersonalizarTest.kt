@@ -103,15 +103,15 @@ class PersonalizarTest {
         esperar("Volver a lo de fábrica")
         // Lo pendiente se mueve pero no se oculta: Inicio manda aquí a resolverlo.
         esperar("Pendiente de decidir")
-        assertTrue(pantalla.onAllNodes(hasContentDescription("Pendiente de decidir") and isToggleable()).fetchSemanticsNodes().isEmpty())
-        pantalla.onNode(hasContentDescription("¿Y si seguimos así?") and isToggleable()).performClick()
+        assertTrue(pantalla.onAllNodes(hasText("Pendiente de decidir") and isToggleable()).fetchSemanticsNodes().isEmpty())
+        pantalla.onNode(hasText("¿Y si seguimos así?") and isToggleable()).performClick()
         pantalla.onNodeWithText("Hecho").performClick()
 
         pantalla.waitUntil(timeoutMillis = 10_000) { pantalla.onAllNodesWithText("¿Y si seguimos así?").fetchSemanticsNodes().isEmpty() }
         // Las demás siguen ahí, sin hueco.
-        esperar("Lo que cuesta al año")
+        esperar("Vuestros ETF")
         val guardado = Preferencias(app).disposicion("cartera").value
-        assertEquals("pendiente,resumen,cuadre,etf,mercado,grafico,coste,-proyeccion,gestion", guardado)
+        assertEquals("resumen,pendiente,cuadre,etf,mercado,-proyeccion,gestion", guardado)
     }
 
     @Test
@@ -138,16 +138,16 @@ class PersonalizarTest {
         esperar("Volver a lo de fábrica")
         // La lista es la pestaña: se mueve pero no se oculta.
         esperar("Siempre a la vista")
-        assertTrue(pantalla.onAllNodes(hasContentDescription("Movimientos del mes") and isToggleable()).fetchSemanticsNodes().isEmpty())
+        assertTrue(pantalla.onAllNodes(hasText("Movimientos del mes") and isToggleable()).fetchSemanticsNodes().isEmpty())
         // De fábrica no hay nada oculto y no se dice nada; al ocultar una, una línea lo cuenta.
         assertTrue(pantalla.onAllNodesWithText("con su interruptor", substring = true).fetchSemanticsNodes().isEmpty())
-        pantalla.onNode(hasContentDescription("Buscar y análisis") and isToggleable()).performClick()
+        pantalla.onNode(hasText("Análisis, etiquetas y palabras clave") and isToggleable()).performClick()
         esperar("Hay 1 oculta: se enseña con su interruptor.")
         pantalla.onNode(hasContentDescription("Subir Movimientos del mes")).performClick()
         pantalla.onNodeWithText("Hecho").performClick()
 
-        pantalla.waitUntil(timeoutMillis = 10_000) { pantalla.onAllNodesWithText("Buscar").fetchSemanticsNodes().isEmpty() }
-        assertEquals("-accesos,resumen,lista,por_revisar", app.preferencias.disposicion("movimientos").value)
+        pantalla.esperarTexto("Palabras clave", falta = true)
+        assertEquals("resumen,-accesos,lista,por_revisar", app.preferencias.disposicion("movimientos").value)
         val leida = PantallaPersonalizable.MOVIMIENTOS.deTexto(Preferencias(app).disposicion("movimientos").value)
         assertEquals(listOf(SeccionMovimientos.RESUMEN, SeccionMovimientos.LISTA, SeccionMovimientos.POR_REVISAR), leida.visibles)
 
@@ -155,17 +155,17 @@ class PersonalizarTest {
         esperar("Volver a lo de fábrica")
         pantalla.onNodeWithText("Volver a lo de fábrica").performClick()
         pantalla.onNodeWithText("Hecho").performClick()
-        esperar("Buscar")
-        assertEquals("accesos,resumen,por_revisar,lista", app.preferencias.disposicion("movimientos").value)
+        esperar("Palabras clave")
+        assertEquals("resumen,accesos,por_revisar,lista", app.preferencias.disposicion("movimientos").value)
     }
 
     @Test
-    fun inicioDeFabricaDiceCuantasTarjetasHayOcultas() {
+    fun inicioDeFabricaDiceCuantasHayOcultas() {
         // Inicio viene corto: la línea del editor dice cuántas hay ocultas, para que nadie las dé por perdidas.
         pantalla.setContent { TemaConjunta { EditorDePantalla(app, PantallaPersonalizable.INICIO, alCerrar = {}) } }
         val ocultas = PantallaPersonalizable.INICIO.deFabrica.ocultas.size
-        assertEquals(7, ocultas)
-        esperar("Hay 7 ocultas: se enseñan con su interruptor.")
+        assertEquals(2, ocultas)
+        esperar("Hay 2 ocultas: se enseñan con su interruptor.")
     }
 
     @Test
@@ -178,7 +178,7 @@ class PersonalizarTest {
         esperar("Aún no hay ETF")
 
         pantalla.onNode(hasText("Inicio") and ES_PESTANA).performClick()
-        esperar("Patrimonio · Total")
+        esperar("Lo que hay")
         pantalla.runOnUiThread { pantalla.activity.onBackPressedDispatcher.onBackPressed() }
         esperar("Aún no hay ETF")
         assertEquals(1, pantalla.onAllNodes(hasText("Cartera") and ES_PESTANA and isSelected()).fetchSemanticsNodes().size)
@@ -188,7 +188,7 @@ class PersonalizarTest {
     fun sinElegirNadaSeAbreEnInicio() {
         assertNull(app.preferencias.pestanaEntrada.value)
         pantalla.setContent { TemaConjunta { PantallaPrincipal(app) } }
-        esperar("Patrimonio · Total")
+        esperar("Lo que hay")
         assertEquals(1, pantalla.onAllNodes(hasText("Inicio") and ES_PESTANA and isSelected()).fetchSemanticsNodes().size)
     }
 
@@ -215,7 +215,7 @@ class PersonalizarTest {
 
         // Lo que se cambia aquí se guarda para esa pantalla y su fila lo dice.
         pantalla.onNode(hasText("Pantalla de un ETF") and hasText("Como viene la app")).performScrollTo().performClick()
-        pantalla.onNode(hasContentDescription("Compras") and isToggleable()).performClick()
+        pantalla.onNode(hasText("Compras") and isToggleable()).performClick()
         pantalla.onNodeWithText("Hecho").performClick()
         esperar("1 de 5 oculta")
         assertEquals("posicion,precio,-compras,planes,coste", Preferencias(app).disposicion("etf").value)
@@ -233,9 +233,7 @@ class PersonalizarTest {
         return ya < yb
     }
 
-    private fun esperar(texto: String) {
-        pantalla.waitUntil(timeoutMillis = 10_000) { pantalla.onAllNodesWithText(texto).fetchSemanticsNodes().isNotEmpty() }
-    }
+    private fun esperar(texto: String) = pantalla.esperarTexto(texto)
 
     private companion object {
         val ES_PESTANA = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)

@@ -1,19 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-  Dos aros que se cruzan: lo de cada uno y lo de los dos. El de la izquierda, blanco y delante; el de la derecha, en un
-  verde muy claro, detrás. Dentro de la zona segura de 66 dp del icono adaptativo.
--->
+<!-- El signo de la app: el círculo de cada persona y, donde se pisan las dos tintas, lo que es de los dos. Dentro de la zona
+     segura de 66 dp del icono adaptativo. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
     <path
-        android:strokeColor="#FFC6DED3"
-        android:strokeWidth="5.5"
-        android:pathData="M62.5,54m-15,0a15,15 0,1 1,30 0a15,15 0,1 1,-30 0" />
+        android:fillColor="#FF2453D6"
+        android:pathData="M42.8,54m-20,0a20,20 0,1 1,40 0a20,20 0,1 1,-40 0" />
     <path
-        android:strokeColor="#FFFFFFFF"
-        android:strokeWidth="5.5"
-        android:pathData="M45.5,54m-15,0a15,15 0,1 1,30 0a15,15 0,1 1,-30 0" />
+        android:fillColor="#FFF08A24"
+        android:pathData="M65.2,54m-20,0a20,20 0,1 1,40 0a20,20 0,1 1,-40 0" />
+    <path
+        android:fillColor="#FF54274F"
+        android:pathData="M54,37.43A20,20 0,0 1,54 70.57A20,20 0,0 1,54 37.43z" />
 </vector>

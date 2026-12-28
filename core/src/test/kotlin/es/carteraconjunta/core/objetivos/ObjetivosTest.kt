@@ -4,9 +4,13 @@ import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.categorias.Totales
 import es.carteraconjunta.core.inversiones.Resumen
+import es.carteraconjunta.core.modelo.Categoria
 import es.carteraconjunta.core.modelo.Cuenta
 import es.carteraconjunta.core.modelo.EstadoCuenta
 import es.carteraconjunta.core.modelo.Foto
+import es.carteraconjunta.core.modelo.Movimiento
+import es.carteraconjunta.core.modelo.OrigenCategoria
+import es.carteraconjunta.core.modelo.OrigenMovimiento
 import es.carteraconjunta.core.modelo.Titular
 import es.carteraconjunta.core.modelo.Vista
 import org.junit.Assert.assertEquals
@@ -210,6 +214,34 @@ class ObjetivosTest {
     }
 
     // ---- El ritmo, con los saldos y los movimientos de las cuentas ----
+
+    private fun movimiento(id: String, fecha: String, centimos: Long, categoria: Categoria, par: String? = null) = Apunte.de(
+        Movimiento("nomina", id, LocalDate.parse(fecha), Dinero(centimos), "", null, OrigenMovimiento.BANCO, categoria, OrigenCategoria.AUTO, par),
+    )
+
+    @Test
+    fun laDevolucionDeUnGastoDeAntesNoAdelantaElPlazo() {
+        // Lo mismo que en la prueba de abajo (1.200 € en tres meses: 400 € al mes) y, además, la devolución en septiembre
+        // de 3.383 € de un seguro pagado en junio, antes de los tres meses. El saldo de hoy ya la lleva dentro: sin
+        // quitarla, el ritmo sería de 1.527,67 € al mes y el objetivo se cumpliría en enero en vez de en mayo.
+        val seguro = movimiento("seguro", "2026-06-25", -338_300, Categoria.SEGUROS)
+        val devolucion = movimiento("devolucion", "2026-09-12", 338_300, Categoria.SEGUROS, "devolucion|nomina|seguro")
+        // Una compra de agosto devuelta en agosto sí cuenta: lo que bajó al pagarla ya está en el ritmo.
+        val compra = movimiento("compra", "2026-08-10", -5_000, Categoria.COMPRAS)
+        val vuelta = movimiento("vuelta", "2026-08-20", 5_000, Categoria.COMPRAS, "devolucion|nomina|compra")
+        assertTrue(devolucion.devolucion)
+        val apuntes = apuntesNomina + seguro + devolucion + compra + vuelta
+        val o = objetivo(800_000, Vista.P1, QueCuenta.CUENTA, "nomina")
+        assertEquals(hace3 to Dinero(41_700), Objetivos.valorHace(o, datos(apuntes = apuntes), hoy))
+        assertEquals(Dinero(338_300), Objetivos.devueltoDeAntes(o, hace3, datos(apuntes = apuntes)))
+        val ritmo = progreso(o, datos(apuntes = apuntes)).ritmo!!
+        assertEquals(Dinero(40_000), ritmo.alMes)
+        assertEquals(Estimacion.Llega(YearMonth.of(2027, 5), aTiempo = null), ritmo.estimacion)
+        // Lo mismo si el gasto devuelto es de antes de lo que la app guarda: no está en los apuntes.
+        assertEquals(Dinero(40_000), progreso(o, datos(apuntes = apuntesNomina + devolucion)).ritmo!!.alMes)
+        // Solo cuenta en las cuentas del objetivo: en la cartera, nada.
+        assertEquals(Dinero.CERO, Objetivos.devueltoDeAntes(objetivo(800_000, Vista.P1, QueCuenta.CARTERA), hace3, datos(apuntes = apuntes)))
+    }
 
     @Test
     fun elRitmoDeUnaCuentaSaleDeSuSaldoYSusMovimientos() {

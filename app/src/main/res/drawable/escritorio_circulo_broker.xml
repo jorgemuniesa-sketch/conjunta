@@ -1,7 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- La baldosa suave detrás del icono de una cuenta de bróker (el azul de serie(1)), como IconoCirculo en la app: un
-     cuadrado de esquinas al 32 % de su lado (22 dp), nunca un círculo. -->
-<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <solid android:color="@color/escritorio_circulo_broker" />
-    <corners android:radius="7dp" />
-</shape>

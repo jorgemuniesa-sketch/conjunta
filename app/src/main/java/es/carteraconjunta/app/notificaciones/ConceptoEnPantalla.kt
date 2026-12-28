@@ -1,5 +1,8 @@
 package es.carteraconjunta.app.notificaciones
 
+import es.carteraconjunta.app.ui.componentes.BotonContorno
+import es.carteraconjunta.app.ui.componentes.BotonTexto
+import es.carteraconjunta.app.ui.componentes.Dato
 import es.carteraconjunta.core.notificaciones.ConceptoDeNotificacion
 import es.carteraconjunta.core.notificaciones.Capturada
 import es.carteraconjunta.core.Dinero
@@ -9,11 +12,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -26,7 +27,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import es.carteraconjunta.app.AppConjunta
@@ -87,26 +87,11 @@ fun recordarConceptoPuesto(app: AppConjunta, cuentaId: String, id: String): Conc
  * que sus filas: detrás de la de la cuenta, con su separador delante.
  */
 @Composable
-fun FilaConceptoDeNotificacion(puesto: ConceptoPuesto, modifier: Modifier = Modifier) {
-    Row(
-        modifier.fillMaxWidth().padding(horizontal = Espacio.l, vertical = Espacio.m).semantics(mergeDescendants = true) {},
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Espacio.m),
-    ) {
-        IconoCirculo(R.drawable.ic_avisos, MaterialTheme.colorScheme.primary)
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(
-                stringResource(R.string.notificaciones_detalle_etiqueta),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Text(
-                stringResource(R.string.notificaciones_detalle_valor, nombreFuente(puesto.fuente), FormatoNotificaciones.diaYHora(puesto.hora)),
-                style = MaterialTheme.typography.titleSmall,
-            )
-        }
-    }
-}
+fun FilaConceptoDeNotificacion(puesto: ConceptoPuesto, modifier: Modifier = Modifier) = Dato(
+    stringResource(R.string.notificaciones_detalle_etiqueta),
+    stringResource(R.string.notificaciones_detalle_valor, nombreFuente(puesto.fuente), FormatoNotificaciones.diaYHora(puesto.hora)),
+    modifier,
+)
 
 /**
  * Las notificaciones de este móvil que esperan su movimiento y se pueden poner a mano en el movimiento [id] de [cuentaId]
@@ -205,12 +190,12 @@ fun AvisoSinConcepto(app: AppConjunta, estado: SinConcepto, modifier: Modifier =
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (estado.proponer) {
-                    FilledTonalButton(onClick = { dialogo = true }) { Text(stringResource(R.string.notificaciones_cuenta_activar)) }
-                    TextButton(onClick = { app.preferenciasNotificaciones.cerrarPropuesta() }) {
+                    BotonContorno(onClick = { dialogo = true }) { Text(stringResource(R.string.notificaciones_cuenta_activar)) }
+                    BotonTexto(onClick = { app.preferenciasNotificaciones.cerrarPropuesta() }) {
                         Text(stringResource(R.string.notificaciones_cuenta_ahora_no))
                     }
                 } else {
-                    TextButton(onClick = { dialogo = true }) {
+                    BotonTexto(onClick = { dialogo = true }) {
                         Icon(painterResource(R.drawable.ic_avisos), contentDescription = null, modifier = Modifier.size(18.dp))
                         Text(stringResource(R.string.notificaciones_cuenta_activar), Modifier.padding(start = Espacio.s))
                     }

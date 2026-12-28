@@ -2,9 +2,12 @@ package es.carteraconjunta.core.objetivos
 
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.Persona
+import es.carteraconjunta.core.categorias.Devoluciones
 import es.carteraconjunta.core.inversiones.Cifras
+import es.carteraconjunta.core.modelo.Categoria
 import es.carteraconjunta.core.modelo.Cuenta
 import es.carteraconjunta.core.modelo.Foto
+import es.carteraconjunta.core.modelo.Movimiento
 import es.carteraconjunta.core.modelo.Vista
 import java.math.BigDecimal
 import java.math.RoundingMode
@@ -69,8 +72,27 @@ data class Objetivo(
     val creadoEn: Long,
 )
 
-/** Lo justo de un movimiento para rehacer el saldo que tenía su cuenta un día pasado. */
-data class Apunte(val cuentaId: String, val fecha: LocalDate, val importe: Dinero)
+/**
+ * Lo justo de un movimiento para rehacer el saldo que tenía su cuenta un día pasado. [devolucion] dice si es una
+ * devolución de un gasto (no un Bizum que entra), y [gastoDevuelto], la cuenta y el id del gasto que devuelve, si se
+ * sabe: con ellos el ritmo deja fuera las devoluciones de gastos de antes (ver [Objetivos.valorHace]).
+ */
+data class Apunte(
+    val cuentaId: String,
+    val fecha: LocalDate,
+    val importe: Dinero,
+    val id: String = "",
+    val devolucion: Boolean = false,
+    val gastoDevuelto: Pair<String, String>? = null,
+) {
+    companion object {
+        /** El apunte de [m], con lo que dice si es una devolución y de qué gasto. */
+        fun de(m: Movimiento): Apunte {
+            val devolucion = Devoluciones.esDevolucion(m) && m.categoria != Categoria.BIZUM
+            return Apunte(m.cuentaId, m.fecha, m.importe, m.id, devolucion, if (devolucion) Devoluciones.gastoDe(m) else null)
+        }
+    }
+}
 
 /**
  * Lo que hace falta para medir los objetivos. Los valores de hoy son los mismos que pinta Inicio: los saldos de

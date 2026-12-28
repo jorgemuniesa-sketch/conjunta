@@ -8,6 +8,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -91,15 +92,16 @@ class SemanaTest {
         pantalla.setContent { TemaConjunta { PantallaPrincipal(app) } }
 
         // Lunes por la mañana: Inicio corto, con lo de cada día, y lo demás oculto hasta que se pida.
-        esperar("Patrimonio · Total")
-        listOf("Este mes", "Próximos cargos", "Cuentas").forEach(::esperar)
-        assertEquals(0, pantalla.onAllNodesWithText("Cómo va la bolsa").fetchSemanticsNodes().size)
+        esperar("Lo que hay")
+        esperar("Lleváis gastados", subcadena = true)
+        listOf("Próximos cargos", "Cómo va la bolsa").forEach(::esperar)
+        assertEquals(0, pantalla.onAllNodes(hasText("Vuestro colchón") and !hasClickAction()).fetchSemanticsNodes().size)
 
-        // Cómo va el mes: de la baldosa del gasto a sus categorías, y vuelta.
-        pantalla.onNode(hasText("Gastos") and hasClickAction()).performScrollTo().performClick()
+        // Cómo va el mes: del dibujo del gasto a sus categorías, y vuelta.
+        pantalla.onNode(hasContentDescription("Gasto del mes", substring = true) and hasClickAction()).performScrollTo().performClick()
         esperar("Gastos por categoría")
         volverA("Inicio")
-        esperar("Patrimonio · Total")
+        esperar("Lo que hay")
 
         // Un movimiento: su detalle, con su categoría y su cuenta.
         pestana("Movimientos")
@@ -136,7 +138,8 @@ class SemanaTest {
         esperar("Vuestros ETF")
 
         // El estado del móvil, desde Ajustes.
-        pestana("Ajustes")
+        pestana("Inicio")
+        pantalla.onNode(hasText("Ajustes") and hasClickAction() and !ES_PESTANA).performClick()
         esperar("Vosotros")
         pantalla.onNode(hasText("Estado de este móvil") and hasClickAction() and !ES_PESTANA).performScrollTo().performClick()
         esperar("Batería")
@@ -146,7 +149,7 @@ class SemanaTest {
 
         // Una copia con contraseña: se guarda cifrada y solo se abre con ella.
         pantalla.onNode(hasText("Copias de los datos") and hasClickAction() and !ES_PESTANA).performScrollTo().performClick()
-        esperar("Exportar datos")
+        esperar("Guardar una copia")
         val copia = ByteArrayOutputStream()
         runBlocking { CopiasApp.exportarYApuntar(app, copia, "una frase larga".toCharArray()) }
         val abierta = runBlocking { CopiasApp.leer(app, ByteArrayInputStream(copia.toByteArray()), "una frase larga".toCharArray()) }
@@ -173,11 +176,7 @@ class SemanaTest {
         }
     }
 
-    private fun esperar(texto: String, subcadena: Boolean = false) {
-        pantalla.waitUntil(timeoutMillis = ESPERA_MS) {
-            pantalla.onAllNodesWithText(texto, substring = subcadena).fetchSemanticsNodes().isNotEmpty()
-        }
-    }
+    private fun esperar(texto: String, subcadena: Boolean = false) = pantalla.esperarTexto(texto, subcadena, limite = ESPERA_MS)
 
     private companion object {
         const val ESPERA_MS = 15_000L

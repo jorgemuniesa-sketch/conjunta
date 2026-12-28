@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Widget «Cartera», sobre el verde de la tarjeta del patrimonio de Inicio: lo que vale la cartera en grande, lo que ha
+  Widget «Cartera», de la tarjeta del patrimonio de Inicio: lo que vale la cartera en grande, lo que ha
   hecho en la última sesión de la bolsa, la línea del último mes (lo que harían 100 €, como «Cómo va la bolsa») y, si
   cabe, lo que ha hecho cada ETF. Los textos que trae son los de la vista previa, con cifras inventadas.
 
@@ -12,7 +12,7 @@
     android:id="@android:id/background"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/escritorio_fondo_destacado"
+    android:background="@drawable/escritorio_fondo"
     android:clipToOutline="true"
     android:orientation="vertical"
     android:padding="@dimen/escritorio_relleno"
@@ -25,10 +25,11 @@
         android:orientation="horizontal">
 
         <ImageView
-            android:layout_width="20dp"
-            android:layout_height="20dp"
+            android:id="@+id/escritorio_circulos"
+            android:layout_width="22dp"
+            android:layout_height="14dp"
             android:importantForAccessibility="no"
-            android:src="@drawable/escritorio_logo_destacado" />
+            android:src="@drawable/escritorio_circulos_total" />
 
         <TextView
             android:id="@+id/escritorio_titulo"
@@ -39,7 +40,7 @@
             android:fontFamily="sans-serif-medium"
             android:maxLines="1"
             android:text="@string/escritorio_cartera"
-            android:textColor="@color/escritorio_sobre_destacado"
+            android:textColor="@color/escritorio_texto"
             android:textSize="14sp" />
         <TextView
             android:id="@+id/escritorio_subtitulo_derecha"
@@ -51,7 +52,7 @@
             android:gravity="end"
             android:maxLines="1"
             android:text="@string/escritorio_previa_vista"
-            android:textColor="@color/escritorio_sobre_destacado_suave"
+            android:textColor="@color/escritorio_texto_suave"
             android:textSize="12sp" />
     </LinearLayout>
 
@@ -63,7 +64,7 @@
         android:ellipsize="end"
         android:maxLines="1"
         android:text="@string/escritorio_previa_vista"
-        android:textColor="@color/escritorio_sobre_destacado_suave"
+        android:textColor="@color/escritorio_texto_suave"
         android:textSize="12sp"
         android:visibility="gone" />
     <FrameLayout
@@ -93,7 +94,7 @@
             android:letterSpacing="-0.02"
             android:maxLines="1"
             android:text="@string/escritorio_previa_cartera"
-            android:textColor="@color/escritorio_sobre_destacado" />
+            android:textColor="@color/escritorio_texto" />
     </LinearLayout>
 
 
@@ -102,12 +103,9 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="4dp"
-        android:background="@drawable/escritorio_pastilla_destacada"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingStart="8dp"
         android:paddingTop="3dp"
-        android:paddingEnd="10dp"
         android:paddingBottom="3dp">
 
         <ImageView
@@ -116,7 +114,7 @@
             android:layout_height="14dp"
             android:importantForAccessibility="no"
             android:src="@drawable/escritorio_flecha_subida"
-            android:tint="@color/escritorio_sobre_destacado" />
+            android:tint="@color/escritorio_positivo" />
 
         <TextView
             android:id="@+id/escritorio_sesion_texto"
@@ -128,7 +126,7 @@
             android:fontFeatureSettings="tnum"
             android:maxLines="1"
             android:text="@string/escritorio_previa_sesion"
-            android:textColor="@color/escritorio_sobre_destacado"
+            android:textColor="@color/escritorio_positivo"
             android:textSize="12sp" />
     </LinearLayout>
 
@@ -140,7 +138,7 @@
         android:importantForAccessibility="no"
         android:scaleType="fitXY"
         android:src="@drawable/escritorio_previa_linea"
-        android:tint="@color/escritorio_sobre_destacado" />
+        android:tint="@color/escritorio_texto" />
 
     <TextView
         android:id="@+id/escritorio_linea_pie"
@@ -150,7 +148,7 @@
         android:ellipsize="end"
         android:maxLines="1"
         android:text="@string/escritorio_previa_linea_pie"
-        android:textColor="@color/escritorio_sobre_destacado_suave"
+        android:textColor="@color/escritorio_texto_suave"
         android:textSize="11sp" />
 
     <LinearLayout
@@ -176,7 +174,7 @@
                 android:ellipsize="end"
                 android:maxLines="1"
                 android:text="@string/escritorio_previa_etf_1"
-                android:textColor="@color/escritorio_sobre_destacado_suave"
+                android:textColor="@color/escritorio_texto_suave"
                 android:textSize="12sp" />
 
             <TextView
@@ -188,7 +186,7 @@
                 android:fontFeatureSettings="tnum"
                 android:maxLines="1"
                 android:text="@string/escritorio_previa_etf_variacion_1"
-                android:textColor="@color/escritorio_sobre_destacado"
+                android:textColor="@color/escritorio_texto"
                 android:textSize="12sp" />
         </LinearLayout>
 
@@ -208,7 +206,7 @@
                 android:ellipsize="end"
                 android:maxLines="1"
                 android:text="@string/escritorio_previa_etf_2"
-                android:textColor="@color/escritorio_sobre_destacado_suave"
+                android:textColor="@color/escritorio_texto_suave"
                 android:textSize="12sp" />
 
             <TextView
@@ -220,7 +218,7 @@
                 android:fontFeatureSettings="tnum"
                 android:maxLines="1"
                 android:text="@string/escritorio_previa_etf_variacion_2"
-                android:textColor="@color/escritorio_sobre_destacado"
+                android:textColor="@color/escritorio_texto"
                 android:textSize="12sp" />
         </LinearLayout>
 
@@ -240,7 +238,7 @@
                 android:ellipsize="end"
                 android:maxLines="1"
                 android:text="@string/escritorio_previa_etf_3"
-                android:textColor="@color/escritorio_sobre_destacado_suave"
+                android:textColor="@color/escritorio_texto_suave"
                 android:textSize="12sp" />
 
             <TextView
@@ -252,7 +250,7 @@
                 android:fontFeatureSettings="tnum"
                 android:maxLines="1"
                 android:text="@string/escritorio_previa_etf_variacion_3"
-                android:textColor="@color/escritorio_sobre_destacado"
+                android:textColor="@color/escritorio_texto"
                 android:textSize="12sp" />
         </LinearLayout>
     </LinearLayout>

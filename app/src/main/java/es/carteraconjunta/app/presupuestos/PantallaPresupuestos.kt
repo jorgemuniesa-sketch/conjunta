@@ -1,17 +1,11 @@
 package es.carteraconjunta.app.presupuestos
 
-import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import es.carteraconjunta.app.AppConjunta
-import es.carteraconjunta.app.ui.Espacio
-import es.carteraconjunta.app.ui.componentes.BotonVolver
+import es.carteraconjunta.app.R
+import es.carteraconjunta.app.ui.componentes.PantallaInterior
 
 /**
  * El editor de presupuestos como pantalla interior de una pestaña (Movimientos o Ajustes), con la vuelta arriba y el
@@ -25,16 +19,12 @@ fun PantallaPresupuestos(
     alVolver: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    BackHandler(onBack = alVolver)
-    Column(
-        modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = Espacio.margen)
-            .padding(top = Espacio.s, bottom = Espacio.xl),
-        verticalArrangement = Arrangement.spacedBy(Espacio.m),
+    PantallaInterior(
+        volverA,
+        alVolver,
+        modifier,
+        titulo = stringResource(R.string.presupuestos_titulo),
     ) {
-        BotonVolver(volverA, alVolver)
         EditorPresupuestos(app)
     }
 }

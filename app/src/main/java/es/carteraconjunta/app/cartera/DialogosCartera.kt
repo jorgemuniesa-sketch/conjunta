@@ -11,11 +11,9 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -26,7 +24,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -47,7 +44,9 @@ import androidx.compose.ui.window.DialogProperties
 import es.carteraconjunta.app.R
 import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
+import es.carteraconjunta.app.ui.componentes.Boton
 import es.carteraconjunta.app.ui.componentes.BotonContorno
+import es.carteraconjunta.app.ui.componentes.BotonTexto
 import es.carteraconjunta.app.ui.componentes.DialogoConfirmar
 import es.carteraconjunta.app.ui.componentes.Segmentado
 import es.carteraconjunta.app.ui.componentes.colorBaldosa
@@ -132,8 +131,10 @@ fun DialogoPlan(
     alBorrar: (() -> Unit)?,
     /** En un plan nuevo, el ETF que sale ya elegido (cuando se añade desde la pantalla de ese ETF). */
     isinInicial: String? = null,
+    /** De quién sale un plan nuevo mientras no se diga otra cosa. */
+    personaInicial: Persona = Persona.P1,
 ) {
-    var persona by remember { mutableStateOf(inicial?.persona ?: Persona.P1) }
+    var persona by remember { mutableStateOf(inicial?.persona ?: personaInicial) }
     var isin by remember { mutableStateOf(inicial?.isin ?: isinInicial ?: fondos.singleOrNull()?.isin) }
     var importe by remember { mutableStateOf(inicial?.importe?.aEuros()?.let(Decimales::formatear).orEmpty()) }
     var dia by remember { mutableIntStateOf(inicial?.diaSemana ?: 1) }
@@ -170,15 +171,21 @@ fun DialogoPartida(
     inicial: Participaciones?,
     fondos: List<Fondo>,
     nombre: (Persona) -> String,
+    hoy: LocalDate,
     alCerrar: () -> Unit,
     alGuardar: (Participaciones) -> Unit,
     alBorrar: (() -> Unit)?,
+    /** En unas nuevas, el ETF que sale ya elegido (cuando se añaden desde la pantalla de ese ETF). */
+    isinInicial: String? = null,
+    /** De quién salen unas nuevas mientras no se diga otra cosa. */
+    personaInicial: Persona = Persona.P1,
 ) {
-    var persona by remember { mutableStateOf(inicial?.persona ?: Persona.P1) }
-    var isin by remember { mutableStateOf(inicial?.isin ?: fondos.singleOrNull()?.isin) }
+    var persona by remember { mutableStateOf(inicial?.persona ?: personaInicial) }
+    var isin by remember { mutableStateOf(inicial?.isin ?: isinInicial ?: fondos.singleOrNull()?.isin) }
     var partes by remember { mutableStateOf(inicial?.participaciones?.let(Decimales::formatear).orEmpty()) }
     var precio by remember { mutableStateOf(inicial?.precioMedio?.let(Decimales::formatear).orEmpty()) }
-    var fecha by remember { mutableStateOf(inicial?.aFecha?.let(Fechas::escrita).orEmpty()) }
+    // Lo normal es copiar lo que pone hoy Trade Republic: esa es la fecha si no se cambia.
+    var fecha by remember { mutableStateOf(Fechas.escrita(inicial?.aFecha ?: hoy)) }
     var errores by remember { mutableStateOf(emptyMap<String, String>()) }
 
     Formulario(
@@ -237,8 +244,10 @@ fun DialogoDatosDePartida(
     }
     AlertDialog(
         onDismissRequest = alCerrar,
+        // El mismo ancho que los demás formularios (ver [Formulario]).
+        modifier = Modifier.padding(horizontal = Espacio.xl),
+        properties = DialogProperties(usePlatformDefaultWidth = false),
         containerColor = colorTarjeta(),
-        shape = RoundedCornerShape(28.dp),
         title = { Text(stringResource(R.string.cartera_partida_importar_titulo), style = MaterialTheme.typography.headlineSmall) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Espacio.m)) {
@@ -284,18 +293,18 @@ fun DialogoDatosDePartida(
             }
         },
         confirmButton = {
-            Button(
+            Boton(
                 enabled = lectura is DatosDePartida.Lectura.Valida,
                 onClick = { (lectura as? DatosDePartida.Lectura.Valida)?.let { alImportar(it.datos) } },
                 modifier = Modifier.heightIn(min = 48.dp),
             ) { Text(stringResource(R.string.cartera_partida_importar_boton)) }
         },
-        dismissButton = { TextButton(onClick = alCerrar, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.cancelar)) } },
+        dismissButton = { BotonTexto(onClick = alCerrar, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.cancelar)) } },
     )
 }
 
 /**
- * La ayuda de los datos de partida: el párrafo que explica, el formato de las líneas en una baldosa con letra de
+ * La ayuda de los datos de partida: el párrafo que explica, el formato de las líneas en un recuadro con letra de
  * etiqueta (es lo que hay que copiar) y la nota del final. Si el texto no tiene esas tres partes, va entero.
  */
 @Composable
@@ -357,7 +366,6 @@ fun DialogoCompraDeHoy(planes: List<String>, alCerrar: () -> Unit, alResponder: 
     AlertDialog(
         onDismissRequest = alCerrar,
         containerColor = colorTarjeta(),
-        shape = RoundedCornerShape(28.dp),
         title = { Text(stringResource(R.string.cartera_hoy_pregunta), style = MaterialTheme.typography.headlineSmall) },
         text = {
             Text(
@@ -367,10 +375,10 @@ fun DialogoCompraDeHoy(planes: List<String>, alCerrar: () -> Unit, alResponder: 
             )
         },
         confirmButton = {
-            Button(onClick = { alResponder(true) }, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.cartera_hoy_si)) }
+            Boton(onClick = { alResponder(true) }, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.cartera_hoy_si)) }
         },
         dismissButton = {
-            TextButton(onClick = { alResponder(false) }, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.cartera_hoy_no)) }
+            BotonTexto(onClick = { alResponder(false) }, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.cartera_hoy_no)) }
         },
     )
 }
@@ -398,24 +406,23 @@ internal fun Formulario(
         modifier = Modifier.padding(horizontal = Espacio.xl),
         properties = DialogProperties(usePlatformDefaultWidth = false),
         containerColor = colorTarjeta(),
-        shape = RoundedCornerShape(28.dp),
         title = { Text(titulo, style = MaterialTheme.typography.headlineSmall) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Espacio.s)) { campos() }
         },
         confirmButton = {
-            Button(onClick = alGuardar, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.guardar)) }
+            Boton(onClick = alGuardar, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.guardar)) }
         },
         dismissButton = {
             Row {
                 if (alBorrar != null) {
-                    TextButton(
+                    BotonTexto(
                         onClick = alBorrar,
                         modifier = Modifier.heightIn(min = 48.dp),
                         colors = ButtonDefaults.textButtonColors(contentColor = Conjunta.colores.negativo),
                     ) { Text(stringResource(R.string.borrar)) }
                 }
-                TextButton(onClick = alCerrar, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.cancelar)) }
+                BotonTexto(onClick = alCerrar, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.cancelar)) }
             }
         },
     )

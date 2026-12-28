@@ -8,6 +8,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.ui.TemaConjunta
+import es.carteraconjunta.app.ui.esperarTexto
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.modelo.Categoria
@@ -56,17 +57,18 @@ class PantallaDiaADiaTest {
         runBlocking { app.presupuestos.guardar(Vista.TOTAL, null, Dinero(20_000), mes, diaADia = true) }
     }
 
-    private fun esperar(texto: String, subcadena: Boolean = false) = pantalla.waitUntil(timeoutMillis = 10_000) {
-        pantalla.onAllNodesWithText(texto, substring = subcadena).fetchSemanticsNodes().isNotEmpty()
-    }
+    private fun esperar(texto: String, subcadena: Boolean = false) = pantalla.esperarTexto(texto, subcadena)
 
     @Test
     fun laTarjetaSeMideConSuPresupuestoYSeAbre() {
         var abierta = false
         pantalla.setContent { TemaConjunta { TarjetasPresupuesto(app, Vista.TOTAL, mes, alVerDiaADia = { abierta = true }) } }
-        esperar("Sin recibos · frente a su presupuesto")
-        esperar("55,00\u00A0€ de 200,00\u00A0€")
-        esperar("27\u00A0%")
+        esperar("de 200\u00A0€")
+        esperar("Quedan 145,00\u00A0€", subcadena = true)
+        // El del día a día es un presupuesto: debajo no se dice que no hay ninguno.
+        pantalla.waitForIdle()
+        assertTrue(pantalla.onAllNodesWithText("No hay presupuestos", substring = true).fetchSemanticsNodes().isEmpty())
+        assertTrue(pantalla.onAllNodesWithText("No habéis puesto ningún presupuesto", substring = true).fetchSemanticsNodes().isEmpty())
         pantalla.onNodeWithText("Gasto del día a día").performClick()
         assertTrue(abierta)
     }
@@ -80,7 +82,6 @@ class PantallaDiaADiaTest {
                 PantallaDiaADia(app, Vista.TOTAL, mes, "Análisis", alVolver = { volver++ }, alVerCategoria = { categorias += it })
             }
         }
-        esperar("2 movimientos")
         esperar("Presupuesto")
         esperar("Fruteria Alamo")
         esperar("Cafe Brezo")
@@ -93,7 +94,7 @@ class PantallaDiaADiaTest {
     @Test
     fun unMesCerradoSinPresupuestoNoRepiteLoHabitual() {
         // Septiembre ya cerrado, sin presupuesto: la barra va contra lo habitual del mes entero, y «lo habitual a estas
-        // alturas» es esa misma cifra. Solo se dice una vez que se ha pasado, y con «101 %», no «100 %».
+        // alturas» es esa misma cifra. Solo se dice una vez que se ha pasado.
         val septiembre = YearMonth.of(2026, 9)
         val gasto = es.carteraconjunta.core.presupuestos.GastoDelDiaADia(
             vista = Vista.TOTAL,
@@ -108,9 +109,10 @@ class PantallaDiaADiaTest {
             presupuesto = null,
             diasRestantes = 0,
         )
-        pantalla.setContent { TemaConjunta { TarjetaDiaADia(gasto) } }
-        esperar("Os habéis pasado en 12,08\u00A0€")
-        esperar("101\u00A0%")
+        pantalla.setContent { TemaConjunta { FilaDiaADia(gasto) } }
+        // Sin presupuesto no hay límite del que pasarse: se dice frente a qué.
+        esperar("12,08\u00A0€ más de lo habitual")
+        assertTrue(pantalla.onAllNodesWithText("Os habéis pasado", substring = true).fetchSemanticsNodes().isEmpty())
         assertTrue(pantalla.onAllNodesWithText("a estas alturas", substring = true).fetchSemanticsNodes().isEmpty())
     }
 
@@ -129,7 +131,10 @@ class PantallaDiaADiaTest {
             presupuesto = null,
             diasRestantes = mes.lengthOfMonth() - 9,
         )
-        pantalla.setContent { TemaConjunta { TarjetaDiaADia(gasto) } }
-        esperar("150,00\u00A0€ más que lo habitual a estas alturas (450,00\u00A0€)")
+        pantalla.setContent { TemaConjunta { FilaDiaADia(gasto) } }
+        esperar("150,00\u00A0€ más de lo habitual hasta hoy")
+        // La barra va contra lo habitual en un mes, y lo dice. No es un límite: no «queda» nada de él.
+        esperar("en un mes, 1.486\u00A0€")
+        assertTrue(pantalla.onAllNodesWithText("Quedan", substring = true).fetchSemanticsNodes().isEmpty())
     }
 }

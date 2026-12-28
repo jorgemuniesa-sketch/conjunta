@@ -7,6 +7,7 @@ import es.carteraconjunta.core.banco.ClienteEnableBanking
 import es.carteraconjunta.core.banco.ErrorBanco
 import es.carteraconjunta.core.banco.LectorCuenta
 import es.carteraconjunta.core.modelo.EstadoCuenta
+import es.carteraconjunta.core.seguridad.SecretosIlegibles
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
@@ -118,6 +119,7 @@ class LectorBancos(
         var fallos = 0
         var aplazadas = 0
         var cortada: String? = null
+        var ilegibles = false
 
         // Antes de guardar nada: si Android cierra la app con media pasada guardada, el siguiente arranque recategoriza
         // lo que llegó (la pasada siguiente puede no traer nada nuevo y no lo haría).
@@ -221,7 +223,11 @@ class LectorBancos(
         } catch (e: CancellationException) {
             cortada = "La pasada se cortó porque Android paró la tarea; $SE_LEE_EN_LA_SIGUIENTE"
             throw e
-        } catch (e: RuntimeException) {
+        } catch (e: SecretosIlegibles) {
+            // La apunta quien ha pedido la lectura, una sola vez y como fallo: aquí no se ha llegado a leer nada.
+            ilegibles = true
+            throw e
+        } catch (e: Exception) {
             cortada = "La pasada se cortó por un error inesperado; $SE_LEE_EN_LA_SIGUIENTE"
             fallos++
             throw e
@@ -241,7 +247,7 @@ class LectorBancos(
                 }
                 cortada?.let { avisos += it }
                 // La pasada queda siempre apuntada, también si Android la corta o se pasa de tiempo.
-                repo.registrar(inicio, fallos == 0, nota(leidas, cuentas.size, cambiados, avisos), tipo)
+                if (!ilegibles) repo.registrar(inicio, fallos == 0, nota(leidas, cuentas.size, cambiados, avisos), tipo)
             }
         }
         // Las páginas que faltan, el tope de peticiones, el corte por tiempo y la cuenta de la otra persona sin sesión

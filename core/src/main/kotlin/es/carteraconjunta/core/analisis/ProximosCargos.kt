@@ -5,12 +5,14 @@ import es.carteraconjunta.core.categorias.Devoluciones
 import es.carteraconjunta.core.categorias.SegunElBanco
 import es.carteraconjunta.core.categorias.TipoOperacion
 import es.carteraconjunta.core.categorias.Totales
+import es.carteraconjunta.core.inversiones.ComprasAutomaticas
 import es.carteraconjunta.core.modelo.Categoria
 import es.carteraconjunta.core.modelo.Cuenta
 import es.carteraconjunta.core.modelo.Movimiento
 import es.carteraconjunta.core.modelo.Plan
 import es.carteraconjunta.core.modelo.Titular
 import es.carteraconjunta.core.modelo.Vista
+import es.carteraconjunta.core.precios.CalendarioXetra
 import es.carteraconjunta.core.suma
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -284,8 +286,11 @@ object ProximosCargos {
         Categoria.BIZUM,
     )
 
-    /** La ejecución de un plan puede apuntarse hasta estos días después de su día (ver *Categorías* en docs/PLAN.md). */
-    const val MARGEN_PLAN_DIAS = 3L
+    /**
+     * Desde cuántos días atrás puede faltar por apuntar la ejecución de un plan: con festivos de Xetra de por medio, hasta
+     * seis (ver [ComprasAutomaticas.ultimoApunte]).
+     */
+    private const val DIAS_ATRAS_PLAN = 7L
 
     /** Cada cuánto llega una serie: dónde tiene que caer la mediana de días entre cobros y qué huecos son buenos. */
     private class Cadencia(val meses: Int, val mediana: LongRange, val hueco: LongRange, val diasViva: Long)
@@ -813,7 +818,8 @@ object ProximosCargos {
     /**
      * Las ejecuciones de los planes de inversión que faltan hasta [fin]: salen de la cuenta de Trade Republic de la
      * persona del plan, si la vista tiene una y solo una. Una ejecución está hecha si esa cuenta tiene una salida de
-     * inversión de su importe ese día o en los [MARGEN_PLAN_DIAS] siguientes; cada salida vale para una sola.
+     * inversión de su importe ese día o después, hasta el último en que el banco puede apuntarla
+     * ([ComprasAutomaticas.ultimoApunte], que conoce los festivos de Xetra); cada salida vale para una sola.
      */
     private fun dePlanes(
         planes: List<Plan>,
@@ -828,8 +834,7 @@ object ProximosCargos {
         val lista = mutableListOf<Previsto>()
         for (plan in planes.sortedBy { it.id }) {
             val cuenta = cuentas.singleOrNull { it.esTradeRepublic && it.titular == Titular.de(plan.persona) } ?: continue
-            val desde = referencia(cuenta.id).minusDays(MARGEN_PLAN_DIAS)
-            for ((dia, hasta) in ejecuciones(plan, desde, fin, hoy)) {
+            for ((dia, hasta) in ejecuciones(plan, referencia(cuenta.id), fin, hoy)) {
                 val hecha = salidas.firstOrNull {
                     it.cuentaId == cuenta.id && -it.importe == plan.importe && !it.fecha.isBefore(dia) && !it.fecha.isAfter(hasta)
                 }
@@ -837,9 +842,9 @@ object ProximosCargos {
                     salidas.remove(hecha)
                     continue
                 }
-                // En un plan sin día fijo, lo que queda de semana empieza hoy.
-                val fecha = if (plan.diaFijo || !dia.isBefore(hoy)) dia else hoy
-                if (!plan.activoEn(fecha) || fecha.isAfter(fin)) continue
+                // Con día fijo, el primero en que Xetra abre: ese sale el dinero. Sin él, lo que queda de semana empieza hoy.
+                val fecha = if (plan.diaFijo) CalendarioXetra.siguienteOIgual(dia) else maxOf(dia, hoy)
+                if ((!plan.diaFijo && !plan.activoEn(fecha)) || fecha.isAfter(fin)) continue
                 lista += Previsto(
                     clase = ClasePrevisto.INVERSION,
                     cuentaId = cuenta.id,
@@ -859,15 +864,16 @@ object ProximosCargos {
     }
 
     /**
-     * Los días de [desde] a [fin] en que toca una ejecución de [plan], cada uno con el último día en que puede estar
-     * apuntada. Con día fijo, cada semana ese día; sin día fijo, una por semana (de lunes a domingo) de las que aún
-     * no han acabado a [hoy].
+     * Los días hasta [fin] en que toca una ejecución de [plan], cada uno con el último día en que puede estar apuntada. Con
+     * día fijo, cada semana ese día, desde las que a la fecha de lo leído ([leido]) aún podían faltar por apuntar; sin día
+     * fijo, una por semana (de lunes a domingo) de las que aún no han acabado a [hoy].
      */
-    private fun ejecuciones(plan: Plan, desde: LocalDate, fin: LocalDate, hoy: LocalDate): List<Pair<LocalDate, LocalDate>> {
+    private fun ejecuciones(plan: Plan, leido: LocalDate, fin: LocalDate, hoy: LocalDate): List<Pair<LocalDate, LocalDate>> {
         if (plan.diaFijo) {
-            return generateSequence(desde) { it.plusDays(1) }.takeWhile { !it.isAfter(fin) }
+            return generateSequence(leido.minusDays(DIAS_ATRAS_PLAN)) { it.plusDays(1) }.takeWhile { !it.isAfter(fin) }
                 .filter { it.dayOfWeek.value == plan.diaSemana && plan.activoEn(it) }
-                .map { it to it.plusDays(MARGEN_PLAN_DIAS) }
+                .map { it to ComprasAutomaticas.ultimoApunte(it) }
+                .filter { (_, hasta) -> !hasta.isBefore(leido) }
                 .toList()
         }
         return generateSequence(hoy.with(DayOfWeek.MONDAY)) { it.plusWeeks(1) }.takeWhile { !it.isAfter(fin) }

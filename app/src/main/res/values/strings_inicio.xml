@@ -2,13 +2,13 @@
 <resources>
     <!-- «Este mes» antes de cobrar: cómo acabaría el ahorro del mes con lo que falta por entrar (de «Próximos cargos») y
          la previsión de gasto a fin de mes (la del presupuesto y el análisis). El importe lo pone la app, con su signo. -->
-    <string name="inicio_mes_con_nomina">Con la nómina del %1$d y el gasto previsto, el ahorro del mes acabaría en %2$s.</string>
-    <string name="inicio_mes_con_ingreso">Con el ingreso del %1$d y el gasto previsto, el ahorro del mes acabaría en %2$s.</string>
+    <string name="inicio_mes_con_nomina">Con la nómina del %1$d y el gasto previsto, el ahorro del mes acabaría en **%2$s**.</string>
+    <string name="inicio_mes_con_ingreso">Con el ingreso del %1$d y el gasto previsto, el ahorro del mes acabaría en **%2$s**.</string>
     <!-- Uno solo que llega con retraso del mes pasado: «del 30» a día 2 confundiría. -->
-    <string name="inicio_mes_con_nomina_que_falta">Con la nómina que falta y el gasto previsto, el ahorro del mes acabaría en %1$s.</string>
-    <string name="inicio_mes_con_ingreso_que_falta">Con el ingreso que falta y el gasto previsto, el ahorro del mes acabaría en %1$s.</string>
-    <string name="inicio_mes_con_nominas">Con las nóminas que faltan y el gasto previsto, el ahorro del mes acabaría en %1$s.</string>
-    <string name="inicio_mes_con_lo_que_entra">Con lo que falta por entrar y el gasto previsto, el ahorro del mes acabaría en %1$s.</string>
+    <string name="inicio_mes_con_nomina_que_falta">Con la nómina que falta y el gasto previsto, el ahorro del mes acabaría en **%1$s**.</string>
+    <string name="inicio_mes_con_ingreso_que_falta">Con el ingreso que falta y el gasto previsto, el ahorro del mes acabaría en **%1$s**.</string>
+    <string name="inicio_mes_con_nominas">Con las nóminas que faltan y el gasto previsto, el ahorro del mes acabaría en **%1$s**.</string>
+    <string name="inicio_mes_con_lo_que_entra">Con lo que falta por entrar y el gasto previsto, el ahorro del mes acabaría en **%1$s**.</string>
     <!-- La línea del ahorro cuando aún es negativo pero el mes acaba en positivo: en vez de «Sale más de lo que entra». -->
     <string name="inicio_mes_antes_de_la_nomina">Aún falta la nómina</string>
     <string name="inicio_mes_antes_de_las_nominas">Aún faltan las nóminas</string>
@@ -17,15 +17,62 @@
     <!-- La (i) de esa frase: distinta de «¿Lo invertido es un gasto?», que va justo debajo. -->
     <string name="inicio_mes_previsto_como">Cómo se prevé</string>
 
-    <!-- El reparto de la cartera en Inicio, sin importes cuando «Por ETF» ya los dice. -->
-    <plurals name="inicio_reparto_etf">
-        <item quantity="one">%1$d ETF</item>
-        <item quantity="many">%1$d ETF</item>
-        <item quantity="other">%1$d ETF</item>
-    </plurals>
-    <plurals name="inicio_reparto_indices">
-        <item quantity="one">%1$d índice</item>
-        <item quantity="many">%1$d índices</item>
-        <item quantity="other">%1$d índices</item>
-    </plurals>
+    <!-- La frase del mes. Entre ** va lo que se ve en negrita; %1$s es quién («Lleváis gastados», «Jorge lleva gastados»…). -->
+    <string name="mes_sujeto_total">Lleváis gastados</string>
+    <string name="mes_sujeto_persona">%1$s lleva gastados</string>
+    <string name="mes_sujeto_conjunta">De la cuenta conjunta se han gastado</string>
+    <string name="mes_gastado">%1$s **%2$s** este mes.</string>
+    <string name="mes_mas">%1$s **%2$s** este mes, **%3$s más** de lo habitual.</string>
+    <string name="mes_menos">%1$s **%2$s** este mes, **%3$s menos** de lo habitual.</string>
+    <string name="mes_como_siempre">%1$s **%2$s** este mes, **lo habitual** a estas alturas.</string>
+    <string name="mes_sin_gastos_total">Aún no habéis gastado nada este mes.</string>
+    <string name="mes_sin_gastos_persona">%1$s aún no ha gastado nada este mes.</string>
+    <string name="mes_sin_gastos_conjunta">De la cuenta conjunta aún no se ha gastado nada este mes.</string>
+    <!-- Gastos en cero porque el Bizum recibido los cubre: sí se ha gastado. -->
+    <string name="mes_cubierto">Lo recibido por Bizum **cubre todo lo gastado** este mes.</string>
+    <!-- Una vista sin cuentas: no se sabe si se ha gastado algo. -->
+    <string name="mes_sin_cuentas_total">Aún no hay cuentas conectadas.</string>
+    <string name="mes_sin_cuentas_persona">%1$s aún no tiene cuentas conectadas.</string>
+    <string name="mes_sin_cuentas_conjunta">Aún no hay ninguna cuenta conjunta.</string>
+    <!-- Con los importes tapados: la comparación sí, cuánto se gasta no. -->
+    <string name="mes_oculto">Los importes están tapados.</string>
+    <string name="mes_oculto_mas">Este mes se gasta un **%1$s más** de lo habitual.</string>
+    <string name="mes_oculto_menos">Este mes se gasta un **%1$s menos** de lo habitual.</string>
+    <string name="mes_oculto_como_siempre">Este mes se gasta **lo habitual** a estas alturas.</string>
+    <string name="mes_hoy">hoy, %1$d</string>
+    <string name="mes_lo_habitual">lo habitual</string>
+    <!-- «Ingresos» y no «Ha entrado»: los traspasos también entran y no son ingresos. «Ha entrado» es lo de una cuenta, en bruto. -->
+    <string name="mes_entra">Ingresos</string>
+    <string name="mes_ver_gastos">Ver los gastos del mes</string>
+    <string name="mes_dibujo">Gasto del mes: hasta el día %1$d, %2$s. Lo habitual a estas alturas, %3$s. Previsión a fin de mes, %4$s.</string>
+    <string name="mes_dibujo_sin_habitual">Gasto del mes: hasta el día %1$d, %2$s. Previsión a fin de mes, %3$s.</string>
+    <string name="mes_dibujo_oculto">Dibujo del gasto del mes, sin importes.</string>
+
+    <!-- Lo que tenéis: cuentas, cartera y patrimonio. -->
+    <string name="tenencia_titulo">Lo que hay</string>
+    <string name="tenencia_abrir_cartera">Ver la cartera</string>
+    <string name="tenencia_ni_gana">Ni gana ni pierde</string>
+    <string name="tenencia_gana">Gana %1$s</string>
+    <string name="tenencia_pierde">Pierde %1$s</string>
+    <string name="tenencia_gana_con">Gana %1$s, un %2$s</string>
+    <string name="tenencia_pierde_con">Pierde %1$s, un %2$s</string>
+
+    <!-- El menú del final de Inicio. -->
+    <string name="inicio_mas">Todo lo demás</string>
+    <string name="inicio_mas_calendario">Calendario de cobros y pagos</string>
+    <string name="inicio_mas_conjunta">Cuenta conjunta</string>
+    <string name="inicio_mas_patrimonio">Vuestro patrimonio</string>
+    <string name="inicio_mas_objetivos">Objetivos de ahorro</string>
+    <string name="inicio_mas_colchon">Vuestro colchón</string>
+    <!-- Un mes que ya acabó. -->
+    <string name="mes_cerrado_total">En %1$s gastasteis</string>
+    <string name="mes_cerrado_persona">En %1$s %2$s gastó</string>
+    <!-- «Gastaron» y no «salieron»: lo que sale de la conjunta cuenta también los traspasos y la inversión. -->
+    <string name="mes_cerrado_conjunta">En %1$s se gastaron de la cuenta conjunta</string>
+    <string name="mes_cerrado">%1$s **%2$s**.</string>
+    <string name="mes_cerrado_mas">%1$s **%2$s**, **%3$s más** de lo habitual.</string>
+    <string name="mes_cerrado_menos">%1$s **%2$s**, **%3$s menos** de lo habitual.</string>
+    <string name="mes_cerrado_como_siempre">%1$s **%2$s**, **lo habitual**.</string>
+    <string name="mes_cerrado_cubierto">En %1$s lo recibido por Bizum **cubrió todo lo gastado**.</string>
+    <string name="mes_cerrado_sin_gastos">En %1$s no hubo gastos.</string>
 </resources>

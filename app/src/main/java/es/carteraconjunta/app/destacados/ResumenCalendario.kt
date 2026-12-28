@@ -29,10 +29,7 @@ internal sealed interface ResumenCalendario {
         override val minimo: Dinero,
         override val diaMinimo: LocalDate,
         override val aproximado: Boolean,
-    ) : ResumenCalendario {
-        /** Lo más bajo es con lo que llega (o lo de hoy, si la nómina es hoy): no hace falta decirlo aparte. */
-        val minimoAlLlegar: Boolean get() = minimo == conCuanto
-    }
+    ) : ResumenCalendario
 
     /** Antes de la nómina de [nomina] se quedaría en negativo: desde [primerDia] y como mucho [minimo]. */
     data class NoLlega(
@@ -98,6 +95,29 @@ internal sealed interface ResumenCalendario {
                 NoLlega(nomina, primero, tramo.minimo, tramo.diaMinimo, tramo.aproximado, tramo.inicial)
             } else {
                 Llega(nomina, tramo.final, tramo.minimo, tramo.diaMinimo, tramo.aproximado)
+            }
+        }
+    }
+}
+
+/**
+ * Las cifras bajo la frase (decidido por el dueño el 25 de octubre de 2026): el saldo de hoy ([hoy], el leído del banco),
+ * siempre; y lo más bajo ([minimo] y su [diaMinimo]) si cae un día distinto del último del tramo, que ya tiene la suya (el
+ * día antes de la nómina o el último de los 60). El tramo llega hasta la nómina si la hay, y si no, es el calendario
+ * entero. Si lo más bajo es hoy y es el mismo saldo de hoy, «Hoy» ya lo dice: no se repite.
+ */
+internal data class FilasDelSaldo(val hoy: Dinero, val minimo: Dinero?, val diaMinimo: LocalDate?) {
+    companion object {
+        /** Las filas de [calendario]; null si ninguna cuenta de la vista tiene saldo leído. */
+        fun de(calendario: Calendario): FilasDelSaldo? {
+            val tramo = calendario.hastaLaNomina ?: calendario.total ?: return null
+            // Con la nómina hoy el tramo no tiene días: no hay más bajo que el de hoy.
+            val conDias = !tramo.hasta.isBefore(tramo.desde)
+            val yaDicho = tramo.diaMinimo == tramo.desde && tramo.minimo == tramo.inicial
+            return if (conDias && tramo.diaMinimo != tramo.hasta && !yaDicho) {
+                FilasDelSaldo(tramo.inicial, tramo.minimo, tramo.diaMinimo)
+            } else {
+                FilasDelSaldo(tramo.inicial, null, null)
             }
         }
     }

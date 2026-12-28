@@ -19,7 +19,6 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.math.BigDecimal
-import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
@@ -216,23 +215,11 @@ class PanelTest {
     @Test
     fun lasTareasDiariasSeProgramanALaHoraDeMadrid() {
         val antes = ZonedDateTime.parse("2026-10-01T10:00:00+02:00[Europe/Madrid]")
-        assertEquals(Duration.ofHours(8).plusMinutes(30), Calendario.retrasoHasta(antes, LocalTime.of(18, 30)))
+        assertEquals(ZonedDateTime.parse("2026-10-01T18:30:00+02:00[Europe/Madrid]"), Calendario.proximaVez(antes, LocalTime.of(18, 30)))
         val despues = ZonedDateTime.parse("2026-10-01T19:00:00+02:00[Europe/Madrid]")
-        assertEquals(Duration.ofHours(23).plusMinutes(30), Calendario.retrasoHasta(despues, LocalTime.of(18, 30)))
-    }
-
-    @Test
-    fun laFotoDeLaNocheNoPasaDeMedianocheAunqueCambieLaHora() {
-        // La tarea se repite cada 24 horas de reloj: programada en invierno, en verano corre una hora más tarde, y
-        // programada en verano, en invierno una hora antes. En los dos casos sigue siendo el mismo día en Madrid.
-        for (programada in listOf("2026-01-15T12:00:00+01:00[Europe/Madrid]", "2026-07-15T12:00:00+02:00[Europe/Madrid]")) {
-            val ahora = ZonedDateTime.parse(programada)
-            val primera = ahora.plus(Calendario.retrasoHasta(ahora, Calendario.HORA_FOTO))
-            assertEquals(Calendario.HORA_FOTO, primera.toLocalTime())
-            for (dias in 0L..365L) {
-                val ejecucion = primera.toInstant().plus(Duration.ofDays(dias)).atZone(primera.zone)
-                assertTrue("$programada + $dias días: ${ejecucion.toLocalTime()}", ejecucion.hour in 21..23)
-            }
-        }
+        assertEquals(ZonedDateTime.parse("2026-10-02T18:30:00+02:00[Europe/Madrid]"), Calendario.proximaVez(despues, LocalTime.of(18, 30)))
+        // El día que cambia la hora sigue siendo a la misma hora del reloj: 25 horas después, no 24.
+        val vispera = ZonedDateTime.parse("2026-10-24T18:31:00+02:00[Europe/Madrid]")
+        assertEquals(ZonedDateTime.parse("2026-10-25T18:30:00+01:00[Europe/Madrid]"), Calendario.proximaVez(vispera, LocalTime.of(18, 30)))
     }
 }

@@ -15,10 +15,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.movimientos.EsqueletoLista
+import es.carteraconjunta.app.movimientos.nombreMes
 import es.carteraconjunta.app.movimientos.notas
 import es.carteraconjunta.app.ui.PantallaPrincipal
 import es.carteraconjunta.core.etiquetas.IdMovimiento
+import java.time.YearMonth
 import kotlinx.coroutines.runBlocking
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -46,7 +49,7 @@ class CapturasLoteATest : CapturasBase() {
             val todos = app.db.movimientos().movimientos().filter { !it.borrado }.sortedByDescending { it.date }
             fun ids(texto: String, cuantos: Int) = todos.filter { it.description == texto }.take(cuantos).map { IdMovimiento(it.accountId, it.id) }
             val notas = app.notas
-            notas.etiquetarEnLote(ids("IKEA", 3) + ids("DECATHLON", 1), "reforma salón")
+            notas.etiquetarEnLote(ids("IKEA", 3) + ids("DECATHLON", 1), "#reforma salón")
             notas.etiquetarEnLote(ids("RENFE VIAJEROS", 2) + ids("BAR EL TUBO", 2), "escapada Bilbao")
             val cena = ids("RESTAURANTE CASA PASCUAL", 1).single()
             notas.anadirEtiqueta(cena.cuentaId, cena.id, "cumple Marta")
@@ -117,15 +120,16 @@ class CapturasLoteATest : CapturasBase() {
             pestana("Movimientos")
             esperar("Buscar")
             pulsar("Análisis")
-            pulsar("Resumen de 2026")
-            esperar("Categorías del año")
+            esperar("Dónde más gastáis")
+            esperar("Gasto del día a día")
+            pulsar("${AppConjunta.hoyMadridFecha().year}, mes a mes")
+            esperar("Mes a mes")
             foto("a-resumen-anual", alta = true)
         }
         escena {
-            esperar("Este mes")
-            pulsar("Gastos")
-            esperar("Gastos por categoría")
-            foto("a-cifra-gastos", alta = true)
+            esperar("Todo lo demás")
+            pulsar("Ingresos")
+            foto("a-cifra-ingresos", alta = true)
         }
     }
 
@@ -143,10 +147,10 @@ class CapturasLoteATest : CapturasBase() {
         escena {
             pestana("Movimientos")
             pulsar("Etiquetas")
-            esperar("reforma salón")
+            esperar("#reforma salón")
             foto("a-etiquetas", alta = true)
-            pulsar("reforma salón")
-            esperar("Gastado")
+            pulsar("#reforma salón")
+            esperar("Se han gastado", subcadena = true)
             foto("a-etiqueta", alta = true)
         }
         escena {
@@ -188,9 +192,37 @@ class CapturasLoteATest : CapturasBase() {
             pestana("Movimientos")
             pulsar("Análisis")
             esperar("Dónde más gastáis")
-            pulsarLoQueContiene("Gasto del día a día")
+            esperar("Gasto del día a día")
+            pulsar("Gasto del día a día")
             esperar("Por categoría")
             foto("a-dia-a-dia", alta = true)
+        }
+    }
+
+    @Test
+    fun elegirMesYBuscar() {
+        datos()
+        escena {
+            pestana("Movimientos")
+            esperar("Buscar")
+            pulsar(nombreMes(YearMonth.from(AppConjunta.hoyMadridFecha())).substringBefore(" de "))
+            foto("a-meses")
+        }
+        escena {
+            pestana("Movimientos")
+            pulsar("Palabras clave", enLista = true)
+            esperar("mercadona")
+            escribir(null, "gas")
+            foto("a-palabras-buscadas")
+        }
+        escena {
+            pestana("Movimientos")
+            pulsar("Buscar")
+            esperar("Etiquetar", subcadena = true, enLista = true)
+            pulsar("Este mes")
+            escribir(null, "zzz")
+            esperar("Buscar en todas las fechas")
+            foto("a-buscador-nada")
         }
     }
 
@@ -220,7 +252,7 @@ class CapturasLoteATest : CapturasBase() {
             pestana("Movimientos")
             esperar("Buscar")
             repeat(25) { pulsar("Mes anterior") }
-            esperar("Un mes en blanco")
+            esperar("Sin movimientos en", subcadena = true)
             foto("a-mes-en-blanco")
         }
     }

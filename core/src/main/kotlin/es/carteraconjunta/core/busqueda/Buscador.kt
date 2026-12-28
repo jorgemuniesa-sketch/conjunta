@@ -10,8 +10,10 @@ import es.carteraconjunta.core.etiquetas.Etiquetas
 import es.carteraconjunta.core.modelo.Categoria
 import es.carteraconjunta.core.modelo.Cuenta
 import es.carteraconjunta.core.modelo.Movimiento
+import es.carteraconjunta.core.suma
 import java.math.BigDecimal
 import java.time.LocalDate
+import java.time.YearMonth
 
 /**
  * Búsqueda y filtros de movimientos. Sin efectos secundarios: recibe los movimientos y las cuentas y devuelve lo que
@@ -54,9 +56,10 @@ object Buscador {
     fun totales(movimientos: List<Movimiento>): TotalesFiltro {
         // Las mismas cuentas que *Totales*: lo devuelto resta del gasto de su categoría hasta dejarlo en cero, y lo que
         // sobra cuenta como ingreso de esa categoría, salvo el de Bizum, que resta de los gastos en total. Lo que vuelve
-        // de la cartera no resta de lo invertido.
-        val cifras = Totales.sumar(movimientos)
-        return TotalesFiltro(cifras.ingresos, cifras.gastos, cifras.invertido, movimientos.size)
+        // de la cartera no resta de lo invertido. Mes a mes, como el resumen del año y las etiquetas: lo que se devuelve en
+        // diciembre resta de diciembre, no del gasto de noviembre.
+        val porMes = movimientos.groupBy { YearMonth.from(it.fecha) }.values.map(Totales::sumar)
+        return TotalesFiltro(porMes.map { it.ingresos }.suma(), porMes.map { it.gastos }.suma(), porMes.map { it.invertido }.suma(), movimientos.size)
     }
 
     /** Por fecha, un grupo por día en el orden de la lista; por importe, un único grupo sin fecha. */

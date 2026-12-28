@@ -1,9 +1,5 @@
 package es.carteraconjunta.app.analisis
 
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.graphics.Color
-import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.core.Dinero
 import java.math.BigDecimal
 import java.math.RoundingMode
@@ -29,9 +25,14 @@ object FormatoAnalisis {
     fun inicialMes(mes: YearMonth): String =
         mes.month.getDisplayName(TextStyle.NARROW_STANDALONE, ESPANOL).uppercase(ESPANOL)
 
-    /** Euros sin céntimos, redondeados: `1.235 €`. Para cifras de un vistazo y ejes. */
-    fun eurosRedondos(d: Dinero): String {
-        val euros = BigDecimal.valueOf(d.centimos, 2).setScale(0, RoundingMode.HALF_UP).toLong()
+    /**
+     * Euros sin céntimos, redondeados: `1.235 €`. Para cifras de un vistazo. Lo que no llega a medio euro va al céntimo
+     * (`0,30 €`): «Lleváis gastados 0 €» no sería verdad.
+     */
+    fun eurosRedondos(d: Dinero): String = if (d.centimos != 0L && eurosRedondeados(d) == 0L) d.formatear() else sinCentimos(d)
+
+    private fun sinCentimos(d: Dinero): String {
+        val euros = eurosRedondeados(d)
         val signo = if (euros < 0) "-" else ""
         val abs = kotlin.math.abs(euros).toString().reversed().chunked(3).joinToString(".").reversed()
         return "$signo$abs\u00A0€"
@@ -41,7 +42,7 @@ object FormatoAnalisis {
      * Lo que entra o sale en euros redondos, con su signo como en el resto de la app: `+1.053 €`, `-2.486 €`. Lo que
      * redondea a cero va sin signo (`0 €`): ni entra ni sale.
      */
-    fun eurosRedondosConSigno(d: Dinero): String = (if (eurosRedondeados(d) > 0) "+" else "") + eurosRedondos(d)
+    fun eurosRedondosConSigno(d: Dinero): String = (if (eurosRedondeados(d) > 0) "+" else "") + sinCentimos(d)
 
     /** Los euros enteros de [d], redondeados como en [eurosRedondos]. */
     fun eurosRedondeados(d: Dinero): Long = BigDecimal.valueOf(d.centimos, 2).setScale(0, RoundingMode.HALF_UP).toLong()
@@ -51,6 +52,9 @@ object FormatoAnalisis {
         val signo = if (p.signum() > 0) "+" else ""
         return signo + porcentaje(p)
     }
+
+    /** `41.7` → `42 %`: para decirlo en una frase. */
+    fun entero(p: BigDecimal): String = p.setScale(0, RoundingMode.HALF_UP).toPlainString() + "\u00A0%"
 
     /** `41.7` → `41,7 %`. */
     fun porcentaje(p: BigDecimal): String = p.setScale(1, RoundingMode.HALF_UP).toPlainString().replace('.', ',') + "\u00A0%"
@@ -68,37 +72,4 @@ object FormatoAnalisis {
     /** [valor] entre [maximo], de 0 a 1, para pintar barras y líneas. Aquí sí se usa coma flotante: solo pinta. */
     fun fraccion(valor: Dinero, maximo: Dinero): Float =
         if (maximo.centimos <= 0L) 0f else (valor.centimos.toFloat() / maximo.centimos.toFloat()).coerceIn(0f, 1f)
-}
-
-/**
- * Colores para mejor (verde) y peor (rojo): los de ganancia y pérdida del tema ([Conjunta.colores]), legibles en claro y
- * en oscuro. Siempre van con un signo o una flecha.
- */
-object ColoresAnalisis {
-    @Composable
-    fun mejor(): Color = Conjunta.colores.positivo
-
-    @Composable
-    fun peor(): Color = Conjunta.colores.negativo
-
-    /** Color de [FormatoAnalisis.tono]: verde si mejora, rojo si empeora, neutro si no cambia. */
-    @Composable
-    fun deTono(tono: Int): Color = when {
-        tono > 0 -> mejor()
-        tono < 0 -> peor()
-        else -> MaterialTheme.colorScheme.onSurfaceVariant
-    }
-
-    /**
-     * El color de lo que entra (verde) o sale (rojo) en una cifra con signo de [FormatoAnalisis.eurosRedondosConSigno];
-     * lo que redondea a cero, en tinta.
-     */
-    @Composable
-    fun deSigno(d: Dinero): Color = java.lang.Long.signum(FormatoAnalisis.eurosRedondeados(d)).let { s ->
-        when {
-            s > 0 -> mejor()
-            s < 0 -> peor()
-            else -> MaterialTheme.colorScheme.onSurface
-        }
-    }
 }

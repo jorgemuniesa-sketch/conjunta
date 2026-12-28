@@ -9,17 +9,23 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import es.carteraconjunta.app.cartera.EsqueletoInicio
+import es.carteraconjunta.app.bancos.ConexionBancos
+import es.carteraconjunta.app.bancos.EstadoConexion
+import es.carteraconjunta.app.bancos.PantallaVuelta
 import es.carteraconjunta.app.datos.ModoTema
 import es.carteraconjunta.app.sincronizacion.Emparejados
 import es.carteraconjunta.app.sincronizacion.EstadoSincronizacion
+import es.carteraconjunta.app.sincronizacion.PantallaTraerDelOtro
 import es.carteraconjunta.app.sincronizacion.UltimaSincronizacion
 import es.carteraconjunta.app.sincronizacion.Via
 import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.PantallaBloqueo
 import es.carteraconjunta.app.ui.PantallaPrimerArranque
 import es.carteraconjunta.app.ui.PantallaPrincipal
+import es.carteraconjunta.app.ui.PantallaQuienEs
 import es.carteraconjunta.app.ui.componentes.Cargando
+import es.carteraconjunta.app.ui.componentes.EsqueletoDePestana
+import es.carteraconjunta.app.ui.componentes.Ventana
 import es.carteraconjunta.app.ui.inicio.ActualizadorInicio
 import es.carteraconjunta.app.ui.inicio.CLAVE_ACTUALIZADOR
 import es.carteraconjunta.app.ui.inicio.FinPaso
@@ -28,6 +34,7 @@ import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.modelo.Vista
 import es.carteraconjunta.core.sincronizacion.ClaveEmparejamiento
 import es.carteraconjunta.core.sincronizacion.Emparejado
+import java.util.Base64
 import kotlinx.coroutines.runBlocking
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -35,7 +42,6 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import java.util.Base64
 
 /**
  * Las capturas del armazón de la app: el primer arranque y el bloqueo, Inicio como contenedor (primeros pasos, esqueleto,
@@ -63,12 +69,25 @@ class CapturasExperienciaTest : CapturasBase() {
     @Test
     fun primerArranqueYBloqueo() {
         escena(contenido = { PantallaPrimerArranque { _, _, _ -> } }) {
-            esperar("Bienvenidos")
+            esperar("Empezar de cero")
             foto("exp-primer-arranque")
-            escribir("Nombre de la persona 1", "Ana")
-            escribir("Nombre de la persona 2", "Luis")
-            pulsar("Ana")
+            pulsar("Empezar de cero")
+            esperar("Vuestros nombres")
+            foto("exp-primer-arranque-nombres", alta = true)
+            escribir("Primera persona", "Ana")
+            escribir("Segunda persona", "Luis")
+            // El primero con «Ana» es el campo donde se ha escrito; el segundo, su círculo.
+            pulsar("Ana", indice = 1)
             foto("exp-primer-arranque-relleno")
+        }
+        escena(contenido = { PantallaTraerDelOtro(app, alVolver = {}) }) {
+            esperar("Traerlo del otro móvil")
+            foto("exp-traer-del-otro")
+        }
+        escena(contenido = { PantallaQuienEs({ if (it == Persona.P1) "Ana" else "Luis" }, alElegir = {}) }) {
+            esperar("Ya está todo aquí.")
+            pulsar("Luis")
+            foto("exp-quien-es")
         }
         escena(contenido = { PantallaBloqueo(sinBloqueoEnElMovil = false, alDesbloquear = {}, alAbrirSeguridad = {}) }) {
             esperar("Desbloquear")
@@ -78,11 +97,35 @@ class CapturasExperienciaTest : CapturasBase() {
             esperar("Abrir ajustes de seguridad")
             foto("exp-bloqueo-sin-bloqueo-en-el-movil")
         }
+        escena(contenido = { PantallaBloqueo(sinBloqueoEnElMovil = false, alDesbloquear = {}, alAbrirSeguridad = {}, estrenando = true) }) {
+            esperar("Desbloquead para empezar")
+            foto("exp-bloqueo-estrenando")
+        }
+    }
+
+    /** Lo que se ve al volver del navegador tras dar el permiso en la web del banco: en marcha, bien, a medias y mal. */
+    @Test
+    fun vueltaDelBanco() {
+        val estados = listOf(
+            "en-curso" to EstadoConexion.EnCurso,
+            "bien" to EstadoConexion.Hecha(ConexionBancos.Resultado.Conectado("Banco Inventado", 2, 0, 412, emptyList())),
+            "a-medias" to EstadoConexion.Hecha(
+                ConexionBancos.Resultado.Conectado("Banco Inventado", 1, 1, 60, listOf("Cuenta nómina: el historial era demasiado largo y se descargó en parte")),
+            ),
+            "cancelada" to EstadoConexion.Hecha(ConexionBancos.Resultado.Cancelado("access_denied")),
+            "fallo" to EstadoConexion.Fallo("No se pudo conectar con Enable Banking: sin internet o tardó demasiado."),
+        )
+        for ((nombre, estado) in estados) {
+            escena(contenido = { Ventana { PantallaVuelta(estado, alVolver = {}) } }) {
+                esperar("Conexión con el banco")
+                foto("exp-vuelta-banco-$nombre")
+            }
+        }
     }
 
     @Test
     fun esqueletos() {
-        escena(contenido = { SobreElFondo { EsqueletoInicio() } }) {
+        escena(contenido = { SobreElFondo { EsqueletoDePestana() } }) {
             esperar("Cargando…")
             foto("exp-esqueleto-inicio")
         }
@@ -98,7 +141,7 @@ class CapturasExperienciaTest : CapturasBase() {
         escena {
             esperar("Primeros pasos")
             foto("exp-inicio-vacio")
-            pulsar("Ya lo haré")
+            pulsar("Ahora no")
             esperar("Aún no hay nada que enseñar")
             foto("exp-inicio-vacio-sin-pasos")
             pulsar("Ver los primeros pasos")
@@ -107,7 +150,7 @@ class CapturasExperienciaTest : CapturasBase() {
             pulsar("Importad vuestra clave de Enable Banking")
             esperar("Clave de Ana")
             foto("exp-ajustes-claves-sin-claves")
-            pulsar("Pegar")
+            pulsar("Pegar el texto")
             fotoDeDialogoConCampos("exp-ajustes-pegar-clave")
         }
         escena {
@@ -119,7 +162,7 @@ class CapturasExperienciaTest : CapturasBase() {
             pestana("Ajustes")
             esperar("Vosotros")
             foto("exp-ajustes-vacio", alta = true)
-            pulsar("Primeros pasos")
+            pulsar("Primeros pasos: 0 de 5")
             esperar("Activad los avisos")
             foto("exp-ajustes-primeros-pasos")
         }
@@ -131,7 +174,7 @@ class CapturasExperienciaTest : CapturasBase() {
         configurar()
         sembrar()
         escena {
-            esperar("MSCI World Acc")
+            esperar("Todo lo demás")
             foto("exp-inicio-con-pasos", alta = true)
         }
     }
@@ -144,17 +187,11 @@ class CapturasExperienciaTest : CapturasBase() {
         escena {
             // Cada pasada empieza con los importes a la vista, también las que se cortan en una foto alta.
             app.preferencias.ocultarImportes(false)
-            esperar("MSCI World Acc")
+            esperar("Todo lo demás")
             foto("exp-inicio", alta = true)
             pulsar("Ocultar importes")
             esperar("••••")
             foto("exp-inicio-oculto", alta = true)
-            arriba("Evolución del patrimonio")
-            foto("exp-inicio-oculto-evolucion")
-            arriba("Reparto de la cartera")
-            foto("exp-inicio-oculto-reparto")
-            arriba("Ganancia o pérdida por ETF")
-            foto("exp-inicio-oculto-ganancia")
             pulsar("Mostrar importes")
             esperar("••••", falta = true)
         }
@@ -162,16 +199,16 @@ class CapturasExperienciaTest : CapturasBase() {
             // Lo mismo con la vista: una pasada cortada en la foto alta de otra vista no deja esa vista para la siguiente.
             app.preferencias.elegirVista(Vista.TOTAL)
             app.preferencias.ocultarImportes(false)
-            esperar("MSCI World Acc")
+            esperar("Todo lo demás")
             pulsar("Conjunta")
             // La conjunta no tiene cartera: Inicio no pinta nada de ella, ni un aviso.
-            esperar("Patrimonio · Conjunta")
+            esperar("De la cuenta conjunta", subcadena = true)
             foto("exp-inicio-conjunta", alta = true)
             pulsar("Luis")
-            esperar("Patrimonio · Luis")
+            esperar("Luis aún no ha gastado nada", subcadena = true)
             foto("exp-inicio-luis", alta = true)
             pulsar("Total")
-            esperar("Patrimonio · Total")
+            esperar("Lleváis", subcadena = true)
         }
     }
 
@@ -183,7 +220,7 @@ class CapturasExperienciaTest : CapturasBase() {
         // Un actualizador que contesta al momento, sin salir a ningún sitio.
         app.servicio(CLAVE_ACTUALIZADOR) { ActualizadorInicio({ true }, { FinPaso.HECHO }, { FinPaso.NADA }) }
         escena {
-            esperar("MSCI World Acc")
+            esperar("Todo lo demás")
             runBlocking { app.actualizadorInicio.actualizar() }
             esperar("Todo al día")
             foto("exp-inicio-actualizado")
@@ -198,14 +235,14 @@ class CapturasExperienciaTest : CapturasBase() {
         for (oscuro in listOf(false, true)) {
             montar(ALTO_PEQUENO, oscuro, { PantallaPrincipal(app) }) {
                 Escena(it, oscuro, null).apply {
-                    esperar("MSCI World Acc")
+                    esperar("Todo lo demás")
                     abrirPersonalizar()
                     foto("exp-inicio-personalizar-pequeno")
                 }
             }
         }
         escena {
-            esperar("MSCI World Acc")
+            esperar("Todo lo demás")
             abrirPersonalizar()
             foto("exp-inicio-personalizar")
         }
@@ -234,39 +271,30 @@ class CapturasExperienciaTest : CapturasBase() {
             pulsar("Nombres")
             esperar("Este móvil es de Ana.")
             foto("exp-ajustes-nombres")
-            // Tocar la pestaña estando en ella vuelve al menú.
-            pestana("Ajustes")
+            pulsar("Ajustes")
             pulsar("Apariencia")
             esperar("Ocultar los importes de Inicio")
             foto("exp-ajustes-apariencia")
-            pestana("Ajustes")
-            pulsar("Claves de los bancos")
+            pulsar("Ajustes")
+            pulsar("Claves")
             esperar("Clave de Ana")
             foto("exp-ajustes-claves")
-            pestana("Ajustes")
-            pulsar("Precios de los ETF")
-            esperar("API token de EODHD")
-            foto("exp-ajustes-precios")
-            pestana("Ajustes")
+            pulsar("Ajustes")
             pulsar("Sincronizar")
             esperar("Sincronizar ahora")
             foto("exp-ajustes-sincronizar", alta = true)
-            pestana("Ajustes")
+            pulsar("Ajustes")
             pulsar("Avisos")
-            esperar("Mostrar el detalle con el móvil bloqueado")
+            esperar("Mostrar el detalle")
             foto("exp-ajustes-avisos", alta = true)
-            pestana("Ajustes")
+            pulsar("Ajustes")
             pulsar("Copias de los datos")
-            esperar("Exportar datos")
+            esperar("Guardar una copia")
             foto("exp-ajustes-copias", alta = true)
-            pestana("Ajustes")
-            pulsar("Cuentas")
-            esperar("Saldo total")
+            pulsar("Ajustes")
+            pulsar("Cuentas y bancos")
+            esperar("en 3 cuentas", subcadena = true)
             foto("exp-ajustes-cuentas")
-            pestana("Ajustes")
-            pulsar("Presupuestos")
-            esperar("Sin límite", enLista = false)
-            foto("exp-ajustes-presupuestos")
         }
     }
 
@@ -278,7 +306,7 @@ class CapturasExperienciaTest : CapturasBase() {
         // El tema elegido manda sobre el del móvil: las dos fotos salen oscuras.
         app.preferencias.elegirTema(ModoTema.OSCURO)
         escena {
-            esperar("MSCI World Acc")
+            esperar("Todo lo demás")
             foto("exp-tema-oscuro-elegido")
         }
         app.preferencias.elegirTema(ModoTema.CLARO)

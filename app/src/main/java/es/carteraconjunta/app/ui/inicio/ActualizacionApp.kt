@@ -7,6 +7,7 @@ import androidx.work.WorkManager
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.bancos.TrabajoBancos
 import es.carteraconjunta.app.bancos.bancos
+import es.carteraconjunta.app.cartera.PasadaPrecios
 import es.carteraconjunta.app.cartera.ProgramacionCartera
 import es.carteraconjunta.app.cartera.Tareas
 import kotlinx.coroutines.flow.Flow
@@ -101,7 +102,7 @@ internal class PartesDeActualizar(
             FinTrabajo.NO_EMPEZO -> FinPaso.NADA
             FinTrabajo.ESPERANDO -> FinPaso.SIN_RED
             FinTrabajo.EN_MARCHA -> FinPaso.SIGUE
-            FinTrabajo.TERMINADO -> FinPaso.HECHO
+            FinTrabajo.TERMINADO -> if (app.db.cartera().ultimaEjecucion(PasadaPrecios.TIPO)?.ok == false) FinPaso.FALLO else FinPaso.HECHO
         }
     }
 

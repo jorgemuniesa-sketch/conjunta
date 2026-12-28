@@ -1,15 +1,13 @@
 package es.carteraconjunta.app.avisos
 
-import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.provider.Settings
-import android.service.notification.NotificationListenerService
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -25,8 +23,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import es.carteraconjunta.app.AppConjunta
@@ -38,11 +38,10 @@ import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.componentes.AlVolverALaPantalla
 import es.carteraconjunta.app.ui.componentes.AyudaPlegada
 import es.carteraconjunta.app.ui.componentes.BandaAviso
-import es.carteraconjunta.app.ui.componentes.BotonContorno
-import es.carteraconjunta.app.ui.componentes.IconoCirculo
-import es.carteraconjunta.app.ui.componentes.Separador
-import es.carteraconjunta.app.ui.componentes.Tarjeta
-import es.carteraconjunta.app.ui.componentes.alineadoConPrimeraLinea
+import es.carteraconjunta.app.ui.componentes.Entrar
+import es.carteraconjunta.app.ui.componentes.Frase
+import es.carteraconjunta.app.ui.componentes.Seccion
+import es.carteraconjunta.app.ui.componentes.lineaDeLibro
 import es.carteraconjunta.core.avisos.NivelUso
 import es.carteraconjunta.core.avisos.ReglasEstado
 import kotlinx.coroutines.Dispatchers
@@ -119,19 +118,22 @@ internal fun PantallaEstadoMovil(app: AppConjunta) {
     if (estado.conTradeRepublic || estado.permisoLector) filas += { FilaLector(estado) { pedidas++ } }
     filas += { FilaVersion(estado) }
 
-    Tarjeta(relleno = 0.dp, separacion = 0.dp) {
-        filas.forEachIndexed { i, fila ->
-            if (i > 0) Separador(Modifier.padding(horizontal = Espacio.relleno))
-            fila()
-        }
+    val porMirar = estado.problemas.size
+    Column(verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
+        Frase(if (porMirar == 0) stringResource(R.string.ajustes_todo_bien) else pluralStringResource(R.plurals.ajustes_por_mirar, porMirar, porMirar))
+        Text(stringResource(R.string.estado_descripcion), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
+    Seccion(stringResource(R.string.estado_seccion)) { filas.forEach { it() } }
     // Para que nadie se asuste con «Restringida» o «Optimizada»: qué es cada cosa, plegado.
     AyudaPlegada(stringResource(R.string.estado_ayuda), etiqueta = stringResource(R.string.estado_ayuda_etiqueta))
 }
 
 private enum class Como { BIEN, ATENCION, NADA }
 
-/** Una fila: el icono de cómo está, el nombre de la cosa, lo que se sabe y, si hace falta, el botón que lo arregla. */
+/**
+ * Una fila: el nombre de la cosa y, debajo, lo que se sabe de ella, como las del menú de Ajustes; lo que pide atención, en
+ * ciruela y en negrita. Si algo lo arregla, la fila se toca y dice a dónde lleva. Para quien no ve el color, el estado se dice.
+ */
 @Composable
 private fun FilaEstado(
     como: Como,
@@ -140,34 +142,36 @@ private fun FilaEstado(
     accion: Pair<String, () -> Unit>? = null,
     detalle: String? = null,
 ) {
-    val (icono, color, dicho) = when (como) {
-        Como.BIEN -> Triple(R.drawable.ic_check_circulo, Conjunta.colores.positivo, R.string.estado_bien)
-        Como.ATENCION -> Triple(R.drawable.ic_error_circulo, Conjunta.colores.atencion, R.string.estado_atencion)
-        Como.NADA -> Triple(R.drawable.ic_info, MaterialTheme.colorScheme.onSurfaceVariant, R.string.estado_info)
-    }
+    val dicho = stringResource(
+        when (como) {
+            Como.BIEN -> R.string.estado_bien
+            Como.ATENCION -> R.string.estado_atencion
+            Como.NADA -> R.string.estado_info
+        },
+    )
+    val gris = MaterialTheme.colorScheme.onSurfaceVariant
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = Espacio.relleno, vertical = Espacio.l),
+        Modifier
+            .fillMaxWidth()
+            .lineaDeLibro(columna = false)
+            .then(if (accion != null) Modifier.clickable(onClickLabel = accion.first, role = Role.Button, onClick = accion.second) else Modifier)
+            .semantics(mergeDescendants = true) { stateDescription = dicho }
+            .padding(horizontal = Espacio.margen, vertical = Espacio.m),
+        verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Espacio.m),
-        verticalAlignment = Alignment.Top,
     ) {
-        IconoCirculo(
-            icono,
-            color,
-            Modifier.alineadoConPrimeraLinea(MaterialTheme.typography.titleSmall, 40.dp),
-            descripcion = stringResource(dicho),
-        )
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
-            Text(titulo, style = MaterialTheme.typography.titleSmall, modifier = Modifier.semantics { heading() })
-            Text(texto, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            if (detalle != null) {
-                Text(detalle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            if (accion != null) {
-                BotonContorno(onClick = accion.second, modifier = Modifier.padding(top = Espacio.xs).heightIn(min = 48.dp)) {
-                    Text(accion.first)
-                }
-            }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(titulo, style = MaterialTheme.typography.titleSmall)
+            Text(
+                texto,
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = if (como == Como.ATENCION) FontWeight.SemiBold else null,
+                color = if (como == Como.ATENCION) Conjunta.colores.atencion else gris,
+            )
+            if (detalle != null) Text(detalle, style = MaterialTheme.typography.bodySmall, color = gris)
+            if (accion != null) Text(accion.first, Modifier.padding(top = Espacio.xs), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
         }
+        if (accion != null) Entrar()
     }
 }
 
@@ -265,11 +269,15 @@ private fun FilaLector(e: EstadoMovil, alReenganchar: () -> Unit) {
             Como.ATENCION,
             titulo,
             stringResource(R.string.estado_lector_parado),
-            stringResource(R.string.estado_lector_reenganchar) to {
-                reenganchar(context)
-                alReenganchar()
+            if (Notificaciones.sePuedeReenganchar()) {
+                stringResource(R.string.estado_lector_reenganchar) to {
+                    Notificaciones.reenganchar(context)
+                    alReenganchar()
+                }
+            } else {
+                abrirPermiso
             },
-            stringResource(R.string.estado_lector_si_no_vuelve),
+            stringResource(if (Notificaciones.sePuedeReenganchar()) R.string.estado_lector_si_no_vuelve else R.string.estado_lector_como),
         )
         callado != null -> FilaEstado(Como.ATENCION, titulo, textoCallado(callado.dias, callado.sinConcepto), abrirPermiso, stringResource(R.string.estado_lector_como))
         else -> {
@@ -309,7 +317,7 @@ private fun FilaVersion(e: EstadoMovil) {
 }
 
 /**
- * En la pantalla de las notificaciones de Trade Republic, si no llegan: qué pasa y el paso que lo arregla, en ámbar. Si
+ * En la pantalla de las notificaciones de Trade Republic, si no llegan: qué pasa y el paso que lo arregla, en ciruela. Si
  * no pasa nada, nada.
  */
 @Composable
@@ -320,10 +328,15 @@ fun AvisoLectorParado(app: AppConjunta) {
     val callado = estado.lectorCallado
     when {
         Problema.LECTOR_PARADO in estado.problemas -> BandaAviso(
-            stringResource(R.string.estado_lector_parado) + " " + stringResource(R.string.estado_lector_si_no_vuelve),
-            accion = stringResource(R.string.estado_lector_reenganchar) to {
-                reenganchar(context)
-                pedidas++
+            stringResource(R.string.estado_lector_parado) + " " +
+                stringResource(if (Notificaciones.sePuedeReenganchar()) R.string.estado_lector_si_no_vuelve else R.string.estado_lector_como),
+            accion = if (Notificaciones.sePuedeReenganchar()) {
+                stringResource(R.string.estado_lector_reenganchar) to {
+                    Notificaciones.reenganchar(context)
+                    pedidas++
+                }
+            } else {
+                stringResource(R.string.estado_lector_abrir) to { Notificaciones.abrirAjusteDelSistema(context); Unit }
             },
         )
         Problema.LECTOR_CALLADO in estado.problemas && callado != null -> BandaAviso(
@@ -331,11 +344,6 @@ fun AvisoLectorParado(app: AppConjunta) {
             accion = stringResource(R.string.estado_lector_abrir) to { Notificaciones.abrirAjusteDelSistema(context); Unit },
         )
     }
-}
-
-/** Le pide a Android que vuelva a enganchar el servicio que lee las notificaciones (lo mismo que al abrir la app). */
-private fun reenganchar(context: Context) {
-    runCatching { NotificationListenerService.requestRebind(ComponentName(context, EscuchaNotificaciones::class.java)) }
 }
 
 private fun abrir(context: Context, intent: Intent) {

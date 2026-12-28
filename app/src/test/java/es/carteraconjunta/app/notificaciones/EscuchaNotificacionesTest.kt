@@ -9,9 +9,11 @@ import androidx.work.WorkManager
 import androidx.work.testing.WorkManagerTestInitHelper
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.notificaciones.DatosNotificaciones.hora
+import es.carteraconjunta.core.Fechas
 import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.notificaciones.Capturas
 import es.carteraconjunta.core.notificaciones.TipoNotificacion
+import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -44,9 +46,12 @@ class EscuchaNotificacionesTest {
         servicio = Robolectric.buildService(EscuchaNotificaciones::class.java).create().get()
     }
 
+    /** Con una fecha fija, a los 60 días la limpieza de lo viejo se llevaba lo que la prueba acababa de guardar. */
+    private val ayer = LocalDate.now(Fechas.MADRID).minusDays(1)
+
     private fun configurar() = app.preferencias.guardarPrimerArranque(Persona.P1, "Ana", "Luis")
 
-    private fun llega(paquete: String, titulo: String?, texto: String?, cuando: String = "2026-10-10T13:42", resumen: Boolean = false) {
+    private fun llega(paquete: String, titulo: String?, texto: String?, cuando: String = "${ayer}T13:42", resumen: Boolean = false) {
         val notificacion = Notification.Builder(app, "canal-inventado")
             .setSmallIcon(android.R.drawable.ic_dialog_info)
             .apply { if (titulo != null) setContentTitle(titulo) }
@@ -82,7 +87,7 @@ class EscuchaNotificacionesTest {
         assertEquals(1_250L, una.centimos)
         assertEquals("MERCADONA", una.comercio)
         assertEquals("tr", una.fuente)
-        assertEquals(hora("2026-10-10T13:42"), c.ultima)
+        assertEquals(hora("${ayer}T13:42"), c.ultima)
         // Ni el texto ni la clave de Android se guardan tal cual.
         assertTrue(!soporte.texto!!.contains("Has pagado") && !soporte.texto!!.contains("de.traderepublic.app"))
         assertTrue(pasadaPedida())
@@ -98,7 +103,7 @@ class EscuchaNotificacionesTest {
             .setStyle(Notification.InboxStyle().addLine("Has pagado 21,78 € en COMERCIO INVENTADO"))
             .build()
         @Suppress("DEPRECATION")
-        val sbn = StatusBarNotification("de.traderepublic.app", "de.traderepublic.app", ++n, null, 10_123, 0, 0, notificacion, Process.myUserHandle(), hora("2026-10-13T09:12"))
+        val sbn = StatusBarNotification("de.traderepublic.app", "de.traderepublic.app", ++n, null, 10_123, 0, 0, notificacion, Process.myUserHandle(), hora("${ayer}T09:12"))
         servicio.onNotificationPosted(sbn)
         val una = guardado { it.entendidas.isNotEmpty() }.entendidas.single()
         assertEquals(TipoNotificacion.PAGO.id, una.tipo)
@@ -109,8 +114,8 @@ class EscuchaNotificacionesTest {
     @Test
     fun deGoogleWalletSoloLaDeUnaTarjetaQueNoEsDeOtroBanco() {
         configurar()
-        llega("com.google.android.apps.walletnfcrel", "MERCADONA", "12,50 € con Ibercaja Visa ••1234", "2026-10-10T10:00")
-        llega("com.google.android.apps.walletnfcrel", "Lidl", "7,99 € con Visa ••4821", "2026-10-10T11:00")
+        llega("com.google.android.apps.walletnfcrel", "MERCADONA", "12,50 € con Ibercaja Visa ••1234", "${ayer}T10:00")
+        llega("com.google.android.apps.walletnfcrel", "Lidl", "7,99 € con Visa ••4821", "${ayer}T11:00")
         val c = guardado { it.entendidas.isNotEmpty() }
         assertEquals(listOf("Lidl"), c.entendidas.map { it.comercio })
         assertEquals("wallet", c.ultimaFuente)
@@ -146,7 +151,7 @@ class EscuchaNotificacionesTest {
         @Suppress("DEPRECATION")
         val rota = object : StatusBarNotification(
             "de.traderepublic.app", "de.traderepublic.app", ++n, null, 10_123, 0, 0, notificacion, Process.myUserHandle(),
-            hora("2026-10-10T13:00"),
+            hora("${ayer}T13:00"),
         ) {
             override fun getNotification(): Notification =
                 if (deshecha) throw BadParcelableException("ClassNotFoundException when unmarshalling") else super.getNotification()

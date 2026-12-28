@@ -4,31 +4,28 @@ import es.carteraconjunta.core.pantallas.Disposicion
 import es.carteraconjunta.core.pantallas.SeccionPantalla
 
 /**
- * Las tarjetas de la pestaña Inicio, en su orden de fábrica. El [id] es lo que se guarda: no se cambia.
+ * Las secciones de la pestaña Inicio, en su orden de fábrica. El [id] es lo que se guarda: no se cambia.
  *
- * De fábrica Inicio es corto: lo que se mira cada día (el patrimonio, el mes, lo que destaca, lo que falta por llegar,
- * las cuentas y, en las vistas que la tienen, la cuenta conjunta). Las demás vienen ocultas
- * ([visibleDeFabrica] a false) y cada persona las enseña en Personalizar. A quien ya tiene su Inicio guardado no se le
- * cambia nada.
+ * De fábrica Inicio contesta, por orden, a lo que se quiere saber al abrirlo: cómo va el mes, qué hay que mirar, qué falta
+ * por llegar, qué tenéis y cómo va la bolsa. Las demás vienen ocultas ([visibleDeFabrica] a false): se llega a ellas por
+ * el menú del final, y quien las quiera a diario las enseña en Personalizar.
  */
 enum class TarjetaInicio(override val id: String, override val visibleDeFabrica: Boolean = true) : SeccionPantalla {
-    PATRIMONIO("patrimonio"),
+    /** La frase del mes con su gráfico y sus cifras. */
     ESTE_MES("este_mes"),
     DESTACADOS("destacados"),
     PROXIMOS("proximos"),
-    CUENTAS("cuentas"),
 
-    /** Solo se pinta en las vistas conjunta y total; en la conjunta, en lugar de «Este mes» (ver `PantallaPanel`). */
-    CONJUNTA("conjunta"),
-    MERCADO("mercado", visibleDeFabrica = false),
-    OBJETIVOS("objetivos", visibleDeFabrica = false),
+    /** Las cuentas, la cartera y lo que suman. */
+    PATRIMONIO("patrimonio"),
+    MERCADO("mercado"),
+    OBJETIVOS("objetivos"),
+
+    /** Lo que entra y sale de la cuenta conjunta, en bruto. En la vista conjunta sale siempre, con «Este mes». */
+    CONJUNTA("conjunta", visibleDeFabrica = false),
 
     /** «Vuestro colchón»: los meses cubiertos, lo que cuesta vivir un mes y lo que toca apartar para los anuales. */
     COLCHON("colchon", visibleDeFabrica = false),
-    EVOLUCION("evolucion", visibleDeFabrica = false),
-    REPARTO("reparto", visibleDeFabrica = false),
-    GANANCIA("ganancia", visibleDeFabrica = false),
-    DETALLE("detalle", visibleDeFabrica = false),
 }
 
 /**

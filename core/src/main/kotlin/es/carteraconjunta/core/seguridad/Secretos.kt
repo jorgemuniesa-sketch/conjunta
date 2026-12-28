@@ -35,7 +35,7 @@ class Secretos(private val almacen: AlmacenSecretos, private val hoy: () -> Stri
 
     fun guardarTokenEodhd(token: String) {
         val limpio = token.trim()
-        require(TOKEN_EODHD.matches(limpio)) { "El token de EODHD no tiene el formato esperado" }
+        require(TOKEN_EODHD.matches(limpio)) { "Eso no parece una clave de EODHD. Copiadla entera, sin espacios" }
         almacen.guardar(mapOf("eodhd.token" to limpio, "eodhd.desde" to hoy()))
     }
 
@@ -63,6 +63,9 @@ class Secretos(private val almacen: AlmacenSecretos, private val hoy: () -> Stri
     fun compartidos(): Map<String, EntradaSecreto> = almacen.compartidos()
 
     fun aplicarCompartidos(entradas: Map<String, EntradaSecreto>) = almacen.aplicarCompartidos(entradas)
+
+    /** Lo de este móvil cede ante lo del otro al sincronizar: ver [AlmacenSecretos.ceder]. */
+    fun ceder() = almacen.ceder()
 
     /** Tras [SecretosIlegibles]: descarta todo para poder volver a importar. */
     fun borrarTodo() = almacen.borrarTodo()

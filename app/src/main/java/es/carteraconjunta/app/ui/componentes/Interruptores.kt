@@ -1,11 +1,11 @@
 package es.carteraconjunta.app.ui.componentes
 
-import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Icon
@@ -25,13 +25,13 @@ import es.carteraconjunta.app.R
 import es.carteraconjunta.app.ui.Espacio
 
 /*
- * Encender y apagar algo (ver *Componentes* en docs/DISENO.md): el interruptor de Material con los colores de la marca
+ * Encender y apagar algo (ver *Componentes* en docs/DISENO.md): el interruptor de Material con los colores de la app
  * y una marca de verificación dentro cuando está encendido, para que no dependa solo del color; y la fila de ajustes que
  * es entera un interruptor.
  */
 
 /**
- * El interruptor de la app: encendido, la pista en el verde pino y el botón blanco con una marca de verificación;
+ * El interruptor de la app: encendido, la pista en la tinta de la vista y el botón con una marca de verificación;
  * apagado, una pista neutra con borde y el botón en tinta secundaria. Sin [alCambiar] solo enseña el estado (lo cambia
  * quien lo contiene, como [FilaInterruptor]). Al cambiarlo, el móvil da un toque suave.
  */
@@ -68,8 +68,7 @@ fun Interruptor(encendido: Boolean, alCambiar: ((Boolean) -> Unit)?, modifier: M
 
 /**
  * Una fila de ajustes que es entera un interruptor: se acierta mejor y el lector de pantalla la lee de una vez (nombre,
- * línea de ayuda y si está encendida). Con [icono], en su baldosa: en el verde de la marca si está encendida y en tinta
- * secundaria si no. Mide al menos 48 dp; el relleno lo pone quien la usa con [modifier].
+ * línea de ayuda y si está encendida). Mide al menos 48 dp; el relleno lo pone quien la usa con [modifier].
  */
 @Composable
 fun FilaInterruptor(
@@ -78,7 +77,6 @@ fun FilaInterruptor(
     alCambiar: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
     ayuda: String? = null,
-    @DrawableRes icono: Int? = null,
 ) {
     val haptico = LocalHapticFeedback.current
     Row(
@@ -93,15 +91,8 @@ fun FilaInterruptor(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Espacio.m),
     ) {
-        if (icono != null) {
-            IconoCirculo(
-                icono,
-                if (encendido) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                tamano = TAMANO_ICONO_FILA,
-            )
-        }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(titulo, style = MaterialTheme.typography.titleSmall)
+            Text(titulo, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
             if (ayuda != null) {
                 Text(ayuda, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
@@ -110,5 +101,8 @@ fun FilaInterruptor(
     }
 }
 
-/** El lado de la baldosa del icono de una [FilaInterruptor] o de una fila de menú pequeña. */
-val TAMANO_ICONO_FILA = 36.dp
+/** Un interruptor en una fila del libro: de borde a borde y con su línea debajo. Va dentro de una [Seccion]. */
+@Composable
+fun InterruptorDeLibro(titulo: String, encendido: Boolean, alCambiar: (Boolean) -> Unit, ayuda: String? = null) {
+    FilaInterruptor(titulo, encendido, alCambiar, Modifier.lineaDeLibro(columna = false).padding(horizontal = Espacio.margen, vertical = 10.dp), ayuda)
+}

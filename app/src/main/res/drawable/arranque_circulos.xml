@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Los dos círculos de la pantalla de arranque, con las tintas de cada tema: los mismos que se ven con la app bloqueada. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="@color/tinta_uno"
+        android:pathData="M40,54m-25,0a25,25 0,1 1,50 0a25,25 0,1 1,-50 0" />
+    <path
+        android:fillColor="@color/tinta_dos"
+        android:pathData="M68,54m-25,0a25,25 0,1 1,50 0a25,25 0,1 1,-50 0" />
+    <path
+        android:fillColor="@color/tinta_ambos"
+        android:pathData="M54,33.29A25,25 0,0 1,54 74.71A25,25 0,0 1,54 33.29z" />
+</vector>

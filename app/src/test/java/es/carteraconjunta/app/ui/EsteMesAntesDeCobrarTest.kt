@@ -5,6 +5,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import es.carteraconjunta.app.destacados.InicioDeVista
 import es.carteraconjunta.app.movimientos.TarjetaEsteMes
 import es.carteraconjunta.app.ui.componentes.IMPORTE_OCULTO
 import es.carteraconjunta.app.ui.componentes.LocalImportesOcultos
@@ -51,16 +52,17 @@ class EsteMesAntesDeCobrarTest {
     private fun prevision(ingresos: List<Previsto>, cargos: List<Previsto> = emptyList()) =
         PrevisionDelMes(Vista.P1, mes, hoy, cargos, ingresos, emptyList(), emptyList(), emptyList(), emptyList())
 
+    private fun deVista(prevision: PrevisionDelMes) = InicioDeVista(Vista.P1, prevision, emptyList(), emptyMap())
+
     private fun hay(texto: String) = pantalla.onAllNodesWithText(texto, substring = true).fetchSemanticsNodes().isNotEmpty()
 
     @Test
     fun conLaNominaPorLlegarDiceElAhorroPrevistoYNoLoDaPorMalo() {
-        pantalla.setContent { TemaConjunta { TarjetaEsteMes(mes, totales, null, prevision = prevision(listOf(nomina), listOf(seguro))) } }
+        pantalla.setContent { TemaConjunta { TarjetaEsteMes(mes, totales, null, deLaVista = deVista(prevision(listOf(nomina), listOf(seguro)))) } }
         pantalla.waitForIdle()
         // Sin previsión de gasto, solo el seguro que falta: −1.432,78 + 2.240,00 − 45,00 = 762,22 €.
-        assertEquals(true, hay("Con la nómina del 28 y el gasto previsto, el ahorro del mes acabaría en +762,22\u00A0€."))
+        assertEquals(true, hay("Con la nómina del 28 y el gasto previsto, el ahorro del mes acabaría en +762\u00A0€."))
         assertEquals(true, hay("Aún falta la nómina"))
-        assertEquals(false, hay("Sale más de lo que entra"))
         // Es una frase normal; cómo se calcula va plegado detrás de su (i).
         assertEquals(false, hay("No es el saldo previsto de «Próximos cargos»"))
         pantalla.onNodeWithText("Cómo se prevé").performClick()
@@ -73,9 +75,9 @@ class EsteMesAntesDeCobrarTest {
         // La «Previsión a fin de mes» del presupuesto: 2.800 € de gasto. Faltan 314,33 € (más que el seguro, que va dentro):
         // −1.432,78 + 2.240,00 − 314,33 = 492,89 €, lo que entra en el mes menos lo que se prevé gastar.
         val conGasto = prevision(listOf(nomina), listOf(seguro)).copy(gastoPrevisto = Dinero(280_000))
-        pantalla.setContent { TemaConjunta { TarjetaEsteMes(mes, totales, null, prevision = conGasto) } }
+        pantalla.setContent { TemaConjunta { TarjetaEsteMes(mes, totales, null, deLaVista = deVista(conGasto)) } }
         pantalla.waitForIdle()
-        assertEquals(true, hay("Con la nómina del 28 y el gasto previsto, el ahorro del mes acabaría en +492,89\u00A0€."))
+        assertEquals(true, hay("Con la nómina del 28 y el gasto previsto, el ahorro del mes acabaría en +493\u00A0€."))
         assertEquals(true, hay("Aún falta la nómina"))
     }
 
@@ -83,47 +85,46 @@ class EsteMesAntesDeCobrarTest {
     fun unaNominaQueLlegaConRetrasoDelMesPasadoNoDiceSuDia() {
         // La del 30 de septiembre, aún por llegar a primeros de octubre: «del 30» confundiría.
         val atrasada = nomina.copy(fecha = mes.minusMonths(1).atEndOfMonth(), atrasado = true)
-        pantalla.setContent { TemaConjunta { TarjetaEsteMes(mes, totales, null, prevision = prevision(listOf(atrasada))) } }
+        pantalla.setContent { TemaConjunta { TarjetaEsteMes(mes, totales, null, deLaVista = deVista(prevision(listOf(atrasada)))) } }
         pantalla.waitForIdle()
-        assertEquals(true, hay("Con la nómina que falta y el gasto previsto, el ahorro del mes acabaría en +807,22\u00A0€."))
+        assertEquals(true, hay("Con la nómina que falta y el gasto previsto, el ahorro del mes acabaría en +807\u00A0€."))
         assertEquals(false, hay("del 30"))
     }
 
     @Test
     fun siAunConLoQueEntraSaleMasDeLoQueEntraSiLoDice() {
         val pequeno = previsto(ClasePrevisto.INGRESO, "VENTA INVENTADA", Categoria.OTROS_INGRESOS, 30, 20_000, true)
-        pantalla.setContent { TemaConjunta { TarjetaEsteMes(mes, totales, null, prevision = prevision(listOf(pequeno))) } }
+        pantalla.setContent { TemaConjunta { TarjetaEsteMes(mes, totales, null, deLaVista = deVista(prevision(listOf(pequeno)))) } }
         pantalla.waitForIdle()
-        assertEquals(true, hay("Con el ingreso del 30 y el gasto previsto, el ahorro del mes acabaría en -1.232,78"))
-        assertEquals(true, hay("Sale más de lo que entra"))
+        assertEquals(true, hay("Con el ingreso del 30 y el gasto previsto, el ahorro del mes acabaría en -1.233\u00A0€"))
+        assertEquals(false, hay("Aún falta"))
     }
 
     @Test
     fun conVariosIngresosYSinNadaQueEsperarDiceLoJusto() {
         val otra = previsto(ClasePrevisto.INGRESO, "NOMINA OTRA INVENTADA", Categoria.NOMINA, 30, 150_000, true)
-        pantalla.setContent { TemaConjunta { TarjetaEsteMes(mes, totales, null, prevision = prevision(listOf(nomina, otra))) } }
+        pantalla.setContent { TemaConjunta { TarjetaEsteMes(mes, totales, null, deLaVista = deVista(prevision(listOf(nomina, otra)))) } }
         pantalla.waitForIdle()
-        assertEquals(true, hay("Con las nóminas que faltan y el gasto previsto, el ahorro del mes acabaría en +2.307,22"))
+        assertEquals(true, hay("Con las nóminas que faltan y el gasto previsto, el ahorro del mes acabaría en +2.307\u00A0€"))
         assertEquals(true, hay("Aún faltan las nóminas"))
     }
 
     @Test
     fun sinIngresosPorLlegarNoHayPrevision() {
-        pantalla.setContent { TemaConjunta { TarjetaEsteMes(mes, totales, null, prevision = prevision(emptyList(), listOf(seguro))) } }
+        pantalla.setContent { TemaConjunta { TarjetaEsteMes(mes, totales, null, deLaVista = deVista(prevision(emptyList(), listOf(seguro)))) } }
         pantalla.waitForIdle()
         assertEquals(false, hay("previsto"))
-        assertEquals(true, hay("Sale más de lo que entra"))
+        assertEquals(false, hay("Aún falta"))
     }
 
     @Test
-    fun unMesSinGastosNoDiceMenosCero() {
-        // Lo que ya hacía el resumen de la lista: sin gastos, «0,00 €» y no «-0,00 €» en rojo; lo que entra, con su «+».
+    fun unMesSinGastosLoDiceConPalabras() {
         val sinGastos = TotalesMes(mes, Dinero(25_289), Dinero.CERO, Dinero(10_000), emptyMap(), emptyMap())
         pantalla.setContent { TemaConjunta { TarjetaEsteMes(mes, sinGastos, null) } }
         pantalla.waitForIdle()
-        assertEquals(false, hay("-0,00"))
-        assertEquals(true, pantalla.onAllNodesWithText("0,00 €").fetchSemanticsNodes().isNotEmpty())
-        assertEquals(true, hay("+252,89 €"))
+        assertEquals(true, hay("Aún no habéis gastado nada este mes."))
+        assertEquals(false, hay("-0"))
+        assertEquals(true, hay("+253\u00A0€"))
     }
 
     @Test
@@ -131,12 +132,12 @@ class EsteMesAntesDeCobrarTest {
         pantalla.setContent {
             TemaConjunta {
                 CompositionLocalProvider(LocalImportesOcultos provides true) {
-                    TarjetaEsteMes(mes, totales, null, prevision = prevision(listOf(nomina)))
+                    TarjetaEsteMes(mes, totales, null, deLaVista = deVista(prevision(listOf(nomina))))
                 }
             }
         }
         pantalla.waitForIdle()
         assertEquals(true, hay("Con la nómina del 28 y el gasto previsto, el ahorro del mes acabaría en $IMPORTE_OCULTO"))
-        assertEquals(false, hay("+794,22"))
+        assertEquals(false, hay("+794"))
     }
 }

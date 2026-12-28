@@ -1,32 +1,23 @@
 package es.carteraconjunta.app.movimientos
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.offset
-import androidx.compose.ui.draw.clip
-import es.carteraconjunta.app.ui.Conjunta
-import es.carteraconjunta.app.ui.componentes.colorTarjeta
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
-import androidx.compose.material3.Button
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.InputChip
@@ -49,7 +40,6 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
@@ -63,10 +53,16 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import es.carteraconjunta.app.R
 import es.carteraconjunta.app.ui.Espacio
-import es.carteraconjunta.app.ui.componentes.IconoCirculo
+import es.carteraconjunta.app.ui.componentes.Boton
+import es.carteraconjunta.app.ui.componentes.BotonTexto
+import es.carteraconjunta.app.ui.componentes.Dato
 import es.carteraconjunta.app.ui.componentes.Tarjeta
+import es.carteraconjunta.app.ui.componentes.hastaElBorde
+import es.carteraconjunta.app.ui.componentes.lineaDeLibro
+import es.carteraconjunta.app.ui.componentes.sangriaDeDato
 import es.carteraconjunta.core.etiquetas.Anotacion
 import es.carteraconjunta.core.etiquetas.Anotaciones
+import es.carteraconjunta.core.etiquetas.EtiquetaUsada
 import es.carteraconjunta.core.etiquetas.Etiquetas
 
 /*
@@ -99,83 +95,43 @@ internal fun TarjetaAnotacion(
     val etiquetas = anotacion?.etiquetas.orEmpty()
     // Las usadas hace poco, para ponerlas con un toque sin abrir la página de las etiquetas.
     val rapidas = anotaciones.sugerencias("", etiquetas, limite = RAPIDAS)
-    BloqueHoja {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .clickable(onClickLabel = stringResource(R.string.movimientos_nota_editar), role = Role.Button, onClick = alEditarNota)
-                .heightIn(min = 64.dp)
-                .padding(horizontal = Espacio.l, vertical = Espacio.m)
-                .semantics(mergeDescendants = true) {},
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Espacio.m),
-        ) {
-            IconoCirculo(R.drawable.ic_nota, MaterialTheme.colorScheme.primary)
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    stringResource(R.string.movimientos_nota),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                if (nota.isBlank()) {
-                    Text(
-                        stringResource(R.string.movimientos_nota_vacia),
-                        style = MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
-                } else {
-                    Text(nota, style = MaterialTheme.typography.bodyMedium)
+    // Sigue la ficha del movimiento, sin raya propia.
+    Tarjeta(relleno = 0.dp, separacion = 0.dp) {
+        Dato(
+            stringResource(R.string.movimientos_nota),
+            if (nota.isBlank()) stringResource(R.string.movimientos_nota_vacia) else nota,
+            accion = stringResource(R.string.movimientos_nota_editar),
+            alTocar = alEditarNota,
+        )
+        if (etiquetas.isEmpty()) {
+            // Sin ninguna, una fila como la de la nota. Las que se proponen van debajo, en su línea: dentro, tocar la fila en
+            // medio ponía una sin querer.
+            val anadir = stringResource(R.string.movimientos_etiqueta_anadir_primera)
+            Dato(stringResource(R.string.movimientos_etiquetas), anadir, accion = anadir, alTocar = alAnadirEtiqueta)
+            if (rapidas.isNotEmpty()) {
+                Box(Modifier.fillMaxWidth().lineaDeLibro(columna = false).padding(start = Espacio.margen + sangriaDeDato())) {
+                    Sugeridas(rapidas, Modifier.padding(vertical = Espacio.xs), alPonerEtiqueta)
                 }
             }
-            Icon(
-                painterResource(if (nota.isBlank()) R.drawable.ic_anadir else R.drawable.ic_editar),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(20.dp),
-            )
-        }
-        SeparadorHoja()
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = Espacio.l, vertical = Espacio.m),
-            horizontalArrangement = Arrangement.spacedBy(Espacio.m),
-        ) {
-            IconoCirculo(R.drawable.ic_almohadilla, MaterialTheme.colorScheme.primary, Modifier.padding(top = 2.dp))
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    stringResource(R.string.movimientos_etiquetas),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.semantics { heading() },
-                )
+        } else {
+            Dato(stringResource(R.string.movimientos_etiquetas), null) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
                     etiquetas.forEach { etiqueta -> ChipQuitar(etiqueta) { alQuitarEtiqueta(Etiquetas.clave(etiqueta)) } }
-                    AssistChip(
-                        onClick = alAnadirEtiqueta,
-                        label = {
-                            Text(
-                                stringResource(
-                                    if (etiquetas.isEmpty()) R.string.movimientos_etiqueta_anadir_primera else R.string.movimientos_etiqueta_anadir,
-                                ),
-                            )
-                        },
-                        leadingIcon = {
-                            Icon(painterResource(R.drawable.ic_anadir), contentDescription = null, modifier = Modifier.size(AssistChipDefaults.IconSize))
-                        },
-                        shape = CircleShape,
-                        colors = AssistChipDefaults.assistChipColors(
-                            labelColor = MaterialTheme.colorScheme.primary,
-                            leadingIconContentColor = MaterialTheme.colorScheme.primary,
-                        ),
-                    )
-                }
-                // En una sola línea que se desliza, para que no empujen hacia abajo el resto de la hoja.
-                if (rapidas.isNotEmpty()) {
-                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
-                        rapidas.forEach { usada -> ChipSugerida(usada.etiqueta) { alPonerEtiqueta(usada.etiqueta) } }
+                    BotonTexto(alAnadirEtiqueta, Modifier.offset(x = (-8).dp).heightIn(min = 48.dp)) {
+                        Text(stringResource(R.string.movimientos_etiqueta_anadir), style = MaterialTheme.typography.titleSmall)
                     }
                 }
+                if (rapidas.isNotEmpty()) Sugeridas(rapidas, Modifier.hastaElBorde(), alPonerEtiqueta)
             }
         }
+    }
+}
+
+/** Las etiquetas que se proponen, en una sola línea que se desliza, para que no empujen hacia abajo el resto de la hoja. */
+@Composable
+private fun Sugeridas(rapidas: List<EtiquetaUsada>, modifier: Modifier, alPoner: (String) -> Unit) {
+    Row(modifier.horizontalScroll(rememberScrollState()).padding(end = Espacio.margen), horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
+        rapidas.forEach { usada -> ChipSugerida(usada.etiqueta) { alPoner(usada.etiqueta) } }
     }
 }
 
@@ -190,7 +146,7 @@ private fun ChipQuitar(texto: String, etiqueta: String = texto, alQuitar: () -> 
         trailingIcon = {
             Icon(painterResource(R.drawable.ic_quitar), contentDescription = quitar, modifier = Modifier.size(InputChipDefaults.IconSize))
         },
-        shape = CircleShape,
+        shape = MaterialTheme.shapes.small,
         colors = InputChipDefaults.inputChipColors(
             containerColor = MaterialTheme.colorScheme.primaryContainer,
             labelColor = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -209,11 +165,11 @@ private fun ChipSugerida(etiqueta: String, alPoner: () -> Unit) {
         leadingIcon = {
             Icon(painterResource(R.drawable.ic_anadir), contentDescription = null, modifier = Modifier.size(AssistChipDefaults.IconSize))
         },
-        shape = CircleShape,
+        shape = MaterialTheme.shapes.small,
     )
 }
 
-/** La etiqueta que se ha escrito y aún no existe: se crea con un toque. Con el borde del color de la marca. */
+/** La etiqueta que se ha escrito y aún no existe: se crea con un toque. Con el borde en la tinta de la vista. */
 @Composable
 private fun ChipCrear(etiqueta: String, alCrear: () -> Unit) {
     AssistChip(
@@ -224,7 +180,7 @@ private fun ChipCrear(etiqueta: String, alCrear: () -> Unit) {
         leadingIcon = {
             Icon(painterResource(R.drawable.ic_anadir), contentDescription = null, modifier = Modifier.size(AssistChipDefaults.IconSize))
         },
-        shape = CircleShape,
+        shape = MaterialTheme.shapes.small,
         colors = AssistChipDefaults.assistChipColors(
             labelColor = MaterialTheme.colorScheme.primary,
             leadingIconContentColor = MaterialTheme.colorScheme.primary,
@@ -241,23 +197,18 @@ private fun ChipCrear(etiqueta: String, alCrear: () -> Unit) {
 internal fun CabeceraPagina(titulo: String, alVolver: (() -> Unit)?) {
     Row(Modifier.heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
         if (alVolver != null) {
-            IconButton(onClick = alVolver, modifier = Modifier.offset(x = -Espacio.s)) {
-                Box(
-                    Modifier.size(32.dp).clip(CircleShape).background(colorTarjeta()).border(1.dp, Conjunta.colores.trazo, CircleShape),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        painterResource(R.drawable.ic_chevron_izquierda),
-                        contentDescription = stringResource(R.string.movimientos_detalle_volver),
-                        modifier = Modifier.size(18.dp),
-                    )
-                }
+            IconButton(onClick = alVolver, modifier = Modifier.offset(x = (-12).dp)) {
+                Icon(
+                    painterResource(R.drawable.ic_chevron_izquierda),
+                    contentDescription = stringResource(R.string.movimientos_detalle_volver),
+                    modifier = Modifier.size(24.dp),
+                )
             }
         }
         Text(
             titulo,
             style = MaterialTheme.typography.titleLarge,
-            modifier = Modifier.offset(x = if (alVolver != null) -Espacio.xs else 0.dp).semantics { heading() },
+            modifier = Modifier.offset(x = if (alVolver != null) -Espacio.s else 0.dp).semantics { heading() },
         )
     }
 }
@@ -299,7 +250,7 @@ internal fun PaginaNota(inicial: String, alGuardar: (String) -> Unit, alVolver: 
             modifier = Modifier.fillMaxWidth().focusRequester(foco),
         )
         TextoSuave(stringResource(R.string.movimientos_nota_ayuda))
-        Button(onClick = alVolver, modifier = Modifier.fillMaxWidth().padding(top = Espacio.s).heightIn(min = 48.dp)) {
+        Boton(onClick = alVolver, modifier = Modifier.fillMaxWidth().padding(top = Espacio.s).heightIn(min = 48.dp)) {
             Text(stringResource(R.string.movimientos_listo))
         }
     }
@@ -427,7 +378,7 @@ internal fun SelectorEtiquetas(
         }
 
         if (listo != null) {
-            Button(onClick = listo, modifier = Modifier.fillMaxWidth().padding(top = Espacio.s).heightIn(min = 48.dp)) {
+            Boton(onClick = listo, modifier = Modifier.fillMaxWidth().padding(top = Espacio.s).heightIn(min = 48.dp)) {
                 Text(stringResource(R.string.movimientos_listo))
             }
         }
@@ -446,7 +397,7 @@ private fun Seccion(texto: String) {
 
 /**
  * La señal de que un movimiento tiene nota o etiquetas, en las filas de las listas: una línea pequeña con las etiquetas
- * en el color de la marca y la nota (su primera línea) detrás, en tinta secundaria, cortada si no cabe.
+ * en la tinta de la vista y la nota (su primera línea) detrás, en tinta secundaria, cortada a las dos líneas.
  */
 @Composable
 internal fun LineaAnotacion(anotacion: Anotacion, modifier: Modifier = Modifier) {
@@ -461,7 +412,7 @@ internal fun LineaAnotacion(anotacion: Anotacion, modifier: Modifier = Modifier)
         },
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        maxLines = 1,
+        maxLines = 2,
         overflow = TextOverflow.Ellipsis,
         modifier = modifier,
     )

@@ -1,5 +1,6 @@
 package es.carteraconjunta.core.seguridad
 
+import es.carteraconjunta.core.sincronizacion.IdMovil
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -10,6 +11,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.long
 import kotlinx.serialization.json.put
+import javax.crypto.AEADBadTagException
 
 /** Dónde se guarda el bloque cifrado: un archivo privado de la app en el móvil, memoria en las pruebas. */
 interface Soporte {
@@ -41,6 +43,8 @@ class AlmacenSecretos(
     private val soporte: Soporte,
     private val origen: () -> String = { "" },
     private val ahora: () -> Long = System::currentTimeMillis,
+    /** Lo que se espera antes de volver a intentar abrir el bloque: el Keystore a veces falla un instante. */
+    private val esperaMs: Long = 200,
 ) {
 
     private var cache: Map<String, EntradaSecreto>? = null
@@ -78,17 +82,54 @@ class AlmacenSecretos(
         persistir(cargar() + entradas.filterKeys { !it.startsWith(LOCAL) })
     }
 
+    /**
+     * Lo compartido de este móvil cede ante lo del otro: pasa a ser lo más antiguo y sus borrados dejan de contar. Para un
+     * móvil recién estrenado que se empareja con uno que ya tiene las claves: lo que se probara a importar o a borrar en él
+     * no puede llevarse por delante las del otro solo por ser más reciente. Lo que el otro no tenga se conserva.
+     *
+     * Pierde también ante una clave del otro sin hora (0, las importadas con las primeras versiones de la app): a igual hora
+     * gana el origen menor, y el de lo cedido pasa a ir detrás de cualquier otro ([IdMovil.CEDIDO]). Ante un borrado del
+     * otro no pierde (`Union.unirSecretos`): una clave recién importada no se va por un hueco.
+     */
+    @Synchronized
+    fun ceder() {
+        val actual = cargar()
+        if (actual.keys.all { it.startsWith(LOCAL) }) return
+        persistir(
+            actual.filter { (k, e) -> k.startsWith(LOCAL) || !e.borrado }
+                .mapValues { (k, e) -> if (k.startsWith(LOCAL)) e else cedida(e) },
+        )
+    }
+
+    private fun cedida(e: EntradaSecreto): EntradaSecreto {
+        // El origen sigue detrás de la marca: las partes de una misma clave (su aplicación y su clave privada) van juntas.
+        val origen = if (e.origen.startsWith(IdMovil.CEDIDO)) e.origen else (IdMovil.CEDIDO + e.origen).take(IdMovil.LARGO)
+        return EntradaSecreto(e.valor, LO_MAS_ANTIGUO, origen, borrado = false)
+    }
+
     private fun cargar(): Map<String, EntradaSecreto> {
         cache?.let { return it }
         val bloque = soporte.leer() ?: return emptyMap<String, EntradaSecreto>().also { cache = it }
-        val texto = try {
-            cifrador.descifrar(bloque).decodeToString()
-        } catch (e: Exception) {
-            // Sin el detalle del error: podría incluir datos. Si la clave del Keystore se perdió,
-            // los secretos hay que volver a importarlos.
-            throw SecretosIlegibles()
-        }
+        val texto = descifrar(bloque)
         return Json.parseToJsonElement(texto).jsonObject.mapValues { (_, v) -> leerEntrada(v) }.also { cache = it }
+    }
+
+    /**
+     * El bloque descifrado. Un fallo pasajero del Keystore (recién encendido el móvil, por ejemplo) no puede parecer que
+     * las claves se han perdido: se vuelve a intentar. Con otra clave que la que lo cifró no hay nada que reintentar.
+     */
+    private fun descifrar(bloque: ByteArray): String {
+        repeat(INTENTOS) { intento ->
+            try {
+                return cifrador.descifrar(bloque).decodeToString()
+            } catch (e: AEADBadTagException) {
+                throw SecretosIlegibles()
+            } catch (e: Exception) {
+                if (intento < INTENTOS - 1) Thread.sleep(esperaMs)
+            }
+        }
+        // Sin el detalle del error: podría incluir datos.
+        throw SecretosIlegibles()
     }
 
     /** Admite el formato de la fase 2 (solo el valor) para no perder lo ya importado. */
@@ -133,6 +174,12 @@ class AlmacenSecretos(
     companion object {
         /** Prefijo de los secretos que nunca salen de este móvil. */
         const val LOCAL = "local."
+
+        /** La hora de lo que [ceder] deja como lo más antiguo. */
+        private const val LO_MAS_ANTIGUO = 0L
+
+        /** Las veces que se intenta abrir el bloque antes de darlo por ilegible. */
+        private const val INTENTOS = 3
     }
 }
 

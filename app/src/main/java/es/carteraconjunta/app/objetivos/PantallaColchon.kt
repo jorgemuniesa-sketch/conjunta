@@ -1,25 +1,17 @@
 package es.carteraconjunta.app.objetivos
 
 import androidx.activity.compose.BackHandler
-import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -29,25 +21,14 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.em
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
@@ -59,32 +40,35 @@ import es.carteraconjunta.app.ui.Conjunta
 import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.Movimiento
 import es.carteraconjunta.app.ui.componentes.BandaAviso
-import es.carteraconjunta.app.ui.componentes.BotonVolver
 import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
+import es.carteraconjunta.app.ui.componentes.Cifra
+import es.carteraconjunta.app.ui.componentes.Cifras
+import es.carteraconjunta.app.ui.componentes.CirculosDeFila
 import es.carteraconjunta.app.ui.componentes.Esqueleto
 import es.carteraconjunta.app.ui.componentes.EstadoVacio
+import es.carteraconjunta.app.ui.componentes.FilaLibro
+import es.carteraconjunta.app.ui.componentes.Frase
 import es.carteraconjunta.app.ui.componentes.Hueso
+import es.carteraconjunta.app.ui.componentes.HuesoDeFila
 import es.carteraconjunta.app.ui.componentes.IconoCategoria
-import es.carteraconjunta.app.ui.componentes.IconoCirculo
+import es.carteraconjunta.app.ui.componentes.PantallaInterior
+import es.carteraconjunta.app.ui.componentes.Seccion
 import es.carteraconjunta.app.ui.componentes.Segmentado
 import es.carteraconjunta.app.ui.componentes.SelectorVista
-import es.carteraconjunta.app.ui.componentes.Separador
 import es.carteraconjunta.app.ui.componentes.Tarjeta
-import es.carteraconjunta.app.ui.componentes.TarjetaDestacada
-import es.carteraconjunta.app.ui.componentes.TextoImporte
-import es.carteraconjunta.app.ui.componentes.TituloPantalla
-import es.carteraconjunta.app.ui.componentes.colorBaldosa
+import es.carteraconjunta.app.ui.componentes.aSangre
 import es.carteraconjunta.app.ui.componentes.nombresVista
+import es.carteraconjunta.app.ui.componentes.vistaDe
 import es.carteraconjunta.app.ui.componentes.vistaElegida
 import es.carteraconjunta.app.ui.graficos.BarrasMensuales
 import es.carteraconjunta.app.ui.graficos.Formato
 import es.carteraconjunta.app.ui.graficos.LeyendaIngresosGastos
-import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.analisis.Recibo
 import es.carteraconjunta.core.colchon.Colchon
 import es.carteraconjunta.core.colchon.Colchones
 import es.carteraconjunta.core.colchon.CosteDeVivir
 import es.carteraconjunta.core.colchon.GastosAnuales
+import es.carteraconjunta.core.modelo.Vista
 import java.time.LocalDate
 
 /**
@@ -99,32 +83,20 @@ internal fun PantallaDeColchon(app: AppConjunta, alVolver: () -> Unit, modifier:
     val estado by recordarColchon(app)
     val meta by app.colchon.meta.collectAsStateWithLifecycle(null)
     val colchon = estado?.get(vista)
-    Column(
-        modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = Espacio.margen)
-            .padding(top = Espacio.s, bottom = Espacio.xxl),
-        verticalArrangement = Arrangement.spacedBy(Espacio.entreTarjetas),
-    ) {
-        Column(verticalArrangement = Arrangement.spacedBy(Espacio.m)) {
-            BotonVolver(stringResource(R.string.inicio), alVolver)
-            TituloPantalla(stringResource(R.string.inicio_tarjeta_colchon), descripcion = stringResource(R.string.colchon_ayuda))
-        }
+    PantallaInterior(stringResource(R.string.inicio), alVolver, modifier, titulo = stringResource(R.string.inicio_tarjeta_colchon), separacion = Espacio.entreSecciones) {
         SelectorVista(vista, nombresVista { app.preferencias.nombre(it) }, app.preferencias::elegirVista)
         if (colchon == null) {
-            // Mientras se calcula, la forma de lo que va a llegar: el panel, la meta y la tarjeta del coste.
+            // Mientras se calcula, la forma de lo que va a llegar: la frase, la barra y las filas del coste.
             Esqueleto {
-                Hueso(Modifier.fillMaxWidth().height(216.dp), MaterialTheme.shapes.extraLarge)
-                Hueso(Modifier.fillMaxWidth().height(132.dp), MaterialTheme.shapes.large)
-                Hueso(Modifier.fillMaxWidth().height(320.dp), MaterialTheme.shapes.large)
+                Hueso(Modifier.fillMaxWidth().height(64.dp))
+                Hueso(Modifier.fillMaxWidth().height(24.dp))
+                repeat(4) { HuesoDeFila() }
             }
-            return@Column
+            return@PantallaInterior
         }
-        Cabecera(colchon)
-        Meta(colchon, meta ?: colchon.meta) { app.colchon.elegirMeta(it) }
+        Cabecera(colchon, vista, nombresVista { app.preferencias.nombre(it) }.getValue(vista), meta ?: colchon.meta) { app.colchon.elegirMeta(it) }
         colchon.coste?.let { CosteDeUnMes(it) }
-        Liquido(colchon)
+        Liquido(colchon, conCirculos = vista == Vista.TOTAL)
         Anuales(colchon.anuales, colchon.hoy)
         Text(
             stringResource(R.string.colchon_nota),
@@ -135,186 +107,126 @@ internal fun PantallaDeColchon(app: AppConjunta, alVolver: () -> Unit, modifier:
 }
 
 /**
- * Arriba, en el panel de tinta: los meses cubiertos, lo más grande de la pantalla, con la barra hacia la meta y lo que
- * falta para ella; o, si aún no se sabe lo que cuesta vivir un mes, por qué.
+ * Lo primero: los meses que se vivirían con lo que hay, en una frase, con la barra hacia la meta (3, 6 o 12 meses, la misma
+ * en los dos móviles) y lo que falta para ella; o, si aún no se sabe lo que cuesta vivir un mes, por qué. En una vista sin
+ * gastos (una cuenta que solo invierte) no hay nada que cubrir, y tampoco una meta que elegir ahí.
  */
 @Composable
-private fun Cabecera(colchon: Colchon) {
+private fun Cabecera(colchon: Colchon, vista: Vista, nombre: String, elegida: Int, alElegir: (Int) -> Unit) {
     val meses = colchon.mesesCubiertos
-    val blanco = Color.White
-    TarjetaDestacada {
-        Text(stringResource(R.string.colchon_meses_cubiertos), style = MaterialTheme.typography.labelLarge, color = blanco.copy(alpha = 0.8f))
+    Tarjeta(separacion = Espacio.l) {
+        if (meses == null && colchon.coste != null) {
+            Frase(stringResource(R.string.colchon_sin_gastos))
+            return@Tarjeta
+        }
         if (meses == null) {
-            Text(stringResource(R.string.colchon_aun_no_titulo), style = MaterialTheme.typography.headlineMedium, color = blanco)
+            Frase(stringResource(R.string.colchon_aun_no_titulo))
             Text(
                 pluralStringResource(R.plurals.colchon_aun_no_texto, colchon.mesesQueFaltan, colchon.mesesQueFaltan),
-                style = MaterialTheme.typography.bodyMedium,
-                color = blanco.copy(alpha = 0.85f),
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            return@TarjetaDestacada
-        }
-        // El número manda; «meses», a la mitad, sobre la misma línea: se lee primero cuánto.
-        val texto = textoMeses(meses)
-        val corte = texto.indexOf(' ')
-        Text(
-            buildAnnotatedString {
-                append(texto)
-                if (corte > 0) addStyle(SpanStyle(fontSize = 0.5.em), corte, texto.length)
-            },
-            style = MaterialTheme.typography.displayMedium,
-            color = blanco,
-            modifier = Modifier.semantics { heading() },
-        )
-        // «Meses cubiertos» ya lo dice la etiqueta, y con qué, la frase de arriba de la pantalla: aquí no se repite.
-        Column(Modifier.padding(top = Espacio.s), verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
+        } else {
+            Frase(
+                when (vista) {
+                    Vista.TOTAL -> stringResource(R.string.colchon_frase_total, textoMeses(meses))
+                    Vista.CONJUNTA -> stringResource(R.string.colchon_frase_conjunta, textoMeses(meses))
+                    else -> stringResource(R.string.colchon_frase_persona, nombre, textoMeses(meses))
+                },
+            )
             BarraMeta(fraccionDeMeta(meses, colchon.meta), colchon.meta)
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
-                if (colchon.metaCumplida) {
-                    Icon(painterResource(R.drawable.ic_check_circulo), contentDescription = null, tint = blanco, modifier = Modifier.size(16.dp))
-                }
-                Text(textoMeta(colchon), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, color = blanco)
-            }
+            Text(textoMeta(colchon), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
+        }
+        val metas = Colchones.METAS
+        Column(verticalArrangement = Arrangement.spacedBy(Espacio.xs)) {
+            Text(stringResource(R.string.colchon_meta_ayuda), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Segmentado(
+                opciones = metas.map { pluralStringResource(R.plurals.colchon_meta_opcion, it, it) },
+                elegida = metas.indexOf(elegida),
+                alElegir = { alElegir(metas[it]) },
+            )
         }
     }
 }
 
 /**
- * La barra hacia la meta sobre el panel de tinta, con una muesca por cada mes de la meta: se cuentan los meses de un
- * vistazo. Crece al aparecer, como las barras de progreso de la app. Decorativa: lo que dice va escrito debajo.
+ * La barra hacia la meta, con un corte por cada mes: se cuentan los meses de un vistazo. Crece al aparecer. Decorativa: lo
+ * que dice va escrito debajo.
  */
 @Composable
 private fun BarraMeta(fraccion: Float, meta: Int) {
     val avance = remember { Animatable(0f) }
     LaunchedEffect(fraccion) { avance.animateTo(fraccion, tween(Movimiento.GRAFICO, easing = Movimiento.Llegada)) }
-    val pista = Color.White.copy(alpha = 0.18f)
-    val lleno = Color.White
-    val muesca = Conjunta.colores.destacadoFin.copy(alpha = 0.55f)
-    Canvas(Modifier.fillMaxWidth().height(10.dp).clearAndSetSemantics {}) {
-        val radio = CornerRadius(size.height / 2)
-        drawRoundRect(pista, cornerRadius = radio)
-        if (avance.value > 0f) {
-            drawRoundRect(lleno, size = Size((size.width * avance.value).coerceAtLeast(size.height), size.height), cornerRadius = radio)
-        }
-        // Una raya fina entre mes y mes, del verde del panel: parten la barra sin ensuciarla.
+    val pista = Conjunta.colores.hueco
+    val lleno = Conjunta.colores.acento
+    val papel = MaterialTheme.colorScheme.background
+    Canvas(Modifier.fillMaxWidth().aSangre().height(24.dp).clearAndSetSemantics {}) {
+        drawRect(pista)
+        drawRect(lleno, size = Size(size.width * avance.value, size.height))
         if (meta in 2..24) {
-            for (i in 1 until meta) {
-                val x = size.width * i / meta
-                drawLine(muesca, Offset(x, 0f), Offset(x, size.height), strokeWidth = 1.5.dp.toPx())
-            }
-        }
-    }
-}
-
-/** La meta: 3, 6 o 12 meses, la misma en los dos móviles, y lo que haría falta para ella. */
-@Composable
-private fun Meta(colchon: Colchon, elegida: Int, alElegir: (Int) -> Unit) {
-    Tarjeta {
-        CabeceraSeccion(stringResource(R.string.colchon_meta), icono = R.drawable.ic_objetivo_meta, subtitulo = stringResource(R.string.colchon_meta_ayuda))
-        val metas = Colchones.METAS
-        Segmentado(
-            opciones = metas.map { pluralStringResource(R.plurals.colchon_meta_opcion, it, it) },
-            elegida = metas.indexOf(elegida),
-            alElegir = { alElegir(metas[it]) },
-        )
-        colchon.coste?.let { coste ->
-            val haceFalta = Dinero(Math.multiplyExact(coste.total.centimos, elegida.toLong()))
-            Text(
-                pluralStringResource(R.plurals.colchon_hacen_falta, elegida, elegida, haceFalta.formatear()),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            for (i in 1 until meta) drawRect(papel, Offset(size.width * i / meta - 1.dp.toPx(), 0f), Size(2.dp.toPx(), size.height))
         }
     }
 }
 
 /**
- * Lo que cuesta vivir un mes: la cifra, grande, y sus dos partes (los recibos y el día a día), con el gasto de cada mes
- * que cuenta en barras: recibos y día a día lado a lado. Tocar un mes dice sus cifras.
+ * Lo que cuesta vivir un mes, como una suma (los recibos más el día a día), y el gasto de cada mes que cuenta en barras: la
+ * barra entera es el mes y lo oscuro, los recibos. Tocar un mes dice sus cifras.
  */
 @Composable
 private fun CosteDeUnMes(coste: CosteDeVivir) {
-    val c = Conjunta.colores
-    val colores = c.serie(0) to c.serie(1)
     var elegido by rememberSaveable(coste.meses.size) { mutableIntStateOf(coste.meses.lastIndex) }
-    Tarjeta(separacion = Espacio.l) {
-        CabeceraSeccion(
-            stringResource(R.string.colchon_coste_titulo),
-            icono = R.drawable.ic_calendario,
-            subtitulo = pluralStringResource(R.plurals.colchon_coste_ayuda, coste.meses.size, coste.meses.size),
+    Seccion(
+        stringResource(R.string.colchon_coste_titulo),
+        subtitulo = pluralStringResource(R.plurals.colchon_coste_ayuda, coste.meses.size, coste.meses.size),
+    ) {
+        FilaLibro(
+            stringResource(R.string.colchon_recibos),
+            coste.recibos.formatear(),
+            detalle = pluralStringResource(R.plurals.colchon_recibos_detalle, coste.cuantosRecibos, coste.cuantosRecibos),
         )
-        TextoImporte(coste.total.formatear(), estilo = MaterialTheme.typography.headlineMedium)
-        Column(verticalArrangement = Arrangement.spacedBy(Espacio.m)) {
-            Parte(
-                R.drawable.ic_calendario,
-                colores.first,
-                stringResource(R.string.colchon_recibos),
-                pluralStringResource(R.plurals.colchon_recibos_detalle, coste.cuantosRecibos, coste.cuantosRecibos),
-                coste.recibos,
+        FilaLibro(stringResource(R.string.colchon_variable), coste.variable.formatear(), detalle = stringResource(R.string.colchon_variable_detalle))
+        FilaLibro(stringResource(R.string.colchon_total_mes), coste.total.formatear(), total = true)
+        Column(Modifier.padding(horizontal = Espacio.margen).padding(top = Espacio.l), verticalArrangement = Arrangement.spacedBy(Espacio.m)) {
+            LeyendaIngresosGastos(stringResource(R.string.colchon_leyenda_todo), stringResource(R.string.colchon_leyenda_recibos))
+            val descripcion = coste.meses.map { m ->
+                stringResource(R.string.colchon_grafico_mes, Formato.mesLargo(m.mes), m.recibos.formatear(), m.variable.formatear())
+            }.joinToString("; ")
+            BarrasMensuales(
+                meses = coste.meses.map { it.mes },
+                ingresos = coste.meses.map { (it.recibos + it.variable).centimos },
+                gastos = coste.meses.map { it.recibos.centimos },
+                seleccion = elegido,
+                alSeleccionar = { elegido = it },
+                descripcion = stringResource(R.string.colchon_grafico, descripcion),
+                altura = 160.dp,
             )
-            Parte(R.drawable.ic_cat_supermercado, colores.second, stringResource(R.string.colchon_variable), stringResource(R.string.colchon_variable_detalle), coste.variable)
-        }
-        Separador()
-        LeyendaIngresosGastos(stringResource(R.string.colchon_leyenda_recibos), stringResource(R.string.colchon_leyenda_variable), colores)
-        val descripcion = coste.meses.map { m ->
-            stringResource(R.string.colchon_grafico_mes, Formato.mesLargo(m.mes), m.recibos.formatear(), m.variable.formatear())
-        }.joinToString("; ")
-        BarrasMensuales(
-            meses = coste.meses.map { it.mes },
-            ingresos = coste.meses.map { it.recibos.centimos },
-            gastos = coste.meses.map { it.variable.centimos },
-            seleccion = elegido,
-            alSeleccionar = { elegido = it },
-            descripcion = stringResource(R.string.colchon_grafico, descripcion),
-            altura = 160.dp,
-            colores = colores,
-        )
-        coste.meses.getOrNull(elegido)?.let { m ->
-            Text(
-                stringResource(R.string.colchon_grafico_mes, Formato.mesLargo(m.mes).replaceFirstChar { it.uppercaseChar() }, m.recibos.formatear(), m.variable.formatear()),
-                Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).background(colorBaldosa()).padding(Espacio.m),
-                style = MaterialTheme.typography.bodySmall,
-            )
-        }
-        Text(stringResource(R.string.colchon_mediana_nota), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
-}
-
-/** Una parte de lo que cuesta vivir: su marca de color, qué es, una línea pequeña y su importe. */
-@Composable
-private fun Parte(@DrawableRes icono: Int, color: Color, nombre: String, detalle: String, importe: Dinero) {
-    Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Espacio.m)) {
-        IconoCirculo(icono, color, tamano = 40.dp)
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(nombre, style = MaterialTheme.typography.titleSmall)
-            Text(detalle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        Text(importe.formatear(), style = MaterialTheme.typography.titleSmall)
-    }
-}
-
-/** Lo que hay en las cuentas de la vista: la suma y cada cuenta con su saldo. La cartera no cuenta. */
-@Composable
-private fun Liquido(colchon: Colchon) {
-    Tarjeta {
-        CabeceraSeccion(stringResource(R.string.colchon_liquido_titulo), icono = R.drawable.ic_cuentas, subtitulo = stringResource(R.string.colchon_liquido_ayuda))
-        TextoImporte(colchon.liquido.formatear(), estilo = MaterialTheme.typography.headlineMedium)
-        if (colchon.cuentas.isEmpty()) {
-            Text(stringResource(R.string.colchon_sin_cuentas), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        Column {
-            colchon.cuentas.forEachIndexed { i, cuenta ->
-                if (i > 0) Separador()
-                Row(
-                    Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(vertical = Espacio.s).semantics(mergeDescendants = true) {},
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(Modifier.weight(1f).padding(end = Espacio.m), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(nombreCuenta(cuenta), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(cuenta.banco, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    Text(cuenta.saldo?.formatear().orEmpty(), style = MaterialTheme.typography.titleSmall)
-                }
+            coste.meses.getOrNull(elegido)?.let { m ->
+                Text(
+                    stringResource(R.string.colchon_grafico_mes, Formato.mesLargo(m.mes).replaceFirstChar { it.uppercaseChar() }, m.recibos.formatear(), m.variable.formatear()),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
             }
+            Text(stringResource(R.string.colchon_mediana_nota), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+/** Lo que hay en las cuentas de la vista: cada cuenta con su saldo y la suma, y con [conCirculos], de quién es. La cartera no cuenta. */
+@Composable
+private fun Liquido(colchon: Colchon, conCirculos: Boolean) {
+    Column(verticalArrangement = Arrangement.spacedBy(Espacio.m)) {
+        Seccion(stringResource(R.string.colchon_liquido_titulo), subtitulo = stringResource(R.string.colchon_liquido_ayuda)) {
+            if (colchon.cuentas.isEmpty()) FilaLibro(stringResource(R.string.colchon_sin_cuentas), importe = null)
+            colchon.cuentas.forEach { cuenta ->
+                FilaLibro(
+                    nombreCuenta(cuenta),
+                    cuenta.saldo?.formatear().orEmpty(),
+                    detalle = cuenta.banco,
+                    icono = if (conCirculos) { { CirculosDeFila(vistaDe(cuenta.titular)) } } else null,
+                )
+            }
+            if (colchon.cuentas.size > 1) FilaLibro(stringResource(R.string.cartera_total), colchon.liquido.formatear(), total = true)
         }
         if (colchon.cuentasSinSaldo > 0) {
             BandaAviso(pluralStringResource(R.plurals.colchon_sin_saldo, colchon.cuentasSinSaldo, colchon.cuentasSinSaldo))
@@ -323,87 +235,42 @@ private fun Liquido(colchon: Colchon) {
 }
 
 /**
- * Los gastos anuales e irregulares: lo que suman al año y lo que toca apartar al mes, en dos baldosas; debajo, cada
- * recibo con cada cuánto, cuándo toca y lo que cuesta, el próximo primero. Solo informa: no aparta nada.
+ * Los gastos anuales e irregulares: lo que suman al año y lo que toca apartar al mes; debajo, cada recibo con cada cuánto,
+ * cuándo toca y lo que cuesta, el próximo primero. Solo informa: no aparta nada.
  */
 @Composable
 private fun Anuales(anuales: GastosAnuales, hoy: LocalDate) {
-    Tarjeta(separacion = Espacio.l) {
-        CabeceraSeccion(stringResource(R.string.colchon_anuales_titulo), icono = R.drawable.ic_calendario, subtitulo = stringResource(R.string.colchon_anuales_ayuda))
-        val proximo = anuales.proximo
-        if (proximo == null) {
-            EstadoVacio(stringResource(R.string.colchon_anuales_vacio_titulo), stringResource(R.string.colchon_anuales_vacio), compacto = true)
+    Tarjeta(relleno = 0.dp, separacion = 0.dp) {
+        CabeceraSeccion(stringResource(R.string.colchon_anuales_titulo), Modifier.padding(horizontal = Espacio.margen), subtitulo = stringResource(R.string.colchon_anuales_ayuda))
+        if (anuales.proximo == null) {
+            Box(Modifier.padding(horizontal = Espacio.margen).padding(top = Espacio.m)) {
+                EstadoVacio(stringResource(R.string.colchon_anuales_vacio_titulo), stringResource(R.string.colchon_anuales_vacio), compacto = true)
+            }
             return@Tarjeta
         }
-        Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
-            Cifra(stringResource(R.string.colchon_anuales_al_ano), anuales.alAno.formatear(), Modifier.weight(1f))
-            // En tinta, como «Al año» a su lado: no es una ganancia ni algo que se toca.
-            Cifra(stringResource(R.string.colchon_anuales_apartar), anuales.alMes.formatear(), Modifier.weight(1f), MaterialTheme.colorScheme.onSurface)
+        Box(Modifier.padding(horizontal = Espacio.margen)) {
+            Cifras(
+                listOf(
+                    Cifra(stringResource(R.string.colchon_anuales_apartar), anuales.alMes.formatear()),
+                    Cifra(stringResource(R.string.colchon_anuales_al_ano), anuales.alAno.formatear()),
+                ),
+            )
         }
-        Column {
-            anuales.recibos.forEachIndexed { i, recibo ->
-                if (i > 0) Separador(Modifier.padding(start = 40.dp + Espacio.m))
-                FilaAnual(recibo, hoy, primero = i == 0)
-            }
-        }
+        anuales.recibos.forEach { recibo -> FilaAnual(recibo, hoy) }
     }
 }
 
-/** Una cifra en su baldosa: la etiqueta arriba y el importe grande debajo. */
+/** Un recibo anual o de cada varios meses: nombre, cada cuánto y cuándo toca; a la derecha, su importe y al año. */
 @Composable
-private fun Cifra(etiqueta: String, valor: String, modifier: Modifier, color: Color = Color.Unspecified) {
-    Column(
-        modifier
-            .fillMaxHeight()
-            .clip(MaterialTheme.shapes.medium)
-            .background(colorBaldosa())
-            .padding(horizontal = Espacio.m, vertical = 14.dp)
-            .semantics(mergeDescendants = true) {},
-        verticalArrangement = Arrangement.spacedBy(Espacio.xs),
-    ) {
-        Text(etiqueta, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        TextoImporte(valor, estilo = MaterialTheme.typography.headlineSmall, color = color)
-    }
-}
-
-/** Un recibo anual o de cada varios meses: icono, nombre, cada cuánto y cuándo toca; a la derecha, su importe y al año. */
-@Composable
-private fun FilaAnual(recibo: Recibo, hoy: LocalDate, primero: Boolean) {
-    val cuando = if (recibo.retrasado) {
+private fun FilaAnual(recibo: Recibo, hoy: LocalDate) = FilaLibro(
+    titulo = nombreDeRecibo(recibo),
+    importe = recibo.importe.formatear(),
+    detalle = if (recibo.retrasado) {
         stringResource(R.string.recibos_tocaba, fechaCorta(recibo.siguiente, hoy))
     } else {
         stringResource(R.string.recibos_proximo, cadaCuanto(recibo.cadaMeses), fechaCorta(recibo.siguiente, hoy))
-    }
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(vertical = Espacio.s).semantics(mergeDescendants = true) {},
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Espacio.m),
-    ) {
-        IconoCategoria(recibo.categoria)
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            if (primero) {
-                Text(
-                    stringResource(R.string.colchon_anuales_proximo),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-            }
-            Text(nombreDeRecibo(recibo), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(
-                cuando,
-                style = MaterialTheme.typography.bodySmall,
-                color = if (recibo.retrasado) Conjunta.colores.atencion else MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(recibo.importe.formatear(), style = MaterialTheme.typography.titleSmall)
-            if (recibo.cadaMeses < 12) {
-                Text(
-                    stringResource(R.string.colchon_al_ano, recibo.alAno.formatear()),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-    }
-}
+    },
+    colorDetalle = if (recibo.retrasado) Conjunta.colores.atencion else Color.Unspecified,
+    nota = if (recibo.cadaMeses < 12) stringResource(R.string.colchon_al_ano, recibo.alAno.formatear()) else null,
+    icono = { IconoCategoria(recibo.categoria) },
+)
