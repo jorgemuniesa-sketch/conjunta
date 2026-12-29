@@ -18,6 +18,7 @@ import es.carteraconjunta.app.ui.esperarTexto
 import es.carteraconjunta.core.modelo.Vista
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -89,8 +90,9 @@ class PantallaCalendarioTest {
     @Test
     fun losDiasPasadosDicenQueYaLlegoYLosQueVienenQueSonPrevistos() {
         sembrar(saldoCasa = 100_000)
-        // Lo que ya llegó este mes (si hoy no es el día 1) y el alquiler que viene.
-        val pasado = hoy.withDayOfMonth(1).takeIf { it != hoy }
+        // Lo que ya llegó este mes (si hoy no es de los primeros días) y el alquiler que viene. En un día sin alquiler: a
+        // fin de mes el que viene cae en 1, y el del día 1 de este mes se sumaría a la compra.
+        val pasado = listOf(1, 2).filter { it != alquiler.dayOfMonth }.map(hoy::withDayOfMonth).firstOrNull { it.isBefore(hoy) }
         if (pasado != null) movimiento("casa", pasado, -2_000, "COMPRA INVENTADA", "supermercado")
         pantalla.setContent { TemaConjunta { PantallaCalendario(app, alVolver = {}) } }
         hay("Calendario")
@@ -163,6 +165,8 @@ class PantallaCalendarioTest {
 
     @Test
     fun desdeProximosCargosSeAbreElCalendarioYSeVuelveAInicio() {
+        // La tarjeta llega hasta fin de mes: con el alquiler ya en el que viene no queda nada que contar y no sale.
+        assumeTrue(YearMonth.from(alquiler) == YearMonth.from(hoy))
         sembrar(saldoCasa = 100_000)
         var enInicio = 0
         pantalla.setContent {
