@@ -1,5 +1,12 @@
 # Novedades
 
+## Versión 5.2
+
+- **El mes de Movimientos ya no se queda atrás.** Al bloquear y desbloquear la app con Movimientos abierto, la cabecera se
+  quedaba con el mes de antes y las flechas no pasaban del siguiente; ahora van siempre a la par.
+- **Cada pestaña se abre por su página principal,** no por lo último que se dejó abierto en ella. Tocar la pestaña en la que ya
+  se está cierra lo que tenga abierto.
+
 ## Versión 5.1
 
 Los datos son los mismos (base de datos 10).

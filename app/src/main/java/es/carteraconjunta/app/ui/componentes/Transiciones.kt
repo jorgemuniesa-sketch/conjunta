@@ -10,12 +10,10 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
@@ -92,13 +90,3 @@ fun AvisarInterior(abierto: Boolean) {
         onDispose { if (abierto) abiertos.cuantos-- }
     }
 }
-
-/**
- * Lo que una pestaña pone en la cabecera en lugar de su nombre: Movimientos, el mes con sus flechas. Lo da
- * `PantallaPrincipal`; fuera de ella (una prueba de la pestaña suelta) no hay cabecera y la pestaña lo pinta dentro.
- */
-class CabeceraDePestana {
-    var contenido by mutableStateOf<(@Composable RowScope.() -> Unit)?>(null)
-}
-
-val LocalCabecera = staticCompositionLocalOf<CabeceraDePestana?> { null }

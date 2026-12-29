@@ -54,7 +54,7 @@ El dinero de dos personas, en bloques de color que se reconocen sin leer.
 | `componentes/Circulos.kt` | `LogoConjunta`, `PuntoDeVista`, `dosCirculos`, `vistaDe` |
 | `componentes/Ventana.kt` | `Ventana`: la app como una hoja centrada, con los lados apartados |
 | `componentes/Cifras.kt`, `Importes.kt` | `TextoImporte`, `enPantalla()`, `importeEnPantalla()` |
-| `componentes/Transiciones.kt` | `ConInterior`, `CabeceraDePestana` |
+| `componentes/Transiciones.kt` | `ConInterior`, `AvisarInterior` |
 | `componentes/Calculo.kt`, `EstadoVacio.kt` | `Cargando`, `Esqueleto`, `EstadoVacio`, `animacionesReducidas` |
 | `graficos/` | `GraficoLineas`, `GraficoBarras`, `TarjetaEvolucion`, `curvaSuave`, `SelectorPeriodo`, `textoCambio` |
 

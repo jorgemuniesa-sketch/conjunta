@@ -73,7 +73,6 @@ import es.carteraconjunta.app.ui.componentes.Esqueleto
 import es.carteraconjunta.app.ui.componentes.EstadoVacio
 import es.carteraconjunta.app.ui.componentes.Hueso
 import es.carteraconjunta.app.ui.componentes.HuesoDeFila
-import es.carteraconjunta.app.ui.componentes.LocalCabecera
 import es.carteraconjunta.app.ui.componentes.LocalCalculo
 import es.carteraconjunta.app.ui.componentes.SelectorVista
 import es.carteraconjunta.app.ui.componentes.SelectorVistaFijo
@@ -256,6 +255,24 @@ internal fun ContenidoMovimientos(app: AppConjunta, modifier: Modifier, alVolver
         abrir(Subpantalla.BUSCADOR)
     }
 
+    // El mes va en la cabecera de la app desde que se entra, también mientras llega la primera lectura.
+    val hay by app.movimientos.hayMovimientos.collectAsStateWithLifecycle(true)
+    var eligiendoMes by rememberSaveable { mutableStateOf(false) }
+    val enCabecera = MesEnCabecera(
+        mes = mes,
+        mesActual = mesActual,
+        alCambiar = { mesTexto = textoDelMes(it, mesActual) },
+        alElegir = { eligiendoMes = true },
+        alBuscar = { abrirBuscador(Subpantalla.LISTA, "") },
+    )
+    val cabecera = LocalCabeceraDelMes.current
+    if (cabecera != null) {
+        SideEffect {
+            cabecera.mes = enCabecera.takeIf { hay }
+            cabecera.dicha = true
+        }
+    }
+
     LaunchedEffect(Unit) { app.ambito.launch { app.movimientos.sembrarReglas() } }
     estados.SaveableStateProvider(clave) {
         when (subpantalla) {
@@ -264,15 +281,17 @@ internal fun ContenidoMovimientos(app: AppConjunta, modifier: Modifier, alVolver
                     app = app,
                     modifier = modifier,
                     vista = vista,
-                    mes = mes,
-                    mesActual = mesActual,
+                    hay = hay,
+                    enCabecera = enCabecera,
+                    conCabecera = cabecera != null,
                     primerMes = primerMes,
                     delMes = delMes,
                     porRevisar = bandeja?.takeIf { it.vista == vista },
                     estadoLista = estadoLista,
+                    eligiendoMes = eligiendoMes,
+                    alCerrarMeses = { eligiendoMes = false },
                     alCambiarVista = alCambiarVista,
-                    alCambiarMes = { mesTexto = textoDelMes(it, mesActual) },
-                    alAbrir = { destino -> if (destino == Subpantalla.BUSCADOR) abrirBuscador(Subpantalla.LISTA, "") else abrir(destino) },
+                    alAbrir = abrir,
                     alTocar = alTocar,
                 )
             }
@@ -561,25 +580,31 @@ private fun AnalisisDelMes(
     }
 }
 
+/**
+ * La lista del mes de [enCabecera]. Con [conCabecera], el mes y sus botones están en la cabecera de la app; sin ella (la
+ * pestaña suelta), van encima de la lista. [hay], si hay algún movimiento de algún mes.
+ */
 @Composable
 private fun ListaMovimientos(
     app: AppConjunta,
     modifier: Modifier,
     vista: Vista,
-    mes: YearMonth,
-    mesActual: YearMonth,
+    hay: Boolean,
+    enCabecera: MesEnCabecera,
+    conCabecera: Boolean,
     primerMes: YearMonth,
     delMes: MesEnVista?,
     porRevisar: Bandeja?,
     estadoLista: LazyListState,
+    eligiendoMes: Boolean,
+    alCerrarMeses: () -> Unit,
     alCambiarVista: (Vista) -> Unit,
-    alCambiarMes: (YearMonth) -> Unit,
     alAbrir: (Subpantalla) -> Unit,
     alTocar: (Movimiento) -> Unit,
 ) {
-    val repo = app.movimientos
-
-    val hay by repo.hayMovimientos.collectAsStateWithLifecycle(true)
+    val mes = enCabecera.mes
+    val mesActual = enCabecera.mesActual
+    val alCambiarMes = enCabecera.alCambiar
     val nombres = nombresVista { app.preferencias.nombre(it) }
     val disposicion = recordarDisposicion(app, PantallaPersonalizable.MOVIMIENTOS)
 
@@ -596,47 +621,28 @@ private fun ListaMovimientos(
 
     if (delMes == null) {
         // Aún no ha llegado la primera lectura: se dice que está cargando en vez de «no hay movimientos este mes», que
-        // todavía no se sabe. Sin la lista, para que su posición guardada siga valiendo cuando lleguen los movimientos,
-        // y sin botones: al llegar se cambia todo lo pintado, y un toque dado justo entonces se perdería.
+        // todavía no se sabe. Sin la lista, para que su posición guardada siga valiendo cuando lleguen los movimientos.
         EsqueletoLista(modifier.fillMaxSize().padding(horizontal = Espacio.margen, vertical = Espacio.m))
         return
     }
 
-    var eligiendoMes by rememberSaveable { mutableStateOf(false) }
     if (eligiendoMes) {
         HojaMeses(
             elegido = mes,
             primero = minOf(primerMes, mes),
             actual = mesActual,
             alElegir = {
-                eligiendoMes = false
+                alCerrarMeses()
                 alCambiarMes(it)
             },
-            alCerrar = { eligiendoMes = false },
+            alCerrar = alCerrarMeses,
         )
     }
 
     val sinLeerDesde = recordarMesSinLeer(app, vista, mes)
 
-    val delMesYBuscar: @Composable RowScope.() -> Unit = {
-        // Con la letra grande cede el sitio que le falte a los botones de la derecha, en vez de quitárselo.
-        Box(Modifier.weight(1f)) {
-            NavegadorMes(
-                mes = mes,
-                mesActual = mesActual,
-                alAnterior = { alCambiarMes(mes.minusMonths(1)) },
-                alSiguiente = { alCambiarMes(mes.plusMonths(1)) },
-                alElegir = { eligiendoMes = true },
-            )
-        }
-        val buscar = stringResource(R.string.movimientos_buscar)
-        BotonRedondo(R.drawable.ic_buscar, buscar) { alAbrir(Subpantalla.BUSCADOR) }
-    }
-    val cabecera = LocalCabecera.current
-    if (cabecera != null) SideEffect { cabecera.contenido = delMesYBuscar }
-
     Column(modifier.fillMaxSize()) {
-        if (cabecera == null) Row(Modifier.padding(horizontal = Espacio.margen), verticalAlignment = Alignment.CenterVertically, content = delMesYBuscar)
+        if (!conCabecera) Row(Modifier.padding(horizontal = Espacio.margen), verticalAlignment = Alignment.CenterVertically) { MesYBuscar(enCabecera) }
         SelectorVistaFijo(vista, nombres, alCambiarVista)
         LazyColumn(
             modifier = Modifier.weight(1f).fillMaxWidth().nieblaArriba(estadoLista),
@@ -731,7 +737,7 @@ private fun Acceso(texto: String, alPulsar: () -> Unit) {
  * cambia con un fundido corto.
  */
 @Composable
-private fun NavegadorMes(mes: YearMonth, mesActual: YearMonth, alAnterior: () -> Unit, alSiguiente: () -> Unit, alElegir: () -> Unit) {
+internal fun NavegadorMes(mes: YearMonth, mesActual: YearMonth, alAnterior: () -> Unit, alSiguiente: () -> Unit, alElegir: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
         BotonRedondo(R.drawable.ic_chevron_izquierda, stringResource(R.string.movimientos_mes_anterior), alPulsar = alAnterior)
         AnimatedContent(
