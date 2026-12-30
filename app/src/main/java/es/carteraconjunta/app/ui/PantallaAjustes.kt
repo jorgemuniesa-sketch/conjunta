@@ -220,7 +220,7 @@ private fun MenuAjustes(app: AppConjunta, secretos: Secretos, alIrA: (SeccionAju
                 stringResource(R.string.ajustes_pareja_nombres, nombre(Persona.P1), nombre(Persona.P2)),
                 yo?.let { stringResource(R.string.ajustes_este_movil, nombre(it)) },
             ).joinToString(" · "),
-            icono = R.drawable.ic_marca,
+            icono = R.drawable.ic_conjunta,
             bloque = c.uno,
         ) { alIrA(SeccionAjustes.NOMBRES) },
         run {

@@ -1,18 +1,34 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- El signo de la app: el círculo de cada persona y, donde se pisan los dos, lo que es de los dos. Dentro de la zona
-     segura de 66 dp del icono adaptativo. -->
+<!-- El icono: una cartera con tres tarjetas que son las barras de un gráfico que sube.
+     Lo genera herramientas/diseno/icono_app.py. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <path
-        android:fillColor="#FF9FD0FF"
-        android:pathData="M42.8,54m-20,0a20,20 0,1 1,40 0a20,20 0,1 1,-40 0" />
-    <path
-        android:fillColor="#FFFFB492"
-        android:pathData="M65.2,54m-20,0a20,20 0,1 1,40 0a20,20 0,1 1,-40 0" />
-    <path
-        android:fillColor="#FFFFDBE6"
-        android:pathData="M54,37.43A20,20 0,0 1,54 70.57A20,20 0,0 1,54 37.43z" />
+    <group android:pivotX="54" android:pivotY="54" android:scaleX="0.94" android:scaleY="0.94">
+    <path android:pathData="M31.2,51.7a5.2,5.2 0,0 1,5.2 -5.2h3.6a5.2,5.2 0,0 1,5.2 5.2V74L31.2,74z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="0" android:startY="46.5" android:endX="0" android:endY="74" android:startColor="#FFD3ECFF" android:endColor="#FF5FB2FF" />
+        </aapt:attr>
+    </path>
+    <path android:pathData="M47,41.7a5.2,5.2 0,0 1,5.2 -5.2h3.6a5.2,5.2 0,0 1,5.2 5.2V74L47,74z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="0" android:startY="36.5" android:endX="0" android:endY="74" android:startColor="#FFFFD2BA" android:endColor="#FFFF8453" />
+        </aapt:attr>
+    </path>
+    <path android:pathData="M62.8,31.2a5.2,5.2 0,0 1,5.2 -5.2h3.6a5.2,5.2 0,0 1,5.2 5.2V74L62.8,74z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="0" android:startY="26" android:endX="0" android:endY="74" android:startColor="#FFFFF3AE" android:endColor="#FFF9C22E" />
+        </aapt:attr>
+    </path>
+    <path android:pathData="M26.5,65.4C26.5,62.8 28.3,60.9 30.9,60.7C46.5,59.6 60,57.2 75.4,51.6C78.6,50.4 81.5,52.4 81.5,55.8V71C81.5,77.6 77.6,81.5 71,81.5H37C30.4,81.5 26.5,77.6 26.5,71z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="0" android:startY="51" android:endX="0" android:endY="81.5" android:startColor="#FFFFFFFF" android:endColor="#FFDCCEFF" />
+        </aapt:attr>
+    </path>
+    <path android:fillColor="#FF4E1CD6" android:pathData="M81.5,61.3H71.6a6,6 0,0 0,0 12h9.9z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M72,67.3m-2.4,0a2.4,2.4 0,1 1,4.8 0a2.4,2.4 0,1 1,-4.8 0" />
+    </group>
 </vector>

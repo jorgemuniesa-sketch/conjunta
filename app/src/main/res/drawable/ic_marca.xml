@@ -1,13 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- La marca de la app en la barra de estado y en sus avisos: los dos círculos, con lo que se pisan en hueco para que se sigan
-     viendo dos. Android la pinta de un solo color. -->
+<!-- La marca de la app en la barra de estado y en sus avisos. Android la pinta de un solo color.
+     Lo genera herramientas/diseno/icono_app.py. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
-    android:viewportWidth="24"
-    android:viewportHeight="24">
-    <path
-        android:fillColor="#FFFFFFFF"
-        android:fillType="evenOdd"
-        android:pathData="M8.08,12m-7,0a7,7 0,1 1,14 0a7,7 0,1 1,-14 0zM15.92,12m-7,0a7,7 0,1 1,14 0a7,7 0,1 1,-14 0z" />
+    android:viewportWidth="60"
+    android:viewportHeight="60">
+    <group android:translateX="-24" android:translateY="-23">
+        <path android:fillColor="#FFFFFFFF" android:fillType="evenOdd" android:pathData="M30,50.1a4.6,4.6 0,0 1,4.6 -4.6h3.4a4.6,4.6 0,0 1,4.6 4.6V56.16L30,57.3zM47.2,39.6a4.6,4.6 0,0 1,4.6 -4.6h3.4a4.6,4.6 0,0 1,4.6 4.6V52.97L47.2,55.51zM64.4,29.1a4.6,4.6 0,0 1,4.6 -4.6h3.4a4.6,4.6 0,0 1,4.6 4.6V48L64.4,51.76zM26.5,65.4C26.5,62.8 28.3,60.9 30.9,60.7C46.5,59.6 60,57.2 75.4,51.6C78.6,50.4 81.5,52.4 81.5,55.8V71C81.5,77.6 77.6,81.5 71,81.5H37C30.4,81.5 26.5,77.6 26.5,71zM81.5,61.3H71.6a6,6 0,0 0,0 12h9.9zM72,67.3m-2.4,0a2.4,2.4 0,1 1,4.8 0a2.4,2.4 0,1 1,-4.8 0z" />
+    </group>
 </vector>

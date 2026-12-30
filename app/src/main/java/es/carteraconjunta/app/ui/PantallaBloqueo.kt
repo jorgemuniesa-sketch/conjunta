@@ -17,7 +17,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -37,8 +36,8 @@ import es.carteraconjunta.app.ui.componentes.LogoConjunta
 @Composable
 fun PantallaBloqueo(sinBloqueoEnElMovil: Boolean, alDesbloquear: () -> Unit, alAbrirSeguridad: () -> Unit, estrenando: Boolean = false) {
     BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        // Los círculos, de borde a borde y algo más: se salen un poco por los lados, como una mancha de imprenta.
-        val alto = minOf(maxWidth / 1.4f, maxHeight * 0.42f)
+        // El logo, alineado con lo que hay debajo. En un móvil bajo cede sitio al texto y al botón.
+        val lado = minOf(maxWidth * 0.46f, maxHeight * 0.26f)
         Column(
             Modifier
                 .fillMaxSize()
@@ -49,7 +48,7 @@ fun PantallaBloqueo(sinBloqueoEnElMovil: Boolean, alDesbloquear: () -> Unit, alA
             verticalArrangement = Arrangement.spacedBy(Espacio.m),
         ) {
             Spacer(Modifier.weight(0.6f))
-            LogoConjunta(alto, Modifier.align(Alignment.CenterHorizontally).padding(bottom = Espacio.xl), animado = true)
+            LogoConjunta(lado, Modifier.padding(bottom = Espacio.m), animado = true)
             Text(stringResource(R.string.app_name), style = MaterialTheme.typography.displayMedium, modifier = Modifier.semantics { heading() })
             Text(
                 stringResource(

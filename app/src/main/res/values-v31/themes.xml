@@ -1,12 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!--
-      Android 12 o posterior: la pantalla de arranque del sistema, con los dos círculos sobre el fondo. Es lo mismo que se ve
-      con la app bloqueada, así que de una se pasa a la otra sin salto.
+      Android 12 o posterior: la pantalla de arranque del sistema, con la marca en su círculo violeta: la misma que se ve
+      con la app bloqueada.
     -->
     <style name="Tema.Conjunta" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/fondo_ventana</item>
         <item name="android:windowSplashScreenBackground">@color/fondo_ventana</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@drawable/arranque_circulos</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/arranque_marca</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">@color/violeta_marca</item>
     </style>
 </resources>
