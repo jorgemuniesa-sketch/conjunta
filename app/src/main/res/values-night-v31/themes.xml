@@ -6,6 +6,7 @@
     <style name="Tema.Conjunta" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/fondo_ventana</item>
         <item name="android:windowSplashScreenBackground">@color/fondo_ventana</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@drawable/arranque_circulos</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/arranque_marca</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">@color/violeta_marca</item>
     </style>
 </resources>

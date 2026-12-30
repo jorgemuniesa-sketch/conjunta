@@ -531,7 +531,7 @@ private fun TodoLoDemas(hayConjunta: Boolean, alCalendario: () -> Unit, alAbrir:
         listOfNotNull(
             EntradaMenu(stringResource(R.string.inicio_mas_calendario), null, icono = R.drawable.ic_calendario, bloque = c.uno, alAbrir = alCalendario),
             EntradaMenu(stringResource(R.string.recibos_titulo), null, icono = R.drawable.ic_refrescar, bloque = c.dos) { alAbrir(InteriorInicio.RECIBOS) },
-            if (hayConjunta) EntradaMenu(stringResource(R.string.inicio_mas_conjunta), null, icono = R.drawable.ic_marca, bloque = c.conjunta) { alAbrir(InteriorInicio.CONJUNTA) } else null,
+            if (hayConjunta) EntradaMenu(stringResource(R.string.inicio_mas_conjunta), null, icono = R.drawable.ic_conjunta, bloque = c.conjunta) { alAbrir(InteriorInicio.CONJUNTA) } else null,
             EntradaMenu(stringResource(R.string.inicio_mas_patrimonio), null, icono = R.drawable.ic_cat_inversion, bloque = c.menta) { alAbrir(InteriorInicio.PATRIMONIO) },
             EntradaMenu(stringResource(R.string.inicio_mas_objetivos), null, icono = R.drawable.ic_objetivo_meta, bloque = c.total) { alAbrir(InteriorInicio.OBJETIVOS) },
             EntradaMenu(stringResource(R.string.inicio_mas_colchon), null, icono = R.drawable.ic_objetivo_colchon, bloque = c.serie(4)) { alAbrir(InteriorInicio.COLCHON) },

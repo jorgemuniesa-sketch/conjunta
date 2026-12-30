@@ -51,7 +51,8 @@ El dinero de dos personas, en bloques de color que se reconocen sin leer.
 | `componentes/Avisos.kt` | `BandaAviso`, `BandaPendiente`, `PastillaEnCurso` |
 | `componentes/Botones.kt`, `Interruptores.kt` | `Boton`, `BotonContorno`, `BotonPequeno`, `BotonTexto`, `Interruptor`, `InterruptorDeLibro` |
 | `componentes/Hojas.kt` | `HojaInferior`, `DialogoConfirmar`, `DialogoFormulario`, `AvisoBreve` |
-| `componentes/Circulos.kt` | `LogoConjunta`, `PuntoDeVista`, `dosCirculos`, `vistaDe` |
+| `componentes/Circulos.kt` | `PuntoDeVista`, `dosCirculos`, `vistaDe` |
+| `componentes/Logo.kt` | `LogoConjunta` |
 | `componentes/Ventana.kt` | `Ventana`: la app como una hoja centrada, con los lados apartados |
 | `componentes/Cifras.kt`, `Importes.kt` | `TextoImporte`, `enPantalla()`, `importeEnPantalla()` |
 | `componentes/Transiciones.kt` | `ConInterior`, `AvisarInterior` |
@@ -266,9 +267,13 @@ Los de `res/drawable/ic_*.xml`: rejilla de 24, trazo de 2 dp, extremos redondos,
 `herramientas/diseno/iconos.py`. Van en una ficha de color (`FichaIcono`): la de una categoría, una cuenta o una entrada de menú.
 Sobre un bloque, la ficha es `Noche` al 12 %.
 
-El icono de la app (`mipmap-anydpi/ic_launcher.xml`) son los dos círculos sobre `Noche`, con una versión de un solo color para
-los iconos temáticos. El arranque (`arranque_circulos`, `values-v31/themes.xml`) usa los mismos sobre el fondo de cada tema, igual
-que la pantalla de bloqueo, así que de uno a otra no hay salto.
+El icono de la app (`mipmap-anydpi/ic_launcher.xml`) es una cartera de la que salen tres tarjetas, que son también las barras de un
+gráfico que sube: la primera, del color de una persona; la segunda, del de la otra; y la más alta, del de lo que es de los dos.
+Sobre violeta vivo, para que se encuentre entre los demás. Lo genera `herramientas/diseno/icono_app.py`, con su versión de un solo
+color para los iconos temáticos, la del arranque (`arranque_marca`, en un círculo violeta) y la marca de la barra de estado
+(`ic_marca`). En la app es `LogoConjunta` (`componentes/Logo.kt`, con los mismos números): solo en el bloqueo y en la bienvenida,
+donde las tarjetas salen de la cartera una detrás de otra. Los dos círculos siguen siendo el signo de lo que es de los dos
+(portadas, emparejar, `ic_conjunta`). Se ven todos juntos en `CapturasIconoTest`.
 
 ## Widgets
 

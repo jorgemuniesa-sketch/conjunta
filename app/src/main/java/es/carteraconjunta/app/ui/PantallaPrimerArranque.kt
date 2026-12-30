@@ -91,7 +91,7 @@ fun PantallaPrimerArranque(alTraerlo: () -> Unit = {}, alTerminar: (yo: Persona,
 @Composable
 private fun Bienvenida(alEmpezar: () -> Unit, alTraerlo: () -> Unit) {
     BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        val alto = minOf(maxWidth / 1.4f, maxHeight * 0.34f)
+        val lado = minOf(maxWidth * 0.42f, maxHeight * 0.22f)
         Column(
             Modifier
                 .fillMaxSize()
@@ -102,7 +102,7 @@ private fun Bienvenida(alEmpezar: () -> Unit, alTraerlo: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(Espacio.m),
         ) {
             Spacer(Modifier.weight(0.5f))
-            LogoConjunta(alto, Modifier.align(Alignment.CenterHorizontally).padding(bottom = Espacio.l), animado = true)
+            LogoConjunta(lado, Modifier.padding(bottom = Espacio.m), animado = true)
             Frase(stringResource(R.string.inicio_bienvenida), estilo = MaterialTheme.typography.displaySmall)
             Gris(stringResource(R.string.inicio_explicacion))
             Spacer(Modifier.weight(1f))

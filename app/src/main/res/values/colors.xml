@@ -2,6 +2,8 @@
 <resources>
     <!-- El fondo de la app (esquemaDe en ui/Tema.kt), para la ventana al arrancar: el mismo de la primera pantalla. -->
     <color name="fondo_ventana">#F2EFF7</color>
+    <!-- El violeta del icono (herramientas/diseno/icono_app.py), detrás de la marca al arrancar. -->
+    <color name="violeta_marca">#6B35E8</color>
     <!-- El color de cada uno, donde se pisan y el hueco (ColoresConjunta), para lo que se pinta fuera de Compose: el arranque y los widgets. -->
     <color name="tinta_uno">#9FD0FF</color>
     <color name="tinta_dos">#FFB492</color>

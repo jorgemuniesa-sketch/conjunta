@@ -1,5 +1,10 @@
 # Novedades
 
+## Versión 5.3
+
+- **Icono nuevo:** una cartera de la que salen tres tarjetas que son también un gráfico que sube, una por persona y otra de los
+  dos. Está en la pantalla del móvil, en el arranque, en el bloqueo y en los avisos, y tiene versión de un solo color.
+
 ## Versión 5.2
 
 - **El mes de Movimientos ya no se queda atrás.** Al bloquear y desbloquear la app con Movimientos abierto, la cabecera se
