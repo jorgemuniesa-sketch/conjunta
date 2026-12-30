@@ -13,6 +13,8 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.core.app.ApplicationProvider
 import es.carteraconjunta.app.AppConjunta
+import es.carteraconjunta.app.cartera.PeticionCsv
+import es.carteraconjunta.app.cartera.importacionCsv
 import es.carteraconjunta.app.ui.TemaConjunta
 import es.carteraconjunta.app.ui.esperarTexto
 import es.carteraconjunta.app.ui.graficos.Formato
@@ -190,6 +192,19 @@ class PantallaPorRevisarTest {
         // Tocar la fila abre su detalle, para elegir cualquier otra categoría.
         pantalla.onNodeWithText("Cuenta broker · ${Formato.fechaCorta(hoy)}").performClick()
         esperar("Categoría")
+    }
+
+    @Test
+    fun conVariosSinConceptoProponeElCsvDeTradeRepublic() {
+        repeat(3) { movimiento("broker", "z$it", -1_000L - it, "") }
+        clasificar()
+        abrir()
+        esperar("3 movimientos sin saber de qué son")
+        pantalla.onNodeWithText("3 movimientos sin saber de qué son").performClick()
+        esperar("Ponedles nombre a todos de una vez")
+        pantalla.onNodeWithText("Ya tengo el archivo").performClick()
+        pantalla.waitUntil(timeoutMillis = 10_000) { app.importacionCsv.peticion.value == PeticionCsv.Elegir }
+        app.importacionCsv.peticion.value = null
     }
 
     @Test

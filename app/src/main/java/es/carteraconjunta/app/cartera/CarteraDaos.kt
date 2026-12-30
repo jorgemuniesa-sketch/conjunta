@@ -184,12 +184,25 @@ interface CarteraDao {
     @Query("SELECT * FROM movements WHERE borrado = 0 AND account_id IN (:cuentas) ORDER BY date, id")
     suspend fun movimientosDe(cuentas: List<String>): List<MovimientoE>
 
-    /** Concepto y contraparte que completa el CSV en un movimiento de Trade Republic sin ellos. */
+    /** Cuántos movimientos de esas cuentas no tienen ningún texto. */
+    @Query("SELECT COUNT(*) FROM movements WHERE borrado = 0 AND account_id IN (:cuentas) AND TRIM(description) = ''")
+    suspend fun cuantosSinConcepto(cuentas: List<String>): Int
+
+    /** Lo que completa el CSV en un movimiento de Trade Republic: el concepto, la otra parte, su cuenta y el tipo de comercio. */
     @Query(
-        "UPDATE movements SET description = :descripcion, counterparty = :contraparte, actualizado_en = :ahora, " +
-            "origen = :origen WHERE account_id = :cuenta AND id = :id",
+        "UPDATE movements SET description = :descripcion, counterparty = :contraparte, counterparty_account = :cuentaOtraParte, " +
+            "mcc = :mcc, actualizado_en = :ahora, origen = :origen WHERE account_id = :cuenta AND id = :id",
     )
-    suspend fun completarMovimiento(cuenta: String, id: String, descripcion: String, contraparte: String?, ahora: Long, origen: String)
+    suspend fun completarMovimiento(
+        cuenta: String,
+        id: String,
+        descripcion: String,
+        contraparte: String?,
+        cuentaOtraParte: String?,
+        mcc: String?,
+        ahora: Long,
+        origen: String,
+    )
 
     // --- Fotos diarias y registro de tareas ---
 

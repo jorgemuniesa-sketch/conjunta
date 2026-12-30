@@ -1,9 +1,5 @@
 package es.carteraconjunta.app.cartera
 
-import android.content.Context
-import android.net.Uri
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -29,7 +25,6 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -57,7 +52,6 @@ import es.carteraconjunta.app.ui.componentes.vistaElegida
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.Fechas
 import es.carteraconjunta.core.Persona
-import es.carteraconjunta.core.cartera.DatosDePartida
 import es.carteraconjunta.core.inversiones.CompraDeHoy
 import es.carteraconjunta.core.inversiones.RentabilidadCartera
 import es.carteraconjunta.core.modelo.Compra
@@ -70,11 +64,9 @@ import es.carteraconjunta.core.notificaciones.TipoNotificacion
 import es.carteraconjunta.core.pantallas.Disposicion
 import es.carteraconjunta.core.pantallas.PantallaPersonalizable
 import es.carteraconjunta.core.pantallas.SeccionCartera
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import java.time.Instant
 
 /**
@@ -141,13 +133,11 @@ fun PantallaCartera(app: AppConjunta, modifier: Modifier = Modifier) {
     var etfDeCompra by remember { mutableStateOf<Compra?>(null) }
     // La persona cuyo ETF del Saveback y los redondeos se está eligiendo.
     var savebackDe by remember { mutableStateOf<Persona?>(null) }
-    var importando by remember { mutableStateOf(false) }
+    val importando by app.importacionCsv.enMarcha.collectAsStateWithLifecycle()
     // Lo que rodea al selector de archivos se conserva aunque Android vuelva a crear la pantalla mientras el selector
-    // está encima (al girar el móvil, por ejemplo): sin la persona elegida, la importación no hacía nada al volver; sin
-    // el diálogo de los datos de partida, tampoco; y el aviso con el resultado no se pierde.
+    // está encima (al girar el móvil, por ejemplo): sin el diálogo de los datos de partida, la importación no hacía nada al
+    // volver; y el aviso con el resultado no se pierde.
     var aviso by rememberSaveable { mutableStateOf<String?>(null) }
-    var eligiendoPersonaCsv by rememberSaveable { mutableStateOf(false) }
-    var personaCsv by rememberSaveable { mutableStateOf<Persona?>(null) }
     var pegandoPartida by rememberSaveable { mutableStateOf(false) }
     // La pregunta de si Trade Republic ya muestra la compra de hoy, antes de guardar un cuadre o una partida de hoy.
     var preguntaDeHoy by remember { mutableStateOf<PreguntaDeHoy?>(null) }
@@ -169,26 +159,6 @@ fun PantallaCartera(app: AppConjunta, modifier: Modifier = Modifier) {
                 planes.map { app.getString(R.string.cartera_hoy_plan, it.importe.formatear(), listo?.nombreFondo(it.isin).orEmpty()) },
                 seguir,
             )
-        }
-    }
-    // El CSV leído que espera a que se confirme lo que hará con las participaciones.
-    var csvPorConfirmar by remember { mutableStateOf<ImportadorCsv.Preparada?>(null) }
-    val contexto = LocalContext.current
-    val selectorCsv = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        val persona = personaCsv
-        if (uri == null || persona == null) return@rememberLauncherForActivityResult
-        importando = true
-        alcance.launch {
-            when (val leido = leerCsv(app, contexto, uri, persona)) {
-                is LecturaCsv.Aviso -> aviso = leido.texto
-                // Si cambia las participaciones de algún ETF, primero se enseña qué y se pregunta; si no, se importa.
-                is LecturaCsv.Lista -> if (leido.preparada.propuesta.lineas.isNotEmpty()) {
-                    csvPorConfirmar = leido.preparada
-                } else {
-                    aviso = guardarCsv(app, leido.preparada)
-                }
-            }
-            importando = false
         }
     }
     val textoFondoEnUso = stringResource(R.string.cartera_fondo_en_uso)
@@ -216,7 +186,7 @@ fun PantallaCartera(app: AppConjunta, modifier: Modifier = Modifier) {
         },
         editarPartida = { editandoPartida = it },
         importarPartida = { pegandoPartida = true },
-        importarCsv = { if (!importando) eligiendoPersonaCsv = true },
+        importarCsv = { app.pedirCsv() },
         elegirEtfDePlan = { plan -> conFondos { etfDePlan = plan } },
         descartarPlan = { plan ->
             app.ambito.launch {
@@ -437,30 +407,6 @@ fun PantallaCartera(app: AppConjunta, modifier: Modifier = Modifier) {
         ) { isin ->
             savebackDe = null
             app.ambito.launch { SavebackApp.elegir(app, p, isin) }
-        }
-    }
-
-    if (eligiendoPersonaCsv) {
-        DialogoPersonaCsv(nombre, alCerrar = { eligiendoPersonaCsv = false }) { p ->
-            eligiendoPersonaCsv = false
-            personaCsv = p
-            selectorCsv.launch(TIPOS_CSV)
-        }
-    }
-
-    csvPorConfirmar?.let { preparada ->
-        DialogoConfirmarCsv(
-            preparada.propuesta,
-            nombre,
-            { isin -> listo?.nombreFondo(isin) ?: isin.orEmpty() },
-            alCerrar = { csvPorConfirmar = null },
-        ) {
-            csvPorConfirmar = null
-            importando = true
-            alcance.launch {
-                aviso = guardarCsv(app, preparada)
-                importando = false
-            }
         }
     }
 
@@ -754,70 +700,3 @@ private fun momento(ms: Long): String {
     val t = Instant.ofEpochMilli(ms).atZone(Fechas.MADRID)
     return Fechas.corta(t.toLocalDate()) + ", " + "%02d:%02d".format(t.hour, t.minute)
 }
-
-/** Lo leído de un CSV: un texto para el usuario (un error, o los datos de partida ya importados) o lo que haría. */
-private sealed interface LecturaCsv {
-    data class Aviso(val texto: String) : LecturaCsv
-    class Lista(val preparada: ImportadorCsv.Preparada) : LecturaCsv
-}
-
-/**
- * Lee el CSV elegido y prepara lo que haría, sin guardar nada. El motivo de un error nunca lleva datos de las filas.
- */
-private suspend fun leerCsv(app: AppConjunta, contexto: Context, uri: Uri, persona: Persona): LecturaCsv {
-    val archivo = withContext(Dispatchers.IO) { leerArchivo(contexto, uri) }
-        ?: return LecturaCsv.Aviso(app.getString(R.string.cartera_csv_ilegible))
-    // El archivo de datos de partida también vale aquí: es el botón que cualquiera prueba primero con un CSV.
-    if (DatosDePartida.loParece(archivo.second)) return LecturaCsv.Aviso(importarPartida(app, archivo.second, persona))
-    return try {
-        LecturaCsv.Lista(withContext(Dispatchers.IO) { app.importadorCsv.preparar(archivo.second, persona, archivo.first) })
-    } catch (e: IllegalArgumentException) {
-        // Los mensajes del lector del CSV no llevan datos de las filas.
-        LecturaCsv.Aviso(app.getString(R.string.cartera_csv_error, e.message.orEmpty()))
-    } catch (e: RuntimeException) {
-        // Cualquier otro fallo: solo el tipo, por si su mensaje llevara datos.
-        LecturaCsv.Aviso(app.getString(R.string.cartera_csv_error, e.javaClass.simpleName))
-    }
-}
-
-/** Guarda el CSV ya confirmado y recalcula categorías y compras. Devuelve el resumen para el usuario. */
-private suspend fun guardarCsv(app: AppConjunta, preparada: ImportadorCsv.Preparada): String {
-    val resumen = try {
-        withContext(Dispatchers.IO) { app.importadorCsv.guardar(preparada) }
-    } catch (e: RuntimeException) {
-        return app.getString(R.string.cartera_csv_error, e.javaClass.simpleName)
-    }
-    app.ambito.launch { app.alCambiarMovimientos() }
-    return app.getString(R.string.cartera_csv_hecho) + "\n\n" + app.getString(
-        R.string.cartera_csv_resumen,
-        resumen.nuevas, resumen.repetidas, resumen.ignoradas, resumen.etf,
-        resumen.asOf?.let(Fechas::corta) ?: app.getString(R.string.cartera_csv_sin_fecha),
-        resumen.movimientosCompletados,
-    )
-}
-
-/**
- * Importa unos datos de partida que llegan por el botón del CSV. «yo» es la persona elegida para el CSV. Devuelve el
- * texto para el usuario: lo importado o qué líneas no valen (los motivos no llevan los datos de la línea).
- */
-private suspend fun importarPartida(app: AppConjunta, texto: String, persona: Persona): String {
-    val conocidos = app.db.cartera().fondos().mapTo(HashSet()) { it.isin }
-    return when (val lectura = DatosDePartida.leer(texto, persona, conocidos)) {
-        is DatosDePartida.Lectura.Valida -> {
-            guardarPartida(app, lectura.datos)
-            app.getString(R.string.cartera_partida_importado, loQueTrae(app.resources, lectura.datos))
-        }
-        is DatosDePartida.Lectura.Errores -> app.getString(R.string.cartera_partida_importar_error) + "\n\n" +
-            lectura.porLinea.take(MAXIMO_ERRORES).joinToString("\n") { (linea, motivo) ->
-                if (linea > 0) app.getString(R.string.cartera_partida_importar_linea, linea, motivo) else motivo
-            }
-    }
-}
-
-/** Guarda los datos ya validados (los ETF, la partida y los planes) y recalcula. */
-private suspend fun guardarPartida(app: AppConjunta, datos: DatosDePartida.Leidos) {
-    app.cartera.importar(datos)
-    app.alCambiarMovimientos()
-}
-
-private const val MAXIMO_ERRORES = 6

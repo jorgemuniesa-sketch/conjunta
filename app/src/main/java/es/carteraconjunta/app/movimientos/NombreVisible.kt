@@ -1,6 +1,7 @@
 package es.carteraconjunta.app.movimientos
 
 import es.carteraconjunta.core.categorias.Concepto
+import es.carteraconjunta.core.categorias.Marcas
 import es.carteraconjunta.core.modelo.Movimiento
 import es.carteraconjunta.core.notificaciones.ConceptoDeNotificacion
 
@@ -9,6 +10,9 @@ import es.carteraconjunta.core.notificaciones.ConceptoDeNotificacion
  * delante de una compra con tarjeta («COMPRA TARJ. 5402XXXX», «PAGO MOVIL EN», «PAYPAL *»), sin números de tarjeta ni
  * referencias y sin la forma de la sociedad del final. «COMPRA TARJ. 5402XXXX ZARA PUERTO VENECIA» es «Zara Puerto
  * Venecia»; «RESTAURANTE CASA PASCUAL», «Restaurante Casa Pascual»; «NETFLIX.COM», «Netflix».
+ *
+ * De un recibo de una compañía conocida (la luz, el teléfono, un seguro) queda su nombre: «ENERGIA IBERDROLA CLIENTES S A» es
+ * «Iberdrola» ([Marcas]).
  *
  * Solo cambia cómo se ve: la categoría, las reglas y el buscador siguen usando el texto del banco tal cual, y el detalle
  * de un movimiento lo enseña entero. Es conservador: no quita la ciudad ni corta el nombre, y lo que dice qué operación
@@ -40,16 +44,20 @@ object NombreVisible {
         }
     }
 
+    /** El nombre de un comercio que agrupa varios movimientos (`Comercios.texto`): lo escriba el banco, una notificación o el CSV. */
+    fun deComercio(texto: String): String = deNotificacion(texto) ?: de(texto)
+
     /** [texto] del banco como se lee en una lista. Si no queda nada que enseñar, el texto tal cual. */
     fun de(texto: String): String {
         val limpio = texto.trim()
+        Marcas.de(limpio)?.let { return it }
         if (limpio.isEmpty() || limpio.any { it.isLowerCase() }) return limpio
         var palabras = limpio.split(ESPACIOS).filter { it.isNotEmpty() }
         // Una sola palabra corta es una sigla o una marca que se escribe así (IKEA, ZARA, EUNL): se deja.
         if (palabras.size == 1 && palabras[0].count(Char::isLetterOrDigit) <= 4) return limpio
         palabras = sinPrefijoDeCompra(palabras)
         palabras = palabras.filterNot(::esReferencia).map { it.trimStart('*') }.filter { p -> p.any(Char::isLetterOrDigit) }
-        while (palabras.size > 1 && clave(palabras.last()) in SOCIEDADES) palabras = palabras.dropLast(1)
+        palabras = sinSociedad(palabras)
         if (palabras.isEmpty()) return limpio
         return palabras.mapIndexed { i, p -> palabra(sinWeb(p, unica = palabras.size == 1), primera = i == 0) }.joinToString(" ")
     }
@@ -61,6 +69,15 @@ object NombreVisible {
         val resto = palabras.drop(prefijo.size)
         // Si detrás no hay ningún nombre («COMPRA 12»), el prefijo es lo único que dice algo: se queda.
         return if (resto.any { p -> !esReferencia(p) && p.count(Char::isLetter) >= 2 }) resto else palabras
+    }
+
+    /** Sin la forma de la sociedad del final, también si el banco la separa: «TALLERES INVENTADOS S L». */
+    private fun sinSociedad(todas: List<String>): List<String> {
+        var palabras = todas
+        while (true) {
+            val cuantas = (1..3).firstOrNull { n -> palabras.size > n && palabras.takeLast(n).joinToString("", transform = ::clave) in SOCIEDADES } ?: return palabras
+            palabras = palabras.dropLast(cuantas)
+        }
     }
 
     /** Un número de tarjeta, una fecha o una referencia: tres cifras o más, o una tarjeta tapada con equis. */

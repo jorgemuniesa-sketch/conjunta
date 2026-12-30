@@ -2,6 +2,7 @@ package es.carteraconjunta.core.analisis
 
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.categorias.Devoluciones
+import es.carteraconjunta.core.categorias.Marcas
 import es.carteraconjunta.core.categorias.SegunElBanco
 import es.carteraconjunta.core.categorias.TipoOperacion
 import es.carteraconjunta.core.categorias.Totales
@@ -929,15 +930,36 @@ object Concepto {
      * `"Nomina Talleres del Ebro"`, `"NETFLIX.COM 0915"` → `"Netflix.com"`. Quita las palabras sin letras (referencias,
      * tarjetas), las de arranque del banco y la forma de sociedad del final, y pone en minúsculas lo que venía todo
      * en mayúsculas. Un texto que ya trae minúsculas conserva las suyas. Vacío si no queda nada.
+     *
+     * De un recibo de una compañía conocida, su nombre: `"ENERGIA IBERDROLA CLIENTES S A"` → `"Iberdrola"` ([Marcas]). Y del
+     * concepto que pone una notificación o el CSV de Trade Republic, el comercio si es un pago con tarjeta
+     * (`"Pago con tarjeta · NETFLIX"` → `"Netflix"`); en lo demás se sigue diciendo qué operación es.
      */
     fun legible(texto: String): String {
+        val partes = texto.trim().split(SEPARADOR, limit = 2)
+        if (partes.size == 2 && partes[1].isNotBlank()) {
+            return if (partes[0] == PAGO) legible(partes[1]) else partes[0] + SEPARADOR + legible(partes[1])
+        }
+        Marcas.de(texto)?.let { return it }
         var palabras = texto.trim().split(ESPACIOS).filter { p -> p.any { it.isLetter() } }
         while (palabras.size > 1 && palabras.first().lowercase() in ARRANQUE) palabras = palabras.drop(1)
-        while (palabras.size > 1 && palabras.last().lowercase() in SOCIEDAD) palabras = palabras.dropLast(1)
+        palabras = sinSociedad(palabras)
         // Si trae alguna minúscula, alguien ya lo escribió con cuidado (el CSV de Trade Republic): se deja como viene.
         if (texto.any { it.isLowerCase() }) return palabras.joinToString(" ")
         return palabras.mapIndexed { i, p -> palabra(p, primera = i == 0) }.joinToString(" ")
     }
+
+    /** Sin la forma de la sociedad del final, también si el banco la separa: «TALLERES INVENTADOS S L». */
+    private fun sinSociedad(todas: List<String>): List<String> {
+        var palabras = todas
+        while (true) {
+            val cuantas = (1..3).firstOrNull { n -> palabras.size > n && palabras.takeLast(n).joinToString("").lowercase() in SOCIEDAD } ?: return palabras
+            palabras = palabras.dropLast(cuantas)
+        }
+    }
+
+    private const val SEPARADOR = " · "
+    private const val PAGO = "Pago con tarjeta"
 
     private fun palabra(p: String, primera: Boolean): String {
         val minusculas = p.lowercase()

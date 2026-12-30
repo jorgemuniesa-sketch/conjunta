@@ -78,6 +78,37 @@
         </activity>
         <!-- fin: bancos -->
 
+        <!-- inicio: cartera (recibe el CSV de Trade Republic que se comparte con la app; solo lo cambia ese módulo) -->
+        <!-- Sale en «Compartir» y en «Abrir con» para un archivo CSV. No enseña ni guarda nada: abre la app, que pide el
+             desbloqueo y pregunta de quién es. Sin text/plain, para no salir al compartir cualquier texto o enlace. -->
+        <activity
+            android:name=".cartera.CompartirCsvActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:noHistory="true"
+            android:theme="@style/Tema.Conjunta.SinVentana">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/csv" />
+                <data android:mimeType="text/comma-separated-values" />
+                <data android:mimeType="application/csv" />
+                <data android:mimeType="application/vnd.ms-excel" />
+                <data android:mimeType="application/octet-stream" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data
+                    android:mimeType="text/csv"
+                    android:scheme="content" />
+                <data
+                    android:mimeType="text/comma-separated-values"
+                    android:scheme="content" />
+            </intent-filter>
+        </activity>
+        <!-- fin: cartera -->
+
         <!-- inicio: escritorio (los widgets de la pantalla de inicio del móvil; solo los cambia ese módulo) -->
         <!-- Los avisos de los widgets solo los manda el sistema: no hace falta exportarlos. -->
         <receiver

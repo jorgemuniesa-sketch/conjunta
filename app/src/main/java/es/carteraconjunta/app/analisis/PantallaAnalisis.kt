@@ -189,7 +189,7 @@ fun TopComercios(comercios: List<Comercio>, alVer: (Comercio) -> Unit, modifier:
     Seccion(stringResource(R.string.analisis_comercios_titulo), modifier) {
         comercios.forEach { c ->
             FilaLibro(
-                titulo = c.nombre.ifBlank { stringResource(R.string.analisis_sin_concepto) }.let(NombreVisible::de),
+                titulo = c.nombre.ifBlank { stringResource(R.string.analisis_sin_concepto) }.let(NombreVisible::deComercio),
                 importe = c.total.enPantalla(),
                 detalle = listOfNotNull(c.categoria?.nombre, pluralStringResource(R.plurals.movimientos_cantidad, c.veces, c.veces)).joinToString(" · "),
                 icono = { IconoCategoria(c.categoria) },

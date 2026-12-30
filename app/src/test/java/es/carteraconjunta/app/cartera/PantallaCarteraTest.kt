@@ -293,7 +293,7 @@ class PantallaCarteraTest {
         pantalla.onNodeWithText("1 activo · 50,00\u00A0€ a la semana").assertExists()
         pantalla.onNodeWithText("2 posiciones de partida").assertExists()
         pantalla.onNodeWithText("Ninguna todavía").assertExists()
-        pantalla.onNodeWithText("Opcional: para tener cifras exactas").assertExists()
+        pantalla.onNodeWithText("Pone nombre a los pagos y deja exactos los ETF").assertExists()
         assertEquals(0, pantalla.onAllNodesWithText("Añadir plan").fetchSemanticsNodes().size)
 
         pantalla.onNodeWithText("Planes semanales").performScrollTo().performClick()

@@ -121,6 +121,20 @@ data class Calendario(
     val previstos: List<Previsto> get() = futuros.flatMap { it.previstos }
 
     /**
+     * Los cargos y los ingresos de los primeros días del mes que viene, hasta el [HASTA_EL_DIA], para decirlos ya en los
+     * [DIAS_FINALES] últimos de este: el alquiler o la nómina del día 2 no existían para «Próximos cargos» hasta el 1. Por
+     * día; vacío si aún falta para acabar el mes.
+     */
+    val alEmpezarElMesQueViene: List<Previsto>
+        get() {
+            val siguiente = YearMonth.from(hoy).plusMonths(1)
+            if (hoy.isBefore(siguiente.atDay(1).minusDays(DIAS_FINALES))) return emptyList()
+            return futuros.filter { YearMonth.from(it.fecha) == siguiente && it.fecha.dayOfMonth <= HASTA_EL_DIA }
+                .flatMap { it.previstos }
+                .filter { it.clase == ClasePrevisto.CARGO || it.clase == ClasePrevisto.INGRESO }
+        }
+
+    /**
      * Cómo va cada cuenta con saldo de hoy a [fin] (como mucho, [hasta]), con las cifras de «Próximos cargos»: el saldo
      * de hoy, el del último día, lo más bajo y el primer día en negativo. Con [fin] a fin de mes, lo mismo que
      * [PrevisionDelMes.saldos].
@@ -141,6 +155,12 @@ data class Calendario(
     companion object {
         /** Días hacia delante que mira el calendario. */
         const val HORIZONTE_DIAS = 60L
+
+        /** Cuántos días antes de acabar el mes se empieza a enseñar el comienzo del siguiente ([alEmpezarElMesQueViene]). */
+        const val DIAS_FINALES = 10L
+
+        /** Hasta qué día del mes que viene. */
+        const val HASTA_EL_DIA = 10
 
         /**
          * El calendario de lo previsto en [base] (ver *Calendario* en docs/PLAN.md). [movimientos] y [cuentas] son los

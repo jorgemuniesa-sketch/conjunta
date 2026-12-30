@@ -80,7 +80,8 @@ class RecorridoTest {
         esperar("Dinero en las cuentas")
 
         // Tocar una cuenta abre directamente la suya, y de ella se vuelve a Inicio, no a la lista.
-        pantalla.onNode(hasText("Cuenta nómina") and hasClickAction()).performScrollTo().performClick()
+        // La primera es su ficha: más abajo, los cargos que llegan dicen también de qué cuenta salen.
+        pantalla.onAllNodes(hasText("Cuenta nómina") and hasClickAction()).onFirst().performScrollTo().performClick()
         esperar("Leer ahora")
         esperar("Últimos movimientos")
         volverA("Inicio")

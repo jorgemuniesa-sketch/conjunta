@@ -107,7 +107,7 @@
         <item quantity="many">%1$d compras · la última, el %2$s</item>
         <item quantity="other">%1$d compras · la última, el %2$s</item>
     </plurals>
-    <string name="cartera_csv_ninguno">Opcional: para tener cifras exactas</string>
+    <string name="cartera_csv_ninguno">Pone nombre a los pagos y deja exactos los ETF</string>
     <plurals name="cartera_csv_resumen">
         <item quantity="one">%1$d archivo importado</item>
         <item quantity="many">%1$d archivos importados</item>
@@ -262,13 +262,34 @@
 
     <!-- CSV de Trade Republic (fase 9, opcional) -->
     <string name="cartera_csv">CSV de Trade Republic</string>
-    <string name="cartera_csv_ayuda">Opcional. Antes de guardar dice qué cambia en cada ETF: las participaciones reales hasta la fecha del CSV o, si empieza después de vuestros datos de partida, un cuadre. Completa el concepto de los movimientos. También vale aquí el archivo de datos de partida.</string>
+    <string name="cartera_csv_ayuda">En Trade Republic: vuestro perfil, Extractos de cuenta, Exportación de transacciones. Elegid las fechas, tocad Crear y compartid el archivo con esta app, o guardadlo y elegidlo aquí.\n\nPone el comercio de cada pago y ajusta las participaciones de los ETF; antes de cambiar un ETF dice qué cambia. También vale aquí el archivo de datos de partida.</string>
     <string name="cartera_csv_importar">Importar CSV</string>
     <string name="cartera_csv_de_quien">¿De quién es el CSV?</string>
     <string name="cartera_csv_importando">Importando…</string>
     <string name="cartera_csv_hecho">CSV importado</string>
-    <string name="cartera_csv_resumen">Filas nuevas: %1$d\nYa importadas: %2$d\nNo legibles: %3$d\nETF con participaciones nuevas: %4$d\nÚltima operación: %5$s\nMovimientos completados: %6$d</string>
-    <string name="cartera_csv_sin_fecha">sin cambios</string>
+    <string name="cartera_csv_sin_completar">Ningún movimiento ha recibido un concepto nuevo.</string>
+    <plurals name="cartera_csv_completados">
+        <item quantity="one">%1$d movimiento ya dice de qué es.</item>
+        <item quantity="many">%1$d movimientos ya dicen de qué son.</item>
+        <item quantity="other">%1$d movimientos ya dicen de qué son.</item>
+    </plurals>
+    <plurals name="cartera_csv_quedan">
+        <item quantity="one">Queda %1$d sin concepto: no está en el CSV.</item>
+        <item quantity="many">Quedan %1$d sin concepto: no están en el CSV.</item>
+        <item quantity="other">Quedan %1$d sin concepto: no están en el CSV.</item>
+    </plurals>
+    <plurals name="cartera_csv_etf">
+        <item quantity="one">Cambian las participaciones de %1$d ETF.</item>
+        <item quantity="many">Cambian las participaciones de %1$d ETF.</item>
+        <item quantity="other">Cambian las participaciones de %1$d ETF.</item>
+    </plurals>
+    <string name="cartera_csv_filas">Filas nuevas: %1$d. Ya importadas: %2$d.</string>
+    <plurals name="cartera_csv_ignoradas">
+        <item quantity="one">%1$d fila no se entiende y se ha dejado.</item>
+        <item quantity="many">%1$d filas no se entienden y se han dejado.</item>
+        <item quantity="other">%1$d filas no se entienden y se han dejado.</item>
+    </plurals>
+    <string name="cartera_csv_ultima">Última operación: %1$s.</string>
     <string name="cartera_csv_error">No se pudo importar: %1$s</string>
     <string name="cartera_csv_ilegible">No se puede leer el archivo o es demasiado grande para ser un CSV de Trade Republic.</string>
     <string name="cartera_csv_importacion">%1$s · %2$s · %3$d filas</string>
@@ -351,10 +372,12 @@
 
     <!-- Confirmar el CSV de Trade Republic -->
     <string name="cartera_csv_confirmar_titulo">¿Importar el CSV de %1$s?</string>
-    <string name="cartera_csv_confirmar">Importar</string>
+    <string name="cartera_csv_confirmar">Importar todo</string>
+    <string name="cartera_csv_solo_conceptos">Solo los pagos</string>
+    <string name="cartera_csv_confirmar_antes">Pone el comercio de los pagos y cambia así los ETF:</string>
     <string name="cartera_csv_confirmar_resto">Los ETF que el CSV no menciona se quedan como están.</string>
     <string name="cartera_csv_linea_partida">Nuevas participaciones de partida a %1$s</string>
-    <string name="cartera_csv_linea_cuadre">Cuadre del %1$s: el CSV empieza después de vuestros datos de partida, que se quedan</string>
+    <string name="cartera_csv_linea_cuadre">Al %1$s: al CSV le faltan las compras de antes, así que se suman a lo que ya teníais</string>
     <string name="cartera_csv_linea_se_queda">Se queda: los datos de partida del %1$s son más recientes que el CSV</string>
 
     <!-- Cuadre o partida el día de un plan -->

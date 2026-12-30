@@ -30,8 +30,10 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
+import es.carteraconjunta.app.cartera.pedirCsv
 import es.carteraconjunta.app.ui.Espacio
 import es.carteraconjunta.app.ui.componentes.AvisoBreve
+import es.carteraconjunta.app.ui.componentes.BandaAviso
 import es.carteraconjunta.app.ui.componentes.BandaPendiente
 import es.carteraconjunta.app.ui.componentes.BotonContorno
 import es.carteraconjunta.app.ui.componentes.BotonPequeno
@@ -40,6 +42,7 @@ import es.carteraconjunta.app.ui.componentes.CabeceraSeccion
 import es.carteraconjunta.app.ui.componentes.Cargando
 import es.carteraconjunta.app.ui.componentes.EstadoVacio
 import es.carteraconjunta.app.ui.componentes.FilaLibro
+import es.carteraconjunta.app.ui.componentes.Gravedad
 import es.carteraconjunta.app.ui.componentes.IconoCategoria
 import es.carteraconjunta.app.ui.componentes.LocalCalculo
 import es.carteraconjunta.app.ui.componentes.SelectorVista
@@ -113,6 +116,9 @@ internal fun FilaPorRevisar(sinSaber: Int, compras: Int, alAbrir: () -> Unit) {
     BandaPendiente(texto, null, alTocar = alAbrir)
 }
 
+/** Desde cuántos movimientos de Trade Republic sin concepto se propone importar su CSV: menos se hacen antes a mano. */
+private const val MINIMO_PARA_CSV = 3
+
 /** Lo que dura a la vista el aviso de «Puesto en Bizum», con su «Deshacer». */
 private const val AVISO_BIZUM_MS = 10_000L
 
@@ -173,6 +179,7 @@ internal fun PantallaPorRevisar(
                                     regla = BorradorRegla(comercio = grupo.nombre, palabra = grupo.palabra, categoria = null, dejarEn = grupo.categoria)
                                 },
                                 alTocar = abrirDetalle,
+                                alCsv = { app.pedirCsv() },
                                 alBizum = { m ->
                                     puestoEnBizum = m
                                     app.ambito.launch {
@@ -208,6 +215,7 @@ private fun LazyListScope.contenido(
     bandeja: Bandeja,
     alGrupo: (GrupoPorRevisar) -> Unit,
     alTocar: (Movimiento) -> Unit,
+    alCsv: () -> Unit,
     alBizum: (Movimiento) -> Unit,
 ) {
     val revision = bandeja.revision
@@ -237,6 +245,19 @@ private fun LazyListScope.contenido(
                 ).joinToString(" "),
             )
         }
+        // Lo que los arregla todos de una vez, antes que ir uno a uno.
+        val deTradeRepublic = bandeja.cuentas.filter { it.esTradeRepublic }.mapTo(HashSet()) { it.id }
+        if (revision.sinConcepto.count { it.cuentaId in deTradeRepublic } >= MINIMO_PARA_CSV) {
+            item(key = "sin-concepto-csv") {
+                BandaAviso(
+                    stringResource(R.string.movimientos_por_revisar_csv),
+                    Modifier.padding(bottom = Espacio.m),
+                    titulo = stringResource(R.string.movimientos_por_revisar_csv_titulo),
+                    gravedad = Gravedad.INFORMACION,
+                    accion = stringResource(R.string.movimientos_por_revisar_csv_elegir) to alCsv,
+                )
+            }
+        }
         itemsIndexed(sinConcepto, key = { _, m -> "sin\u0000" + m.cuentaId + "\u0000" + m.id }) { i, m ->
             TrozoDeTarjeta(i == 0, i == sinConcepto.lastIndex) {
                 FilaSinConcepto(m, bandeja.cuentas.firstOrNull { it.id == m.cuentaId }, alTocar = { alTocar(m) }, alBizum = { alBizum(m) })
@@ -265,7 +286,7 @@ private fun LazyListScope.contenido(
  */
 @Composable
 private fun FilaGrupo(grupo: GrupoPorRevisar, alTocar: () -> Unit) = FilaLibro(
-    titulo = NombreVisible.de(grupo.nombre),
+    titulo = NombreVisible.deComercio(grupo.nombre),
     importe = conSigno(if (grupo.esGasto) -grupo.total else grupo.total),
     detalle = pluralStringResource(
         R.plurals.movimientos_por_revisar_grupo,

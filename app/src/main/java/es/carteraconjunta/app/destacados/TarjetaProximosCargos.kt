@@ -38,6 +38,7 @@ import es.carteraconjunta.core.analisis.Previsto
 import es.carteraconjunta.core.analisis.Recibo
 import es.carteraconjunta.core.analisis.SaldoPrevisto
 import es.carteraconjunta.core.modelo.Cuenta
+import java.time.LocalDate
 import java.time.YearMonth
 
 /** Cuántos cargos enseña la tarjeta antes de «y N más». */
@@ -46,7 +47,9 @@ internal const val CARGOS_A_LA_VISTA = 4
 /**
  * La tarjeta «Próximos cargos» con lo ya calculado de una vista: cuántos cargos quedan y cuánto suman, los más
  * próximos (día, concepto e importe), los ingresos que faltan y el saldo previsto a fin de mes, con el aviso si alguna
- * cuenta se quedaría en negativo. Tocar un cargo abre su recibo ([alVerRecibo]). Sin nada que contar ([PrevisionDelMes.hayQueContar]), no pinta nada.
+ * cuenta se quedaría en negativo. Tocar un cargo abre su recibo ([alVerRecibo]). En los últimos días del mes, debajo, lo de
+ * primeros del que viene ([Calendario.alEmpezarElMesQueViene]). Sin nada que contar ([PrevisionDelMes.hayQueContar]) ni nada
+ * que llegue entonces, no pinta nada.
  */
 @Composable
 internal fun ProximosCargosDeVista(
@@ -56,16 +59,23 @@ internal fun ProximosCargosDeVista(
     alVerRecibo: ((Recibo) -> Unit)? = null,
 ) {
     val prevision = datos.prevision
-    if (!prevision.hayQueContar) return
+    val luego = remember(datos.calendario) { datos.calendario?.alEmpezarElMesQueViene.orEmpty() }
+    if (!prevision.hayQueContar && luego.isEmpty()) return
     var entera by rememberSaveable(datos.vista) { mutableStateOf(false) }
     val cargos = prevision.cargos
     // En una vista con varias cuentas, cada cargo dice de cuál sale.
     val conCuenta = datos.cuentas.size > 1
+    val calendario: (@Composable () -> Unit)? = alVerCalendario?.let { { AccionCabecera(stringResource(R.string.proximos_calendario), alPulsar = it) } }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(Espacio.l)) {
+        if (!prevision.hayQueContar) {
+            // De este mes no queda nada: lo próximo es lo del que viene, con el nombre de siempre.
+            AlEmpezarElMes(stringResource(R.string.proximos_titulo), luego, datos, calendario, alVerRecibo)
+            return@Column
+        }
         Seccion(
             stringResource(R.string.proximos_titulo),
             subtitulo = stringResource(R.string.proximos_hasta, Formato.fechaCorta(prevision.mes.atEndOfMonth())),
-            accion = alVerCalendario?.let { { AccionCabecera(stringResource(R.string.proximos_calendario), alPulsar = it) } },
+            accion = calendario,
         ) {
             if (cargos.isEmpty()) FilaLibro(stringResource(R.string.proximos_sin_cargos), importe = null)
             (if (entera) cargos else cargos.take(CARGOS_A_LA_VISTA)).forEach { cargo ->
@@ -81,8 +91,38 @@ internal fun ProximosCargosDeVista(
             Cierre(prevision, datos.calendario)
         }
         prevision.enNegativo.forEach { AvisoNegativo(it, datos.cuentas[it.cuentaId]) }
+        if (luego.isNotEmpty()) {
+            AlEmpezarElMes(stringResource(R.string.proximos_primeros_de, nombreDelMes(luego.first().fecha)), luego, datos, null, alVerRecibo)
+        }
     }
 }
+
+/** Los cargos y los ingresos de primeros del mes que viene, por día, en su propia sección: no son de las cifras de este mes. */
+@Composable
+private fun AlEmpezarElMes(
+    titulo: String,
+    previstos: List<Previsto>,
+    datos: InicioDeVista,
+    calendario: (@Composable () -> Unit)?,
+    alVerRecibo: ((Recibo) -> Unit)?,
+) {
+    var entera by rememberSaveable(datos.vista) { mutableStateOf(false) }
+    val hasta = YearMonth.from(previstos.first().fecha).atDay(Calendario.HASTA_EL_DIA)
+    Seccion(titulo, subtitulo = stringResource(R.string.proximos_hasta, Formato.fechaCorta(hasta)), accion = calendario) {
+        (if (entera) previstos else previstos.take(CARGOS_A_LA_VISTA)).forEach { previsto ->
+            val recibo = remember(previsto, datos.prevision.recibos) { reciboDe(previsto, datos.prevision.recibos).takeIf { !previsto.entra } }
+            FilaCargo(previsto, datos.cuentas[previsto.cuentaId].takeIf { datos.cuentas.size > 1 }, if (recibo == null || alVerRecibo == null) null else ({ alVerRecibo(recibo) }))
+        }
+        if (previstos.size > CARGOS_A_LA_VISTA) {
+            val resto = previstos.size - CARGOS_A_LA_VISTA
+            BotonTexto(onClick = { entera = !entera }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                Text(if (entera) stringResource(R.string.proximos_ver_menos) else pluralStringResource(R.plurals.proximos_y_mas, resto, resto))
+            }
+        }
+    }
+}
+
+private fun nombreDelMes(fecha: LocalDate): String = Formato.mesLargo(YearMonth.from(fecha)).substringBefore(" de ").lowercase()
 
 /**
  * Lo más bajo que se prevé hasta la próxima nómina (o en los 60 días, si no hay nómina), con el calendario: en rojo
@@ -172,7 +212,7 @@ private fun Cierre(prevision: PrevisionDelMes, calendario: Calendario?) {
 internal fun enNegativoEnProximos(datos: InicioDeVista): Set<String> =
     if (datos.prevision.hayQueContar) datos.prevision.enNegativo.map { it.cuentaId }.toSet() else emptySet()
 
-/** Un cargo que falta: su día, el concepto como se lee, de qué cuenta y cada cuánto, y el importe. */
+/** Un cargo (o un ingreso) que falta: su día, el concepto como se lee, de qué cuenta y cada cuánto, y el importe con su signo. */
 @Composable
 private fun FilaCargo(cargo: Previsto, cuenta: Cuenta?, alTocar: (() -> Unit)?) {
     val c = Conjunta.colores
@@ -187,7 +227,7 @@ private fun FilaCargo(cargo: Previsto, cuenta: Cuenta?, alTocar: (() -> Unit)?) 
     )
     FilaLibro(
         titulo = concepto(cargo),
-        importe = aproximado(importeEnPantalla(FormatoDestacados.conSigno(-cargo.importe)), cargo.variable),
+        importe = aproximado(importeEnPantalla(FormatoDestacados.conSigno(cargo.efecto)), cargo.variable),
         detalle = notas.joinToString(" · ").ifEmpty { null },
         colorDetalle = if (cargo.atrasado) c.atencion else Color.Unspecified,
         icono = {

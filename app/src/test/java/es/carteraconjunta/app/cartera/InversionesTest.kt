@@ -426,4 +426,35 @@ class InversionesTest {
         repo.recalcular()
         assertEquals(todoElMundo.isin, dao.compra("p1", "m5")!!.isin)
     }
+
+    /**
+     * El CSV de Trade Republic pone nombre también a los planes de hace meses: quedan como planes que ya acabaron, sin tocar
+     * el que está en marcha, y repetirlo no cambia nada.
+     */
+    @Test
+    fun losPlanesAntiguosDelCsvNoCambianElDeAhora() = runTest {
+        base.leida("tr-p1", java.time.Instant.parse("2026-09-17T08:00:00Z"))
+        val lunes = (0L..7L).map { LocalDate.parse("2026-03-02").plusWeeks(it) }
+        lunes.forEachIndexed { i, dia -> base.movimiento("tr-p1", "v$i", dia.plusDays(1).toString(), -2500) }
+        val csv = "date,category,type,name,symbol,shares,price,amount,description,transaction_id\n" + (
+            lunes.mapIndexed { i, dia -> "$dia,TRADING,BUY,S&P 500 inventado,${SP500.isin},0.05,500,-25.00,Savings plan execution ${SP500.isin},v-$i" } +
+                listOf("2026-09-08" to "0.5,100", "2026-09-15" to "0.4,125").map { (dia, cifras) -> "$dia,TRADING,BUY,World,${WORLD.isin},$cifras,-50.00,Savings plan execution ${WORLD.isin},w-$dia" }
+            ).joinToString("\n")
+        val resumen = ImportadorCsv(base.db, base.origen, base.ahora).importar(csv, Persona.P1, "todo.csv")
+        assertEquals(10, resumen.movimientosCompletados)
+
+        repo.recalcular()
+        val planes = dao.planesConBorrados().filterNot { it.borrado }.mapNotNull { it.aModelo() }
+        val actual = planes.single { it.isin == WORLD.isin }
+        assertEquals("plan-world", actual.id)
+        assertNull(actual.fin)
+        // El de marzo y abril ya acabó: ni lo espera nadie ni lo cuenta la proyección.
+        assertTrue(planes.filter { it.isin == SP500.isin }.all { it.fin != null && it.fin!! < LocalDate.parse("2026-05-01") })
+        // Las participaciones son las del CSV, y ninguna compra se cuenta otra vez.
+        val partida = dao.participaciones().mapNotNull { it.aModelo() }.associateBy { it.isin }
+        assertEquals(0, BigDecimal("0.9").compareTo(partida.getValue(WORLD.isin).participaciones))
+        assertEquals(0, BigDecimal("0.4").compareTo(partida.getValue(SP500.isin).participaciones))
+        val otra = repo.recalcular()
+        assertEquals(0, otra.planesPorConcepto + otra.planesTerminados + otra.planesPropuestos + otra.comprasEscritas)
+    }
 }

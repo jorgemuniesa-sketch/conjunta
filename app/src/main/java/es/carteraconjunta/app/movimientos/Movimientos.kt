@@ -177,6 +177,8 @@ object Categorizacion {
     suspend fun recalcular(app: AppConjunta) {
         // Antes, los conceptos que ponen las notificaciones de Trade Republic: así ya cuentan para la categoría.
         es.carteraconjunta.app.notificaciones.Notificaciones.ponerConceptos(app)
+        // Y los del CSV de Trade Republic ya importado, en lo que el banco ha apuntado después.
+        es.carteraconjunta.app.cartera.Inversiones.completarConCsv(app)
         app.movimientos.recalcular()
     }
 }

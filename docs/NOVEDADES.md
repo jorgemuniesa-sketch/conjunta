@@ -1,5 +1,19 @@
 # Novedades
 
+## Versión 5.4
+
+Los datos son los mismos (base de datos 10).
+
+- **Los pagos de Trade Republic, con su nombre.** Trade Republic deja sacar desde su app un CSV con todos los movimientos
+  (perfil, *Extractos de cuenta*, *Exportación de transacciones*, *Crear*). Se comparte con la app y cada pago pasa a decir su
+  comercio y va a su categoría, aunque el banco lo apuntara unos días después. *Por revisar* lo propone.
+- **Un CSV de unos meses ya no toca lo de antes:** suma sus compras a lo que había, y se puede importar solo para los pagos, sin
+  cambiar los ETF.
+- **Inicio dice si al total le faltan las cuentas de la otra persona,** y cómo llegan.
+- **Próximos cargos no se acaba el día 31:** en los últimos días del mes enseña también lo que llega hasta el 10 del siguiente.
+- **Nombres más cortos:** los recibos de la luz, el teléfono, los seguros y las suscripciones se llaman como su compañía
+  («Iberdrola» y no «Energia Iberdrola Clientes S a»).
+
 ## Versión 5.3
 
 - **Icono nuevo:** una cartera de la que salen tres tarjetas que son también un gráfico que sube, una por persona y otra de los

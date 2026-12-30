@@ -80,6 +80,7 @@ import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
 import es.carteraconjunta.app.avisos.AperturaDesdeAviso
 import es.carteraconjunta.app.bancos.ProgramacionBancos
+import es.carteraconjunta.app.cartera.ImportarCsv
 import es.carteraconjunta.app.cartera.PantallaCartera
 import es.carteraconjunta.app.cartera.PantallaPanel
 import es.carteraconjunta.app.escritorio.AperturaDesdeWidget
@@ -295,6 +296,9 @@ fun PantallaPrincipal(app: AppConjunta) {
             }
         }
     }
+    // Las preguntas de importar un CSV salen encima de donde se esté: se pide desde Cartera, desde Por revisar o al
+    // compartirlo con la app.
+    ImportarCsv(app)
 }
 
 /**

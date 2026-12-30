@@ -305,6 +305,8 @@ Llevan la marca (`ic_marca`, los dos círculos en un solo color) y tocarlas abre
 - **Mientras carga, esqueleto** con la forma de lo que va a llegar; nunca ceros.
 - **Sin leer no es sin gastar.** Si una cuenta lleva días sin leerse, se dice hasta cuándo se sabe y cómo arreglarlo, en vez de
   «0 €» (`AvisoSinLeer`, `mesSinLeer`).
+- **Un total a medias lo dice.** Si faltan las cuentas de la otra persona, una banda bajo el dinero lo dice y lleva a donde se
+  arregla (`AvisoFaltaElOtro`).
 - **Vacío solo cuando se sabe que no hay**: una tarjeta con su icono que dice qué pasa y, si se puede hacer algo, el botón. En
   Inicio, una tarjeta sin nada que decir no sale.
 - **Un error** va donde ha pasado, con lo que hay que hacer.

@@ -10,6 +10,8 @@ import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
 import es.carteraconjunta.app.datos.db.CuentaE
 import es.carteraconjunta.app.ui.componentes.BandaAviso
+import es.carteraconjunta.app.ui.componentes.BandaPendiente
+import es.carteraconjunta.app.ui.componentes.vistaDe
 import es.carteraconjunta.core.Fechas
 import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.banco.CuentaParada
@@ -50,6 +52,32 @@ private fun porLeer(c: CuentaE) = CuentaPorLeer(
 /** Las de [vista]. */
 internal fun List<CuentaE>.deVista(vista: Vista): List<CuentaE> =
     filter { c -> Titular.entries.firstOrNull { it.id == c.owner }?.let(vista::incluye) == true }
+
+/**
+ * La otra persona, si este móvil no tiene ninguna cuenta suya y sí de quien lo usa ([yo]): el total que se enseña no es el
+ * de los dos. null si no falta nadie o si aún no hay cuentas de ninguna persona (de eso se ocupan los primeros pasos).
+ */
+internal fun quienFalta(cuentas: List<CuentaE>, yo: Persona?): Persona? {
+    val estan = Persona.entries.filter { p -> cuentas.any { it.owner == Titular.de(p).id } }
+    return Persona.entries.singleOrNull { it !in estan }?.takeIf { it != yo }
+}
+
+/**
+ * Lo que dice Inicio, en el total y en la vista de [falta], cuando sus cuentas no han llegado a este móvil: que la cifra no
+ * las lleva y cómo llegan. Lleva a la sincronización.
+ */
+@Composable
+internal fun AvisoFaltaElOtro(falta: Persona, vista: Vista, emparejado: Boolean, nombre: (Persona) -> String, alSincronizar: () -> Unit) {
+    if (vista != Vista.TOTAL && vista != vistaDe(Titular.de(falta))) return
+    BandaPendiente(
+        stringResource(R.string.bancos_falta_el_otro, nombre(falta)),
+        listOfNotNull(
+            stringResource(R.string.bancos_falta_el_otro_total).takeIf { vista == Vista.TOTAL },
+            stringResource(if (emparejado) R.string.bancos_falta_el_otro_sincronizar else R.string.bancos_falta_el_otro_emparejar),
+        ).joinToString(" "),
+        alTocar = alSincronizar,
+    )
+}
 
 /** Desde qué día no se sabe nada de [mes] en [vista], si no se ha leído ninguna de sus cuentas desde que empezó ([CuentasParadas.mesSinLeer]). */
 internal fun mesSinLeer(cuentas: List<CuentaE>, vista: Vista, mes: YearMonth, ahora: Long = System.currentTimeMillis()): LocalDate? =

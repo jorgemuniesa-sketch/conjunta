@@ -252,4 +252,19 @@ class CalendarioTest {
         assertNull(cal.dia(d("2026-10-05"))!!.saldo)
         assertEquals(Dinero(89_000), cal.dia(d("2026-10-05"))!!.sale)
     }
+
+    @Test
+    fun enLosUltimosDiasDelMesSeVeElComienzoDelQueViene() {
+        val movs = Casa.cadaMes(Casa.CONJUNTA, meses, 4, -89_000, "RECIBO ALQUILER INVENTADO", Categoria.VIVIENDA) +
+            Casa.cadaMes(Casa.CONJUNTA, meses, 10, -3_600, "TELEFONO INVENTADO", Categoria.TELEFONO) +
+            Casa.cadaMes(Casa.CONJUNTA, meses, 11, -1_099, "MUSICA INVENTADA", Categoria.SUSCRIPCIONES) +
+            Casa.cadaMes(Casa.CONJUNTA, meses, 2, 150_000, "NOMINA INVENTADA", Categoria.NOMINA)
+        fun el(dia: String) = ProximosCargos.conCalendario(movs, listOf(Casa.CONJUNTA), Vista.CONJUNTA, d(dia)).second.alEmpezarElMesQueViene
+
+        // Hasta el día 10 de octubre, por día; lo del 11 ya se verá.
+        assertEquals(listOf("2026-10-02", "2026-10-04", "2026-10-10").map(::d), el("2026-09-28").map { it.fecha })
+        assertEquals(3, el("2026-09-21").size)
+        // A mitad de mes aún no.
+        assertTrue(el("2026-09-20").isEmpty())
+    }
 }

@@ -104,9 +104,69 @@ class ImportadorCsvTest {
         base.cuenta("tr-p2", "p2")
         base.movimiento("tr-p1", "m1", "2026-09-01", 100000, categoria = null)
         base.movimiento("tr-p2", "x1", "2026-09-01", 100000, categoria = null)
-        importador.importar(csv, Persona.P1, "export.csv")
-        assertEquals("Ingreso inventado", base.descripcion("tr-p1", "m1"))
+        val resumen = importador.importar(csv, Persona.P1, "export.csv")
+        assertEquals("Transferencia recibida · Persona Inventada", base.descripcion("tr-p1", "m1"))
         assertEquals("", base.descripcion("tr-p2", "x1"))
+        assertEquals(1, resumen.movimientosCompletados)
+        assertEquals(0, resumen.sinConcepto)
+    }
+
+    /** Pagos inventados con las columnas de la exportación oficial. */
+    private val pagos = """
+        "datetime","date","account_type","category","type","asset_class","name","symbol","shares","price","amount","fee","tax","currency","original_amount","original_currency","fx_rate","description","transaction_id","counterparty_name","counterparty_iban","payment_reference","mcc_code"
+        "2026-10-02T17:42:09.771204Z","2026-10-02","DEFAULT","CASH","CARD_TRANSACTION","","BAR INVENTADO","","","","-6.400000","","","EUR","","","","BAR INVENTADO","p-1","","","","5812"
+        "2026-10-03T10:00:00.000000Z","2026-10-03","DEFAULT","CASH","TRANSFER_OUT","","","","","","-300.000000","","","EUR","","","","Outgoing transfer for Marta Inventada (ES9121000418450200051332)","p-2","","","",""
+        "2026-10-20T10:00:00.000000Z","2026-10-20","DEFAULT","CASH","CARD_TRANSACTION","","TIENDA INVENTADA","","","","-19.990000","","","EUR","","","","TIENDA INVENTADA","p-3","","","","5651"
+    """.trimIndent()
+
+    @Test
+    fun elPagoQueElBancoApuntaMasTardeTambienTieneSuComercio() = runTest {
+        base.cuenta("tr-p1", "p1")
+        // El pago del viernes 2 se apunta el lunes 5.
+        base.movimiento("tr-p1", "m1", "2026-10-05", -640, categoria = null)
+        base.movimiento("tr-p1", "m2", "2026-10-03", -30000, categoria = null)
+        base.movimiento("tr-p1", "m3", "2026-09-01", -1000, categoria = null)
+
+        val resumen = importador.importar(pagos, Persona.P1, "transacciones.csv")
+        assertEquals(2, resumen.movimientosCompletados)
+        assertEquals(1, resumen.sinConcepto)
+        with(base.db.bancos().movimientos("tr-p1", listOf("m1")).single()) {
+            assertEquals("Pago con tarjeta · BAR INVENTADO", description)
+            assertEquals("5812", mcc)
+        }
+        with(base.db.bancos().movimientos("tr-p1", listOf("m2")).single()) {
+            assertEquals("Transferencia enviada · Marta Inventada", description)
+            assertEquals("ES91 2100 0418 4502 0005 1332", counterpartyAccount)
+        }
+
+        // El del día 20 llega del banco después de importar el archivo: su concepto se pone al recalcular, sin repetir nada.
+        assertEquals(0, importador.completarConLoImportado())
+        base.movimiento("tr-p1", "m4", "2026-10-22", -1999, categoria = null)
+        assertEquals(1, importador.completarConLoImportado())
+        assertEquals("Pago con tarjeta · TIENDA INVENTADA", base.descripcion("tr-p1", "m4"))
+        assertEquals("", base.descripcion("tr-p1", "m3"))
+        assertEquals(0, importador.completarConLoImportado())
+    }
+
+    @Test
+    fun soloLosConceptosNoTocaLosEtfYOtroDiaSePuedenImportar() = runTest {
+        base.cuenta("tr-p1", "p1")
+        base.movimiento("tr-p1", "m1", "2026-09-08", -5000)
+
+        val resumen = importador.guardar(importador.preparar(csv, Persona.P1, "export.csv"), soloConceptos = true)
+        assertEquals(1, resumen.movimientosCompletados)
+        assertEquals(0, resumen.etf)
+        assertEquals(1, resumen.nuevas)
+        assertEquals(0, base.contar("holdings"))
+        assertEquals(0, base.contar("share_checks"))
+        assertTrue(base.descripcion("tr-p1", "m1")!!.startsWith("Plan de inversión · IE00B4L5Y983"))
+
+        // El mismo archivo, entero: ahora sí cambia los ETF.
+        val entero = importador.importar(csv, Persona.P1, "export.csv")
+        assertEquals(2, entero.nuevas)
+        assertEquals(1, entero.repetidas)
+        assertEquals(1, entero.etf)
+        assertEquals(1, base.contar("holdings"))
     }
 
     /*

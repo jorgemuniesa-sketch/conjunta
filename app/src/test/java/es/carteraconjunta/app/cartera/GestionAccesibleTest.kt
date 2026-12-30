@@ -46,7 +46,7 @@ class GestionAccesibleTest {
             "Planes semanales" to "Ninguno todavía",
             "Participaciones de partida" to "Ninguna todavía",
             "Compras" to "Ninguna todavía",
-            "CSV de Trade Republic" to "Opcional: para tener cifras exactas",
+            "CSV de Trade Republic" to "Pone nombre a los pagos y deja exactos los ETF",
             "Precios" to "Aún sin precios",
         ).forEach { (titulo, resumen) ->
             val fila = pantalla.onNode(hasText(titulo) and hasClickAction())
