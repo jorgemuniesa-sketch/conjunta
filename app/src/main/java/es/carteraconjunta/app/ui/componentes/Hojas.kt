@@ -95,7 +95,8 @@ fun Asa(modifier: Modifier = Modifier) {
 
 /**
  * Un diálogo para confirmar algo: título con la letra de los títulos, una frase que dice qué va a pasar y dos botones
- * con el verbo de lo que hacen («Borrar», no «Aceptar»). Con [destructivo] el de confirmar va en rojo.
+ * con el verbo de lo que hacen («Borrar», no «Aceptar»). Con [destructivo] el de confirmar va en rojo. Con [otra] hay un
+ * tercer botón, para quien quiere solo una parte.
  */
 @Composable
 fun DialogoConfirmar(
@@ -106,6 +107,7 @@ fun DialogoConfirmar(
     cancelar: String,
     alCancelar: () -> Unit,
     destructivo: Boolean = false,
+    otra: Pair<String, () -> Unit>? = null,
 ) {
     AlertDialog(
         onDismissRequest = alCancelar,
@@ -132,7 +134,10 @@ fun DialogoConfirmar(
                 },
             ) { Text(confirmar) }
         },
-        dismissButton = { BotonTexto(onClick = alCancelar, modifier = Modifier.heightIn(min = 48.dp)) { Text(cancelar) } },
+        dismissButton = {
+            BotonTexto(onClick = alCancelar, modifier = Modifier.heightIn(min = 48.dp)) { Text(cancelar) }
+            if (otra != null) BotonTexto(onClick = otra.second, modifier = Modifier.heightIn(min = 48.dp)) { Text(otra.first) }
+        },
     )
 }
 

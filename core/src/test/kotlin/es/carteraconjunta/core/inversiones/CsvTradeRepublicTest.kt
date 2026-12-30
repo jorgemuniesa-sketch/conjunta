@@ -92,8 +92,11 @@ class CsvTradeRepublicTest {
             filas.map { it.importe },
         )
         val tarjeta = filas.first { it.fecha == d("2026-01-21") }
-        assertEquals("Panaderia Inventada, S.L.", tarjeta.descripcion)
-        assertEquals("Savings plan execution", filas.first { it.fecha == d("2026-01-12") }.descripcion)
+        assertEquals("Pago con tarjeta · Panaderia Inventada, S.L.", tarjeta.descripcion)
+        assertEquals(
+            "Plan de inversión · $WORLD iShares Core MSCI World, 0,5 participaciones a 100 €",
+            filas.first { it.fecha == d("2026-01-12") }.descripcion,
+        )
     }
 
     @Test
@@ -105,14 +108,13 @@ class CsvTradeRepublicTest {
             mov("m3", "2026-01-21", "-12.50", categoria = null),
             mov("m4", "2026-01-02", "1000.00", categoria = null, descripcion = "Del banco"),
         )
-        val completados = CsvTradeRepublic.completarMovimientos(movimientos, filas)
-        assertEquals("Savings plan execution", completados[0].descripcion)
-        assertEquals("Panaderia Inventada, S.L.", completados[1].descripcion)
-        assertEquals("Panaderia Inventada, S.L.", completados[1].contraparte)
+        val completados = CompletarConCsv.completar(movimientos, filas)
+        assertEquals("Plan de inversión · $WORLD iShares Core MSCI World, 0,5 participaciones a 100 €", completados[0].descripcion)
+        assertEquals("Pago con tarjeta · Panaderia Inventada, S.L.", completados[1].descripcion)
         // Solo hay una fila de -12,50 ese día: el segundo movimiento se queda como estaba.
         assertEquals("", completados[2].descripcion)
         assertEquals("Del banco", completados[3].descripcion)
-        assertEquals(completados, CsvTradeRepublic.completarMovimientos(completados, filas))
+        assertEquals(completados, CompletarConCsv.completar(completados, filas))
     }
 
     @Test

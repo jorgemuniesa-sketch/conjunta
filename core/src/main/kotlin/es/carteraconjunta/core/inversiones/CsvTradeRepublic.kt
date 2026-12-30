@@ -4,7 +4,6 @@ import es.carteraconjunta.core.Decimales
 import es.carteraconjunta.core.Dinero
 import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.cartera.Isin
-import es.carteraconjunta.core.modelo.Movimiento
 import es.carteraconjunta.core.modelo.OrigenParticipaciones
 import es.carteraconjunta.core.modelo.Participaciones
 import java.math.BigDecimal
@@ -36,6 +35,12 @@ data class OperacionCsv(
     val impuesto: Dinero,
     val descripcion: String?,
     val contraparte: String?,
+    /** Lo escrito en una transferencia (`payment_reference`). Como los dos siguientes, `tr_trades` no lo guarda. */
+    val referencia: String? = null,
+    /** El IBAN de la otra parte (`counterparty_iban`), si lo trae. */
+    val cuentaContraparte: String? = null,
+    /** El tipo de comercio de un pago con tarjeta (`mcc_code`, cuatro cifras). */
+    val mcc: String? = null,
 ) {
     /** Lo que entra o sale de la cuenta de efectivo: importe + comisión + impuesto (estos dos, negativos si se cobran). */
     val efectivo: Dinero get() = importe + comision + impuesto
@@ -51,9 +56,6 @@ data class OperacionCsv(
         val TIPOS_COMPRA = listOf("BUY", "SAVINGS", "SAVING_PLAN", "SPARPLAN", "ROUND_UP", "ROUNDUP", "SAVEBACK")
     }
 }
-
-/** Concepto y contraparte de una fila del CSV, para completar el movimiento de Trade Republic de igual fecha e importe. */
-data class FilaEfectivo(val fecha: LocalDate, val importe: Dinero, val descripcion: String, val contraparte: String?)
 
 data class LecturaCsv(
     /** Filas válidas, sin repetir `transaction_id`. */
@@ -126,8 +128,10 @@ object CsvTradeRepublic {
             fun numero(nombre: String): BigDecimal? = valor(nombre)?.let { Decimales.parsear(it) }
 
             val fecha = fecha(valor("date"), valor("datetime"))
-            val importe = numero("amount")
             val categoria = valor("category")
+            // Una comisión suelta (la de pedir la tarjeta) trae el importe vacío y lo cobrado en `fee`.
+            val importe = numero("amount")
+                ?: BigDecimal.ZERO.takeIf { categoria.equals("CASH", ignoreCase = true) && (numero("fee") != null || numero("tax") != null) }
             val tipo = valor("type")
             if (fecha == null || importe == null || categoria == null || tipo == null) {
                 ignoradas++
@@ -153,8 +157,11 @@ object CsvTradeRepublic {
                 importe = Dinero.deEuros(importe),
                 comision = numero("fee")?.let { Dinero.deEuros(it) } ?: Dinero.CERO,
                 impuesto = numero("tax")?.let { Dinero.deEuros(it) } ?: Dinero.CERO,
-                descripcion = valor("description") ?: valor("payment_reference"),
+                descripcion = valor("description"),
                 contraparte = valor("counterparty_name"),
+                referencia = valor("payment_reference"),
+                cuentaContraparte = valor("counterparty_iban"),
+                mcc = valor("mcc_code")?.takeIf { it.length == 4 && it.all(Char::isDigit) },
             )
         }
         return LecturaCsv(operaciones, repetidas, ignoradas)
@@ -231,35 +238,11 @@ object CsvTradeRepublic {
             .mapValues { (_, ops) -> ops.fold(BigDecimal.ZERO) { s, op -> if (op.esCompra) s + op.participaciones!!.abs() else s - op.participaciones!!.abs() } }
             .toSortedMap()
 
-    /** Una fila por operación que mueve efectivo. Concepto: la descripción o, si no hay, la contraparte, el nombre o el tipo. */
+    /** Una fila por operación que mueve efectivo, con lo que pone en su movimiento ([ConceptoDeCsv], [CompletarConCsv]). */
     fun filasEfectivo(operaciones: Iterable<OperacionCsv>): List<FilaEfectivo> =
         operaciones.filter { it.efectivo != Dinero.CERO }.map { op ->
-            val concepto = op.descripcion ?: op.contraparte ?: op.nombre ?: op.tipo
-            FilaEfectivo(op.fecha, op.efectivo, concepto, op.contraparte ?: op.nombre)
+            FilaEfectivo(op.fecha, op.efectivo, ConceptoDeCsv.de(op), ConceptoDeCsv.contraparte(op), ConceptoDeCsv.cuentaOtraParte(op), op.mcc)
         }
-
-    /**
-     * Completa el concepto y la contraparte vacíos de los movimientos de Trade Republic con las filas del CSV de
-     * la misma fecha e importe, una fila para cada movimiento. Nunca cambia lo que ya dio el banco. Hay que
-     * pasarle solo los movimientos de la cuenta de Trade Republic de la persona del CSV. Repetirlo no cambia nada:
-     * primero se apartan las filas que ya completaron un movimiento en una pasada anterior.
-     */
-    fun completarMovimientos(movimientos: List<Movimiento>, filas: Iterable<FilaEfectivo>): List<Movimiento> {
-        val resultado = movimientos.toMutableList()
-        val usados = mutableSetOf<Int>()
-        fun buscar(fila: FilaEfectivo, condicion: (Movimiento) -> Boolean): Int? = resultado.indices.firstOrNull { i ->
-            val m = resultado[i]
-            i !in usados && m.fecha == fila.fecha && m.importe == fila.importe && condicion(m)
-        }?.also { usados += it }
-
-        val pendientes = filas.filter { fila -> buscar(fila) { it.descripcion == fila.descripcion } == null }
-        for (fila in pendientes) {
-            val i = buscar(fila) { it.descripcion.isBlank() } ?: continue
-            val m = resultado[i]
-            resultado[i] = m.copy(descripcion = fila.descripcion, contraparte = m.contraparte ?: fila.contraparte)
-        }
-        return resultado
-    }
 
     private fun fecha(date: String?, datetime: String?): LocalDate? =
         (date ?: datetime?.take(10))?.let { runCatching { LocalDate.parse(it) }.getOrNull() }

@@ -40,7 +40,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import es.carteraconjunta.app.AppConjunta
 import es.carteraconjunta.app.R
+import es.carteraconjunta.app.bancos.AvisoFaltaElOtro
 import es.carteraconjunta.app.bancos.AvisoSinLeer
+import es.carteraconjunta.app.bancos.quienFalta
 import es.carteraconjunta.app.bancos.PantallaCuentasInterior
 import es.carteraconjunta.app.bancos.deVista
 import es.carteraconjunta.app.bancos.mesSinLeer
@@ -336,6 +338,13 @@ internal fun PanelInicio(
                                     )
                                     LineaDeEstado(app, actualizacion, susCuentas, v, alVisto = actualizador::visto)
                                     val deLaVista = remember(susCuentas, v) { susCuentas.deVista(v) }
+                                    if (alAbrirAjustes != null) {
+                                        quienFalta(susCuentas, app.preferencias.yo)?.let { falta ->
+                                            AvisoFaltaElOtro(falta, v, susPasos.hecho(Paso.EMPAREJAR), app.preferencias::nombre) {
+                                                alAbrirAjustes(SeccionAjustes.SINCRONIZAR)
+                                            }
+                                        }
+                                    }
                                     AvisoSinLeer(
                                         paradas.filter { p -> deLaVista.any { it.id == p.id } },
                                         deLaVista,

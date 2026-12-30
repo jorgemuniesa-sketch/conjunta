@@ -42,11 +42,11 @@ class TextosInteligentesTest {
             GastoFueraDeLoNormal("broker", dia, "", Categoria.RESTAURANTES, Dinero(30_000), Dinero(2_500), false) to
                 ("Gasto fuera de lo normal" to "300,00\u00A0€ en Restaurantes, desde Trade Republic (Efectivo). Lo normal en Restaurantes son unos 25,00\u00A0€."),
             CargoRepetido("casa", "NETFLIX.COM", Dinero(1_399), listOf(dia, dia, dia), "netflix") to
-                ("Cargo repetido" to "Netflix.com ha cobrado 3 veces 13,99\u00A0€ en Cuenta de casa, el 20\u00A0oct 2026."),
+                ("Cargo repetido" to "Netflix ha cobrado 3 veces 13,99\u00A0€ en Cuenta de casa, el 20\u00A0oct 2026."),
             ReciboMasCaro("casa", dia, "ENDESA ENERGIA RECIBO LUZ", Categoria.HOGAR, Dinero(9_200), Dinero(6_400), true, "endesa energia") to
-                ("Recibo más caro" to "Endesa Energia Recibo Luz ha cobrado 92,00\u00A0€ en Cuenta de casa. Lo normal son unos 64,00\u00A0€ (un 44\u00A0% más)."),
+                ("Recibo más caro" to "Endesa Luz ha cobrado 92,00\u00A0€ en Cuenta de casa. Lo normal son unos 64,00\u00A0€ (un 44\u00A0% más)."),
             ReciboMasCaro("casa", dia, "NETFLIX.COM", Categoria.SUSCRIPCIONES, Dinero(1_399), Dinero(1_299), false, "netflix") to
-                ("Recibo más caro" to "Netflix.com ha cobrado 13,99\u00A0€ en Cuenta de casa. Antes eran 12,99\u00A0€ (1,00\u00A0€ más)."),
+                ("Recibo más caro" to "Netflix ha cobrado 13,99\u00A0€ en Cuenta de casa. Antes eran 12,99\u00A0€ (1,00\u00A0€ más)."),
             SaldoEnNegativo("casa", mes, dia, Dinero(-80_000), Dinero(10_000)) to
                 ("Saldo previsto en negativo" to "Con los recibos que faltan este mes, Cuenta de casa bajaría a -800,00\u00A0€ el 20\u00A0oct 2026."),
             SaldoEnNegativo("casa", mes, dia, Dinero(-3_520), Dinero(-3_520)) to ("Cuenta en negativo" to "Cuenta de casa está en -35,20\u00A0€."),
@@ -74,6 +74,6 @@ class TextosInteligentesTest {
             val todo = textos.titulo(aviso) + textos.texto(aviso) + textos.linea(aviso)
             for (palabra in listOf("aporta", "debe", "le falta", "a la par")) assertFalse(todo, todo.contains(palabra))
         }
-        assertEquals("Cargo repetido: 13,99\u00A0€ en Netflix.com", textos.linea(casos[1].first))
+        assertEquals("Cargo repetido: 13,99\u00A0€ en Netflix", textos.linea(casos[1].first))
     }
 }

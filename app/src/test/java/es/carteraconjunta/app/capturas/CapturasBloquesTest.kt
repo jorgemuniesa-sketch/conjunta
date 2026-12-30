@@ -226,7 +226,7 @@ class CapturasBloquesTest : CapturasBase() {
         escena {
             esperar("Todo lo demás")
             pulsar("Recibos y suscripciones")
-            pulsar("Netflix.com")
+            pulsar("Netflix")
             foto("bloques-recibo", alta = true)
         }
         escena {

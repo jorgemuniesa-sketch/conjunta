@@ -24,10 +24,13 @@ import es.carteraconjunta.core.analisis.CifraDelMes
 import es.carteraconjunta.core.analisis.Destacado
 import es.carteraconjunta.core.analisis.Previsto
 import es.carteraconjunta.core.analisis.PrevisionDelMes
+import es.carteraconjunta.core.analisis.ProximosCargos
 import es.carteraconjunta.core.analisis.SaldoPrevisto
 import es.carteraconjunta.core.modelo.Categoria
 import es.carteraconjunta.core.modelo.Cuenta
 import es.carteraconjunta.core.modelo.EstadoCuenta
+import es.carteraconjunta.core.modelo.Movimiento
+import es.carteraconjunta.core.modelo.OrigenMovimiento
 import es.carteraconjunta.core.modelo.Titular
 import es.carteraconjunta.core.modelo.Vista
 import org.junit.Assert.assertEquals
@@ -302,6 +305,45 @@ class TarjetasDestacadosTest {
         datos = vista(cargos = emptyList())
         hay("No quedan cargos este mes")
         hay("Ingresos por llegar")
+    }
+
+    /** Un alquiler del día 3 y una nómina del 5, de los que ya hay cuatro meses, vistos el [hoy] de diciembre. */
+    private fun finDeAno(hoy: LocalDate, conAlgoEsteMes: Boolean): InicioDeVista {
+        fun mov(fecha: String, centimos: Long, texto: String, categoria: Categoria) = Movimiento(
+            "casa", "$texto-$fecha", LocalDate.parse(fecha), Dinero(centimos), texto, null, OrigenMovimiento.BANCO, categoria, null, null,
+        )
+        val meses = listOf("2026-09", "2026-10", "2026-11", "2026-12")
+        val movimientos = meses.flatMap { m ->
+            listOf(mov("$m-03", -70_000, "ALQUILER INVENTADO", Categoria.VIVIENDA), mov("$m-05", 224_000, "NOMINA EMPRESA INVENTADA SL", Categoria.NOMINA))
+        } + if (conAlgoEsteMes) meses.dropLast(1).map { mov("$it-30", -1_099, "MUSICA INVENTADA", Categoria.SUSCRIPCIONES) } else emptyList()
+        val (prevision, calendario) = ProximosCargos.conCalendario(movimientos, listOf(casa.copy(fechaSaldo = hoy)), Vista.TOTAL, hoy)
+        return InicioDeVista(Vista.TOTAL, prevision, emptyList(), mapOf("casa" to casa), calendario)
+    }
+
+    @Test
+    fun aFinalDeMesSeVeLoDePrimerosDelQueViene() {
+        var datos by mutableStateOf(finDeAno(LocalDate.of(2026, 12, 30), conAlgoEsteMes = true))
+        pantalla.setContent { TemaConjunta { ProximosCargosDeVista(datos) } }
+        hay("Hasta el 31\u00A0dic")
+        hay("Musica Inventada")
+        hay("A primeros de enero")
+        hay("Hasta el 10\u00A0ene")
+        hay("Alquiler Inventado")
+        hay("-700,00\u00A0€")
+        hay("Nomina Empresa Inventada")
+        hay("+2.240,00\u00A0€")
+
+        // Si de este mes ya no queda nada, lo próximo es eso, y lleva el título de la tarjeta.
+        datos = finDeAno(LocalDate.of(2026, 12, 30), conAlgoEsteMes = false)
+        noHay("A primeros de enero")
+        hay("Próximos cargos")
+        hay("Alquiler Inventado")
+        noHay("No quedan cargos este mes")
+
+        // A mitad de mes aún no toca.
+        datos = finDeAno(LocalDate.of(2026, 12, 15), conAlgoEsteMes = false)
+        noHay("Alquiler Inventado")
+        noHay("Próximos cargos")
     }
 
     @Test

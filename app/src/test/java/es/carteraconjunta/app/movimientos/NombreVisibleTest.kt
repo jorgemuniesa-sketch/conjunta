@@ -18,7 +18,17 @@ class NombreVisibleTest {
         assertEquals("Bar la Esquina", NombreVisible.de("PAGO MOVIL EN BAR LA ESQUINA"))
         assertEquals("Amazon", NombreVisible.de("COMPRA INTERNET EN AMAZON.ES"))
         assertEquals("Netflix", NombreVisible.de("PAYPAL *NETFLIX 35314369001"))
-        assertEquals("Vodafone Espana", NombreVisible.de("ADEUDO RECIBO VODAFONE ESPANA SAU 1234567"))
+        assertEquals("Vodafone", NombreVisible.de("ADEUDO RECIBO VODAFONE ESPANA SAU 1234567"))
+    }
+
+    @Test
+    fun unReciboSeLlamaComoSuCompania() {
+        assertEquals("Iberdrola", NombreVisible.de("ENERGIA IBERDROLA CLIENTES S A"))
+        // También si el banco no lo escribe todo en mayúsculas.
+        assertEquals("Iberdrola", NombreVisible.de("Energia Iberdrola Clientes S a"))
+        // Y la sociedad separada se quita de cualquier nombre.
+        assertEquals("Talleres Inventados", NombreVisible.de("TALLERES INVENTADOS S L"))
+        assertEquals("Talleres Inventados", NombreVisible.de("TALLERES INVENTADOS S. L. U."))
     }
 
     @Test
@@ -60,5 +70,8 @@ class NombreVisibleTest {
         // Lo que dice el banco del tipo de comercio no es un nombre: sigue diciendo que se pagó con tarjeta.
         assertEquals("Pago con tarjeta · Gasolineras", NombreVisible.de(m.copy(descripcion = "", mcc = "5541", codigoBanco = "CCRD/POSD")))
         assertEquals("Transferencia enviada · Marta", NombreVisible.de(m.copy(descripcion = "Transferencia enviada · Marta")))
+        // Y también cuando nombra a un grupo de movimientos.
+        assertEquals("Mercadona", NombreVisible.deComercio("Pago con tarjeta · MERCADONA"))
+        assertEquals("Zara Puerto Venecia", NombreVisible.deComercio("COMPRA TARJ. 5402XXXX ZARA PUERTO VENECIA"))
     }
 }

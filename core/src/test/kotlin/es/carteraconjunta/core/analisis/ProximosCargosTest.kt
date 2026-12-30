@@ -446,13 +446,18 @@ class ProximosCargosTest {
     fun elConceptoSeLeeSinReferenciasNiMayusculasDeBanco() {
         assertEquals("Mercadona Avda. Goya", Concepto.legible("COMPRA TARJ. 1234 MERCADONA AVDA. GOYA"))
         assertEquals("Nomina Talleres del Ebro", Concepto.legible("NOMINA TALLERES DEL EBRO SL"))
-        assertEquals("Netflix.com", Concepto.legible("NETFLIX.COM 0915"))
+        assertEquals("Canalinventado.com", Concepto.legible("CANALINVENTADO.COM 0915"))
         assertEquals("Alquiler Vivienda", Concepto.legible("  RECIBO   ALQUILER VIVIENDA "))
         assertEquals("Repsol E.S. Via Hispanidad", Concepto.legible("REPSOL E.S. VIA HISPANIDAD"))
-        assertEquals("Digi Spain Telecom", Concepto.legible("DIGI SPAIN TELECOM"))
+        assertEquals("Digi", Concepto.legible("DIGI SPAIN TELECOM"))
+        assertEquals("Talleres Inventados", Concepto.legible("RECIBO TALLERES INVENTADOS S L"))
+        // Lo que ponen una notificación o el CSV de Trade Republic: de un pago con tarjeta, el comercio.
+        assertEquals("Netflix", Concepto.legible("Pago con tarjeta · NETFLIX.COM"))
+        assertEquals("Gimnasio Inventado", Concepto.legible("Pago con tarjeta · GIMNASIO INVENTADO 12"))
+        assertEquals("Transferencia enviada · Marta Inventada", Concepto.legible("Transferencia enviada · Marta Inventada"))
         assertEquals("Transferencia de Luis Gastos de Casa", Concepto.legible("TRANSFERENCIA DE LUIS GASTOS DE CASA"))
         // Lo que ya viene bien escrito no se toca, y una palabra de arranque sola se queda.
-        assertEquals("Spotify AB", Concepto.legible("Spotify AB"))
+        assertEquals("Musica Inventada AB", Concepto.legible("Musica Inventada AB"))
         assertEquals("Recibo", Concepto.legible("RECIBO"))
         assertEquals("DGT Tasas", Concepto.legible("DGT TASAS 2026"))
         assertEquals("", Concepto.legible("  1234 "))

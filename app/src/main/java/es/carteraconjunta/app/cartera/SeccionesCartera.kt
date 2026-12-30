@@ -282,7 +282,8 @@ internal fun DialogoPersonaCsv(nombre: (Persona) -> String, alCerrar: () -> Unit
 
 /**
  * Lo que hará el CSV con las participaciones de cada ETF que menciona, antes de guardarlo: «antes → después» y si es una
- * partida nueva, un cuadre o nada. Lo que no menciona no se toca. Solo se guarda al confirmarlo.
+ * partida nueva, un cuadre o nada. Lo que no menciona no se toca. Solo se guarda al confirmarlo; con [alSoloConceptos], los
+ * movimientos se completan y los ETF se quedan como están.
  */
 @Composable
 internal fun DialogoConfirmarCsv(
@@ -290,6 +291,7 @@ internal fun DialogoConfirmarCsv(
     nombre: (Persona) -> String,
     nombreFondo: (String?) -> String,
     alCerrar: () -> Unit,
+    alSoloConceptos: () -> Unit,
     alConfirmar: () -> Unit,
 ) {
     val lineas = propuesta.lineas.map { l ->
@@ -303,11 +305,12 @@ internal fun DialogoConfirmarCsv(
     }
     DialogoConfirmar(
         titulo = stringResource(R.string.cartera_csv_confirmar_titulo, nombre(propuesta.persona)),
-        texto = (lineas + stringResource(R.string.cartera_csv_confirmar_resto)).joinToString("\n\n"),
+        texto = (listOf(stringResource(R.string.cartera_csv_confirmar_antes)) + lineas + stringResource(R.string.cartera_csv_confirmar_resto)).joinToString("\n\n"),
         confirmar = stringResource(R.string.cartera_csv_confirmar),
         alConfirmar = alConfirmar,
         cancelar = stringResource(R.string.cancelar),
         alCancelar = alCerrar,
+        otra = stringResource(R.string.cartera_csv_solo_conceptos) to alSoloConceptos,
     )
 }
 

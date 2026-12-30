@@ -231,4 +231,9 @@
     <string name="bancos_permiso">Permiso</string>
     <string name="bancos_permiso_renovar">Toca renovarlo</string>
     <string name="bancos_cuenta_saldo_del">Saldo del %1$s</string>
+    <!-- En Inicio, cuando este móvil no tiene ninguna cuenta de la otra persona: el total no es el de los dos. -->
+    <string name="bancos_falta_el_otro">Faltan las cuentas de %1$s</string>
+    <string name="bancos_falta_el_otro_total">Este total no las lleva.</string>
+    <string name="bancos_falta_el_otro_emparejar">Llegan al emparejar los dos móviles.</string>
+    <string name="bancos_falta_el_otro_sincronizar">Llegan al sincronizar los dos móviles.</string>
 </resources>

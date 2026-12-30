@@ -12,9 +12,11 @@ import java.time.LocalDate
  * Lo que haría importar un CSV de Trade Republic con las participaciones de una persona, antes de guardarlo (ver *CSV de
  * Trade Republic* en docs/PLAN.md): se enseña «antes → después» por ETF y solo se guarda si la persona lo confirma.
  *
- * - Si el CSV empieza en la partida de ese ETF o antes (o no la hay), lo que dice es todo lo que hay: es la nueva partida.
- * - Si empieza después, no trae las compras de antes: lo que había el día anterior a su primera fila más lo que cambian
- *   sus filas es un **cuadre** del día de su última fila, y la partida se queda.
+ * - Si el CSV trae toda la historia de ese ETF, lo que dice es todo lo que hay: es la nueva partida. Eso es si empieza en
+ *   la partida o antes (o no la hay) y suma al menos lo que ya se conocía ([CASI_TODO_POR_CIENTO]).
+ * - Si no, le faltan compras de antes: se pidió desde una fecha cualquiera. Lo que se conocía el día anterior a su primera
+ *   fila (o el de la partida o el último cuadre, si caen dentro) más lo que cambian sus filas desde entonces es un **cuadre** del día de su
+ *   última fila, y la partida se queda. Nunca se borra lo que el CSV no puede saber.
  * - Si la partida es posterior a la última fila del CSV, es un dato más reciente y se queda como está.
  * - Un ETF que el CSV no menciona no se toca: nunca se borra.
  */
@@ -49,6 +51,13 @@ data class PropuestaCsv(
         /** Decimales de un cuadre, como los que se escriben a mano. */
         private const val DECIMALES = 6
 
+        /**
+         * Qué parte de lo que calculaba la app tiene que sumar el CSV para darlo por completo. No se pide todo: las compras
+         * deducidas se estiman con el cierre del día y se desvían un poco.
+         */
+        private val CASI_TODO_POR_CIENTO = BigDecimal("98")
+        private val CIEN = BigDecimal("100")
+
         fun de(
             persona: Persona,
             importacion: ImportacionCsv,
@@ -62,18 +71,22 @@ data class PropuestaCsv(
                 return PropuestaCsv(persona, importacion, emptyList(), emptyList(), emptyList())
             }
             val primera = importacion.todas.filter { it.persona == persona }.minOfOrNull { it.fecha } ?: asOf
-            val cambios = CsvTradeRepublic.cambioDeParticipaciones(persona, importacion.todas)
             val partidas = mutableListOf<Participaciones>()
             val nuevosCuadres = mutableListOf<Cuadre>()
             val lineas = importacion.participaciones.sortedBy { it.isin }.map { nueva ->
                 val tenencia = Tenencia(persona, nueva.isin, partida, compras, cuadres)
                 val antes = tenencia.estado(asOf).participaciones
                 val actual = partida.filter { it.persona == persona && it.isin == nueva.isin }.maxByOrNull { it.aFecha }
+                val completo = (actual == null || !primera.isAfter(actual.aFecha)) &&
+                    nueva.participaciones * CIEN >= antes * CASI_TODO_POR_CIENTO
                 when {
                     actual != null && actual.aFecha.isAfter(asOf) -> Linea(nueva.isin, antes, antes, Modo.SE_QUEDA, actual.aFecha)
-                    actual != null && primera.isAfter(actual.aFecha) -> {
-                        val antesDelCsv = tenencia.estado(primera.minusDays(1)).participaciones
-                        val despues = (antesDelCsv + (cambios[nueva.isin] ?: BigDecimal.ZERO)).max(BigDecimal.ZERO)
+                    !completo -> {
+                        // Desde lo último que se sabe seguro: la víspera del CSV o, si es posterior, la partida o un cuadre.
+                        val seguras = listOfNotNull(actual?.aFecha) + cuadres.filter { it.persona == persona && it.isin == nueva.isin }.map { it.fecha }
+                        val base = seguras.filter { !it.isAfter(asOf) }.plus(primera.minusDays(1)).max()
+                        val cambio = CsvTradeRepublic.cambioDeParticipaciones(persona, importacion.todas.filter { it.isin == nueva.isin && it.fecha.isAfter(base) })
+                        val despues = (tenencia.estado(base).participaciones + (cambio[nueva.isin] ?: BigDecimal.ZERO)).max(BigDecimal.ZERO)
                             .setScale(DECIMALES, RoundingMode.HALF_UP).stripTrailingZeros()
                         nuevosCuadres += Cuadre(persona, nueva.isin, asOf, despues, null)
                         Linea(nueva.isin, antes, despues, Modo.CUADRE, asOf)

@@ -84,4 +84,35 @@ class PropuestaCsvTest {
         assertEquals(0, BigDecimal.ZERO.compareTo(p.lineas.single().antes))
         assertTrue(p.lineas.single().cambia)
     }
+
+    /** Lo más corriente al exportar: se eligen los últimos meses, y la partida cae dentro. */
+    @Test
+    fun unCsvDeLosUltimosMesesNoBorraLoQueHabiaAntes() {
+        val texto = archivo(
+            "2026-10-05T07:30:00Z,2026-10-05,TRADING,BUY,IE00B4L5Y983,0.4,-32.00,,t-1",
+            "2026-10-12T07:30:00Z,2026-10-12,TRADING,BUY,IE00B4L5Y983,0.4,-32.00,,t-2",
+            "2026-10-19T07:30:00Z,2026-10-19,TRADING,BUY,IE00B4L5Y983,0.39,-32.00,,t-3",
+        )
+        // La partida del 15 ya llevaba las del 5 y el 12: solo se suma la del 19. Antes proponía pasar de 10 a 1,19.
+        val p = proponer(texto)
+        assertTrue(p.partidas.isEmpty())
+        assertEquals(0, num("10.39").compareTo(p.cuadres.single().participaciones))
+        assertEquals(Modo.CUADRE, p.lineas.single().modo)
+
+        // Sin partida, con lo que la app había deducido de antes.
+        val compras = listOf(compra("m1", "2026-09-07", "400.00", WORLD, "5"), compra("m2", "2026-10-05", "32.00", WORLD, "0.41"))
+        val sinPartida = proponer(texto, partida = emptyList(), compras = compras)
+        assertEquals(0, num("6.19").compareTo(sinPartida.cuadres.single().participaciones))
+
+        // Con un cuadre dentro, se cuenta desde el cuadre.
+        val cuadre = Datos.cuadre(WORLD, "2026-10-17", "10.8")
+        val conCuadre = PropuestaCsv.de(Persona.P1, CsvTradeRepublic.importar(texto, Persona.P1, emptyList()), partidaLuis, emptyList(), listOf(cuadre))
+        assertEquals(0, num("11.19").compareTo(conCuadre.cuadres.single().participaciones))
+    }
+
+    @Test
+    fun venderloTodoDejaCeroAunqueElCsvNoTraigaLasCompras() {
+        val texto = archivo("2026-10-19T07:30:00Z,2026-10-19,TRADING,SELL,IE00B4L5Y983,-10,900.00,-1.00,t-1")
+        assertEquals(0, BigDecimal.ZERO.compareTo(proponer(texto).cuadres.single().participaciones))
+    }
 }

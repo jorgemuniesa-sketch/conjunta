@@ -195,7 +195,8 @@ internal fun OperacionCsv.aFila(importacion: String, ahora: Long, origen: String
     amountCents = importe.centimos,
     feeCents = comision.centimos,
     taxCents = impuesto.centimos,
-    description = descripcion,
+    // Lo que dice de qué es, aunque solo lo traiga en otra columna: con ello se completan los movimientos que lleguen después.
+    description = descripcion ?: contraparte ?: nombre,
     importId = importacion,
     actualizadoEn = ahora,
     origen = origen,

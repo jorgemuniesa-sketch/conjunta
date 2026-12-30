@@ -4,4 +4,9 @@
     <style name="Tema.Conjunta" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/fondo_ventana</item>
     </style>
+
+    <!-- La actividad que recibe un CSV compartido: lo lee y abre la app, sin enseñar ninguna ventana suya. -->
+    <style name="Tema.Conjunta.SinVentana" parent="android:Theme.Translucent.NoTitleBar">
+        <item name="android:windowAnimationStyle">@null</item>
+    </style>
 </resources>

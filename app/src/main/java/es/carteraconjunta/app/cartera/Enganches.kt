@@ -66,6 +66,14 @@ object Inversiones {
             app.inversiones.recalcular()
         }
     }
+
+    /**
+     * Pone el concepto que dice el CSV de Trade Republic ya importado a los movimientos que el banco ha apuntado después.
+     * Lo llama `Categorizacion.recalcular`, antes de recategorizar.
+     */
+    suspend fun completarConCsv(app: AppConjunta) {
+        runCatching { app.importadorCsv.completarConLoImportado() }
+    }
 }
 
 /**
