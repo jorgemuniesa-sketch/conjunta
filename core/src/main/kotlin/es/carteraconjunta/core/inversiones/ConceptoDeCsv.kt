@@ -36,7 +36,9 @@ object ConceptoDeCsv {
             return listOfNotNull(if (tipo == TipoNotificacion.INGRESO) "Bizum recibido" else "Bizum enviado", nombre, referencia(op))
                 .joinToString(SEPARADOR).take(ConceptoDeNotificacion.MAX)
         }
-        if (tipo == null || (transferencia && nombre == null)) return textoSuelto(op)
+        // Una transferencia de la que solo se dice la cuenta («Incoming transfer from ES91…») es una transferencia, sin más.
+        val soloCuenta = transferencia && nombre == null && op.descripcion?.let(::enLaFrase)?.second != null
+        if (tipo == null || (transferencia && nombre == null && !soloCuenta)) return textoSuelto(op)
         val deValores = op.isin != null && op.participaciones != null
         val concepto = ConceptoDeNotificacion.de(
             NotificacionLeida(
@@ -64,7 +66,7 @@ object ConceptoDeCsv {
     /** El IBAN de la otra cuenta, en grupos de cuatro como lo guarda la app: el de su columna o el que va en la frase. */
     fun cuentaOtraParte(op: OperacionCsv): String? =
         op.cuentaContraparte?.let(NormalizarMovimientos::iban)
-            ?: op.descripcion?.let { TRANSFERENCIA.find(it) }?.groupValues?.get(2)?.let(NormalizarMovimientos::iban)
+            ?: op.descripcion?.let { enLaFrase(it)?.second }?.let(NormalizarMovimientos::iban)
 
     /** Qué operación es la fila, como lo diría su notificación; null si no se conoce. */
     internal fun tipoDe(op: OperacionCsv): TipoNotificacion? {
@@ -99,7 +101,14 @@ object ConceptoDeCsv {
 
     /** La persona o empresa de una transferencia: la de su columna o la de la frase, nunca un número de cuenta. */
     private fun quien(op: OperacionCsv): String? =
-        limpio(op.contraparte) ?: limpio(op.nombre) ?: op.descripcion?.let { TRANSFERENCIA.find(it) }?.groupValues?.get(1)?.let(::limpio)
+        limpio(op.contraparte) ?: limpio(op.nombre) ?: op.descripcion?.let { enLaFrase(it)?.first }
+
+    /** El nombre y la cuenta que dice la frase de una transferencia; la cuenta puede ir detrás entre paréntesis o delante. */
+    private fun enLaFrase(descripcion: String): Pair<String?, String?>? {
+        val (nombre, detras) = TRANSFERENCIA.find(descripcion)?.destructured ?: return null
+        val delante = nombre.substringBefore(' ').takeIf { NormalizarMovimientos.iban(it) != null }
+        return limpio(if (delante != null) nombre.removePrefix(delante) else nombre) to (detras.ifEmpty { null } ?: delante)
+    }
 
     /** Lo escrito en la transferencia, si no repite lo que ya se dice. */
     private fun referencia(op: OperacionCsv): String? =
@@ -120,6 +129,6 @@ object ConceptoDeCsv {
     private val TIPOS_PLAN = listOf("SAVINGS", "SAVING_PLAN", "SPARPLAN")
     private val TEXTOS_PLAN = listOf("savings plan", "sparplan", "plan de inversion", "plan de ahorro")
 
-    /** «Outgoing transfer for Marta Inventada (ES91…)», «Incoming transfer from …»: el nombre y, si viene, el IBAN. */
-    private val TRANSFERENCIA = Regex("(?i)\\btransfer\\s+(?:for|to|from)\\s+(.+?)\\s*(?:\\(([A-Z]{2}[0-9]{2}[A-Z0-9 ]{8,40})\\))?\\s*$")
+    /** «Outgoing transfer for Marta Inventada (ES91…)», «Incoming transfer from …», «Bizum to …»: el nombre y, si viene, el IBAN. */
+    private val TRANSFERENCIA = Regex("(?i)\\b(?:transfer|bizum)\\s+(?:for|to|from|a|de|para)\\s+(.+?)\\s*(?:\\(([A-Z]{2}[0-9]{2}[A-Z0-9 ]{8,40})\\))?\\s*$")
 }

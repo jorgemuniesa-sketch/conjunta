@@ -78,8 +78,8 @@
         </activity>
         <!-- fin: bancos -->
 
-        <!-- inicio: cartera (recibe el CSV de Trade Republic que se comparte con la app; solo lo cambia ese módulo) -->
-        <!-- Sale en «Compartir» y en «Abrir con» para un archivo CSV. No enseña ni guarda nada: abre la app, que pide el
+        <!-- inicio: cartera (recibe el extracto en PDF o el CSV de Trade Republic que se comparte con la app; solo lo cambia ese módulo) -->
+        <!-- Sale en «Compartir» y en «Abrir con» para un PDF o un CSV. No enseña ni guarda nada: abre la app, que pide el
              desbloqueo y pregunta de quién es. Sin text/plain, para no salir al compartir cualquier texto o enlace. -->
         <activity
             android:name=".cartera.CompartirCsvActivity"
@@ -89,7 +89,9 @@
             android:theme="@style/Tema.Conjunta.SinVentana">
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
                 <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="application/pdf" />
                 <data android:mimeType="text/csv" />
                 <data android:mimeType="text/comma-separated-values" />
                 <data android:mimeType="application/csv" />
@@ -99,6 +101,9 @@
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
+                <data
+                    android:mimeType="application/pdf"
+                    android:scheme="content" />
                 <data
                     android:mimeType="text/csv"
                     android:scheme="content" />

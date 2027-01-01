@@ -7,7 +7,10 @@ import es.carteraconjunta.core.Persona
 import es.carteraconjunta.core.inversiones.ComprasAutomaticas
 import es.carteraconjunta.core.inversiones.CompletarConCsv
 import es.carteraconjunta.core.inversiones.CsvTradeRepublic
+import es.carteraconjunta.core.inversiones.ExtractoTradeRepublic
 import es.carteraconjunta.core.inversiones.FilaEfectivo
+import es.carteraconjunta.core.inversiones.LecturaExtracto
+import es.carteraconjunta.core.inversiones.OperacionCsv
 import es.carteraconjunta.core.inversiones.PropuestaCsv
 import java.time.LocalDate
 import java.util.UUID
@@ -22,8 +25,10 @@ data class ResumenImportacion(
     val asOf: LocalDate?,
     /** Movimientos de Trade Republic que no tenían texto y ya lo tienen. */
     val movimientosCompletados: Int,
-    /** Los que siguen sin él: son de fechas que el CSV no trae. */
+    /** Los que siguen sin él: son de fechas que el archivo no trae. */
     val sinConcepto: Int,
+    /** De un extracto en PDF: si sus filas suman justo lo que dice su saldo. null si no lo dice, o si es un CSV. */
+    val cuadra: Boolean? = null,
 )
 
 /**
@@ -32,6 +37,9 @@ data class ResumenImportacion(
  * [guardar], cuando la persona lo confirma, guarda las filas nuevas en `tr_trades` y la importación en `imports`, la
  * partida o los cuadres, y completa los movimientos de su cuenta de Trade Republic ([CompletarConCsv]). Un ETF que el CSV
  * no menciona no se toca. Importar el mismo archivo dos veces no añade ni cambia nada.
+ *
+ * El extracto de cuenta en PDF ([guardarExtractos]) entra en la misma tabla y pone los mismos conceptos, pero nunca toca las
+ * participaciones: no hay nada que confirmar.
  *
  * El banco puede apuntar un pago días después de que salga en el CSV: [completarConLoImportado] vuelve a mirar en cada
  * recálculo las filas ya guardadas, para que ese movimiento también tenga su concepto sin importar nada otra vez.
@@ -43,9 +51,13 @@ class ImportadorCsv(private val db: BaseDatos, private val origen: () -> String,
     /** Lo leído de un archivo, listo para confirmar. */
     class Preparada(val propuesta: PropuestaCsv, val nombreArchivo: String)
 
+    /** Un extracto en PDF ya leído. */
+    class Extracto(val nombreArchivo: String, val lectura: LecturaExtracto)
+
     /** @throws IllegalArgumentException si el archivo no parece un CSV de Trade Republic (mensaje sin datos). */
     suspend fun preparar(texto: String, persona: Persona, nombreArchivo: String): Preparada {
-        val anteriores = dao.operacionesCsv(persona.id).mapNotNull { it.aModelo() }
+        // Las compras de un extracto en PDF no cuentan: vienen también en el CSV, y dos veces serían el doble de ETF.
+        val anteriores = dao.operacionesCsv(persona.id).mapNotNull { it.aModelo() }.filterNot(ExtractoTradeRepublic::esDeExtracto)
         val r = CsvTradeRepublic.importar(texto, persona, anteriores)
         val propuesta = PropuestaCsv.de(
             persona,
@@ -71,17 +83,7 @@ class ImportadorCsv(private val db: BaseDatos, private val origen: () -> String,
         val ya = dao.operacionesCsv(persona.id).mapTo(HashSet()) { it.transactionId }
         val nuevas = r.nuevas.filter { it.transactionId !in ya && !(soloConceptos && it.isin != null && (it.esCompra || it.esVenta)) }
 
-        if (nuevas.isNotEmpty()) {
-            val id = UUID.randomUUID().toString()
-            dao.guardarOperacionesCsv(nuevas.map { it.aFila(id, t, o) })
-            dao.guardarImportacion(
-                ImportacionE(
-                    id = id, person = persona.id, filename = preparada.nombreArchivo.take(MAX_NOMBRE), rows = nuevas.size,
-                    firstDate = r.primeraFecha?.toString(), lastDate = r.ultimaFecha?.toString(), importedAt = t,
-                    actualizadoEn = t, origen = o,
-                ),
-            )
-        }
+        guardarFilas(persona, preparada.nombreArchivo, nuevas, r.primeraFecha, r.ultimaFecha, t, o)
 
         // La partida de los ETF que el CSV cuenta desde el principio. Sale de todas las filas de `tr_trades` (las de
         // antes y las nuevas) en un orden que solo usa lo que se guarda (CsvTradeRepublic.ORDEN), así que da lo mismo en
@@ -109,6 +111,53 @@ class ImportadorCsv(private val db: BaseDatos, private val origen: () -> String,
         )
     }
 
+    /**
+     * Guarda uno o varios extractos en PDF de una persona y completa sus movimientos. Pueden pisarse entre ellos y con lo ya
+     * importado: la misma fila lleva siempre el mismo identificador. Los ETF se quedan como están; sus compras, que ya se
+     * deducen de los movimientos, se quedan con las participaciones exactas que dice el concepto.
+     */
+    suspend fun guardarExtractos(persona: Persona, extractos: List<Extracto>): ResumenImportacion = db.withTransaction {
+        val t = ahora()
+        val o = origen()
+        val previas = dao.operacionesCsv(persona.id)
+        val ya = previas.mapTo(HashSet()) { it.transactionId }
+        var nuevas = 0
+        for (e in extractos) {
+            val filas = e.lectura.operaciones
+            val suyas = filas.filter { ya.add(it.transactionId) }
+            guardarFilas(persona, e.nombreArchivo, suyas, filas.minOfOrNull { it.fecha }, filas.maxOfOrNull { it.fecha }, t, o)
+            nuevas += suyas.size
+        }
+        val todas = extractos.flatMap { it.lectura.operaciones }.distinctBy { it.transactionId }
+        // Lo importado antes también se mira, para que un pago no ponga su nombre a otro del mismo importe.
+        val conLasDeAntes = (todas + previas.mapNotNull { it.aModelo() }).distinctBy { it.transactionId }
+        val completados = completarMovimientos(persona, CsvTradeRepublic.filasEfectivo(ExtractoTradeRepublic.sinRepetir(conLasDeAntes)), t, o)
+        val cuadran = extractos.map { it.lectura.cuadra }
+        ResumenImportacion(
+            nuevas = nuevas,
+            repetidas = extractos.sumOf { it.lectura.operaciones.size } - nuevas,
+            ignoradas = extractos.sumOf { it.lectura.ignoradas },
+            etf = 0,
+            asOf = todas.maxOfOrNull { it.fecha },
+            movimientosCompletados = completados,
+            sinConcepto = dao.cuantosSinConcepto(cuentasDe(persona)),
+            cuadra = if (false in cuadran) false else true.takeIf { null !in cuadran },
+        )
+    }
+
+    /** Las filas nuevas de un archivo y su importación; sin ninguna nueva no apunta nada. */
+    private suspend fun guardarFilas(persona: Persona, archivo: String, nuevas: List<OperacionCsv>, primera: LocalDate?, ultima: LocalDate?, t: Long, o: String) {
+        if (nuevas.isEmpty()) return
+        val id = UUID.randomUUID().toString()
+        dao.guardarOperacionesCsv(nuevas.map { it.aFila(id, t, o) })
+        dao.guardarImportacion(
+            ImportacionE(
+                id = id, person = persona.id, filename = archivo.take(MAX_NOMBRE), rows = nuevas.size,
+                firstDate = primera?.toString(), lastDate = ultima?.toString(), importedAt = t, actualizadoEn = t, origen = o,
+            ),
+        )
+    }
+
     /** Prepara y guarda sin preguntar: para las pruebas y lo que no tiene pantalla. */
     suspend fun importar(texto: String, persona: Persona, nombreArchivo: String): ResumenImportacion =
         guardar(preparar(texto, persona, nombreArchivo))
@@ -120,7 +169,7 @@ class ImportadorCsv(private val db: BaseDatos, private val origen: () -> String,
     suspend fun completarConLoImportado(): Int = db.withTransaction {
         Persona.entries.sumOf { persona ->
             if (dao.cuantosSinConcepto(cuentasDe(persona)) == 0) return@sumOf 0
-            val filas = CsvTradeRepublic.filasEfectivo(dao.operacionesCsv(persona.id).mapNotNull { it.aModelo() })
+            val filas = CsvTradeRepublic.filasEfectivo(ExtractoTradeRepublic.sinRepetir(dao.operacionesCsv(persona.id).mapNotNull { it.aModelo() }))
             completarMovimientos(persona, filas, ahora(), origen())
         }
     }
@@ -149,7 +198,10 @@ class ImportadorCsv(private val db: BaseDatos, private val origen: () -> String,
     companion object {
         const val MAX_NOMBRE = 120
 
-        /** Un CSV de Trade Republic de varios años ocupa unos cientos de KB; más de esto no se lee. */
+        /** Un CSV o un extracto de Trade Republic de varios años ocupa unos cientos de KB; más de esto no se lee. */
         const val TAMANO_MAXIMO = 10 * 1024 * 1024
+
+        /** Cuántos archivos se leen de una vez: los extractos de dos años, mes a mes. */
+        const val MAX_ARCHIVOS = 24
     }
 }

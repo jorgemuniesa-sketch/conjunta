@@ -2,8 +2,10 @@ package es.carteraconjunta.app.cartera
 
 import es.carteraconjunta.app.cartera.BaseDePrueba.Companion.WORLD
 import es.carteraconjunta.core.Persona
+import es.carteraconjunta.core.inversiones.ExtractoTradeRepublic
 import es.carteraconjunta.core.modelo.OrigenParticipaciones
 import es.carteraconjunta.core.modelo.Participaciones
+import es.carteraconjunta.core.pdf.LectorPdf
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -12,6 +14,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.io.File
 import java.math.BigDecimal
 import java.time.LocalDate
 
@@ -214,5 +217,58 @@ class ImportadorCsvTest {
         val error = runCatching { importador.importar("fecha;importe\n2026-01-01;3", Persona.P1, "otro.csv") }.exceptionOrNull()
         assertTrue(error is IllegalArgumentException)
         assertEquals(0, base.contar("imports"))
+    }
+
+    // --- El extracto en PDF ---
+
+    private fun extracto(nombre: String, persona: Persona = Persona.P1) = ImportadorCsv.Extracto(
+        "$nombre.pdf",
+        ExtractoTradeRepublic.leer(LectorPdf.leer(File("../core/src/test/resources/extracto/$nombre.pdf").readBytes()), persona),
+    )
+
+    @Test
+    fun elExtractoPoneLosConceptosYNuncaTocaLosEtf() = runTest {
+        base.cuenta("tr-p1", "p1")
+        base.movimiento("tr-p1", "pan", "2026-10-02", -640)
+        val leido = extracto("chromium-comprimido")
+        val delPlan = leido.lectura.operaciones.single { it.isin == WORLD.isin }
+        base.movimiento("tr-p1", "plan", delPlan.fecha.toString(), delPlan.importe.centimos)
+
+        // El mismo dos veces, hecho con dos programas: ninguna fila se repite.
+        val r = importador.guardarExtractos(Persona.P1, listOf(leido, extracto("wkhtmltopdf")))
+        assertEquals(listOf(33, 33, 0, 0), listOf(r.nuevas, r.repetidas, r.ignoradas, r.etf))
+        assertEquals(true, r.cuadra)
+        assertEquals(1, base.contar("imports"))
+        assertEquals(0, base.contar("holdings"))
+        assertEquals(0, base.contar("share_checks"))
+        val textos = base.db.cartera().movimientosDe(listOf("tr-p1")).associate { it.id to it.description }
+        assertEquals("Pago con tarjeta · PANADERIA INVENTADA", textos["pan"])
+        assertTrue(textos.getValue("plan").startsWith("Plan de inversión · ${WORLD.isin}"))
+
+        val otraVez = importador.guardarExtractos(Persona.P1, listOf(leido))
+        assertEquals(listOf(0, 33, 0), listOf(otraVez.nuevas, otraVez.repetidas, otraVez.movimientosCompletados))
+        assertEquals(1, base.contar("imports"))
+    }
+
+    /** Las compras del extracto también están en el CSV: contarlas dos veces daría el doble de participaciones. */
+    @Test
+    fun unCsvDespuesDelExtractoNoCuentaSusCompras() = runTest {
+        importador.guardarExtractos(Persona.P1, listOf(extracto("chromium-comprimido")))
+        importador.importar(csv, Persona.P1, "export.csv")
+        val world = base.db.cartera().participaciones().mapNotNull { it.aModelo() }.single()
+        assertEquals(0, BigDecimal("0.9").compareTo(world.participaciones))
+        assertEquals(LocalDate.parse("2026-09-15"), world.aFecha)
+    }
+
+    /** El banco apunta el pago después de importar: su concepto sale de las filas guardadas, con la cuenta de la otra parte. */
+    @Test
+    fun loQueLlegaDespuesDelExtractoTambienTieneSuConcepto() = runTest {
+        importador.guardarExtractos(Persona.P1, listOf(extracto("chromium-comprimido")))
+        base.cuenta("tr-p1", "p1")
+        base.movimiento("tr-p1", "m", "2026-10-02", -30_000)
+        assertEquals(1, importador.completarConLoImportado())
+        val m = base.db.cartera().movimientosDe(listOf("tr-p1")).single()
+        assertEquals("Transferencia enviada · Marta Inventada" to "ES91 2100 0418 4502 0005 1332", m.description to m.counterpartyAccount)
+        assertEquals(0, importador.completarConLoImportado())
     }
 }

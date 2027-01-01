@@ -33,7 +33,8 @@ Varios agentes pueden trabajar a la vez, cada uno en su worktree y su rama, y so
 | `core/.../precios/` | Cliente de EODHD, festivos de Xetra y precios |
 | `core/.../categorias/` | Categorías, traspasos, inversión, devoluciones (también el Bizum que entra), totales y vistas; el comercio, la compañía (`Marcas`) y el concepto de un movimiento; el porqué de una categoría y lo que cambia una regla nueva |
 | `core/.../analisis/` | Análisis del mes, de dónde sale cada cifra, por revisar y resumen del año; próximos cargos, recibos y destacados de Inicio |
-| `core/.../inversiones/` | Compras automáticas, detección de planes, cuadres con Trade Republic (`Tenencia`), valoración, cómo va la bolsa (`Mercado`), coste anual, proyección y CSV de Trade Republic |
+| `core/.../inversiones/` | Compras automáticas, detección de planes, cuadres con Trade Republic (`Tenencia`), valoración, cómo va la bolsa (`Mercado`), coste anual, proyección, y el CSV y el extracto en PDF de Trade Republic |
+| `core/.../pdf/` | Leer el texto de un PDF y dónde está cada palabra, sin dependencias; lo usa `inversiones` para el extracto |
 | `core/.../objetivos/` | Objetivos de ahorro: progreso, plazo, ritmo y formulario |
 | `core/.../pareja/` | La cuenta conjunta en bruto: lo que entra, sale y queda, por mes y por categoría (nada de quién aporta) |
 | `core/.../patrimonio/` | Patrimonio de cada vista: hoy, semana a semana y por partes |
@@ -49,7 +50,7 @@ En la app, igual, un paquete por módulo bajo `app/src/main/java/es/carteraconju
 | --- | --- | --- |
 | `bancos/` | 5, 6 y versión 2 | «Cuentas» de Inicio, lista de cuentas, pantalla de una cuenta, conexión, vuelta del banco, sesiones, lecturas automáticas |
 | `movimientos/`, `analisis/`, `presupuestos/`, `buscador/` | 8, 10 y versión 2 | Pestaña Movimientos, análisis del mes y del año, presupuestos, buscador, categorías, palabras clave, detalle de un movimiento, reglas con un comercio, por revisar y «Este mes» de Inicio |
-| `cartera/` | 4, 9, 10 y versión 2 | Pestañas Inicio (panel) y Cartera, pantalla de un ETF, precios, compras automáticas, planes detectados, cuadrar con Trade Republic, «Cómo va la bolsa», CSV (también el que se comparte con la app), fotos |
+| `cartera/` | 4, 9, 10 y versión 2 | Pestañas Inicio (panel) y Cartera, pantalla de un ETF, precios, compras automáticas, planes detectados, cuadrar con Trade Republic, «Cómo va la bolsa», CSV y extracto en PDF (también los que se comparten con la app), fotos |
 | `destacados/` | Versión 2 y 3 | «Destacado» y «Próximos cargos» de Inicio y la pantalla «Recibos y suscripciones» |
 | `pareja/` | Versión 2 y 3 | «Cuenta conjunta» de Inicio y su pantalla, con las cifras en bruto (`pair_settings` se queda sin usar) |
 | `patrimonio/` | Versión 3 | Pantalla «Vuestro patrimonio», que se abre desde la frase del patrimonio de Inicio |
@@ -84,9 +85,9 @@ En la nube no hay acceso a Maven ni al SDK de Android, y los minutos de GitHub A
 
 ## Estructura
 
-- `core/`: Kotlin puro. Modelos, reglas de dinero y categorías, valoración, lector del CSV de Trade Republic y clientes de Enable Banking y EODHD. Pruebas con JUnit y respuestas grabadas.
+- `core/`: Kotlin puro. Modelos, reglas de dinero y categorías, valoración, lectores del CSV y del extracto en PDF de Trade Republic y clientes de Enable Banking y EODHD. Pruebas con JUnit y respuestas grabadas.
 - `app/`: la app Android. Interfaz en Compose, Room, WorkManager, almacén de secretos con Keystore, bloqueo con huella y sincronización con Nearby Connections.
-- `herramientas/`: guiones para compilar sin conexión (ver arriba).
+- `herramientas/`: guiones para compilar sin conexión (ver arriba), para dibujar los iconos (`diseno/`) y para hacer los extractos inventados de las pruebas (`extracto-de-prueba.py`).
 - `.github/workflows/`: CI en cada PR y publicación de la APK firmada en cada fusión a `main`. Si un paso falla, `.github/scripts/resumen_fallo.py` deja los errores como anotaciones del PR.
 
 ## Notas técnicas

@@ -1,6 +1,7 @@
 package es.carteraconjunta.app.capturas
 
 import es.carteraconjunta.app.AppConjunta
+import es.carteraconjunta.app.cartera.ArchivoElegido
 import es.carteraconjunta.app.cartera.PeticionCsv
 import es.carteraconjunta.app.cartera.importacionCsv
 import es.carteraconjunta.app.datos.db.MovimientoE
@@ -53,8 +54,8 @@ class CapturasVersion54Test : CapturasBase() {
         }
         escena {
             esperar("Dinero en las cuentas")
-            app.importacionCsv.peticion.value = PeticionCsv.Recibido("transacciones.csv", csv())
-            esperar("¿De quién es el CSV?")
+            app.importacionCsv.peticion.value = PeticionCsv.Recibido(listOf(ArchivoElegido("transacciones.csv", csv().toByteArray())))
+            esperar("¿De quién es el extracto?")
             foto("v54-csv-de-quien")
             pulsar("Cancelar")
         }
@@ -67,8 +68,8 @@ class CapturasVersion54Test : CapturasBase() {
         pagosSinConcepto()
         escena {
             pestana("Movimientos")
-            app.importacionCsv.peticion.value = PeticionCsv.Recibido("transacciones.csv", csv())
-            esperar("¿De quién es el CSV?")
+            app.importacionCsv.peticion.value = PeticionCsv.Recibido(listOf(ArchivoElegido("transacciones.csv", csv().toByteArray())))
+            esperar("¿De quién es el extracto?")
             // El primero es el de la vista, que está debajo.
             pulsar("Luis", indice = 1)
             esperar("¿Importar el CSV de Luis?")

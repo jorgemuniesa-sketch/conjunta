@@ -94,7 +94,7 @@ class ConceptoEnPantallaTest {
         esperar("Pago con tarjeta · MERCADONA")
         pantalla.onNodeWithText("Poner").performClick()
         // Queda como si se hubiera emparejado sola: su concepto, de dónde salió y su categoría.
-        esperar("Según la notificación de Trade Republic del ${Formato.fechaCorta(hoy.minusDays(8))}, 13:42")
+        esperar("Según la notificación de Trade Republic del ${Formato.fecha(hoy.minusDays(8), hoy)}, 13:42")
         esperar("Supermercado")
         assertEquals("Pago con tarjeta · MERCADONA", runBlocking { app.db.bancos().movimientos(TR_ANA, listOf("h:pago")) }.single().description)
         assertTrue(app.notificaciones.capturas.value.entendidas.isEmpty())
