@@ -40,11 +40,11 @@ jobs:
           persist-credentials: false
           # El commit de prueba de la fusión y sus dos padres: así se sabe qué cambia el PR sin preguntar a la API.
           fetch-depth: 2
-      - uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: 17
-      - uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6 # v6.4.0
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
       # Las versiones de Android que Robolectric descarga la primera vez (cientos de MB), guardadas aparte.
       - name: Clave de la caché de Robolectric
         id: robolectric
@@ -113,11 +113,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: bash .github/scripts/ya_probado.sh
-      - uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: 17
-      - uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6 # v6.4.0
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         with:
           # Sin pruebas, la limpieza quitaría de la caché lo que solo usan pruebas y lint, y los PR lo volverían a bajar.
           cache-cleanup: ${{ steps.probado.outputs.probado == 'si' && 'never' || 'on-success' }}
