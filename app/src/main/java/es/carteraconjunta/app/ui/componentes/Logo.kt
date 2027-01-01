@@ -11,11 +11,13 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.vector.PathParser
@@ -23,63 +25,69 @@ import androidx.compose.ui.unit.Dp
 import es.carteraconjunta.app.ui.Movimiento
 
 /*
- * El logo: una cartera de la que salen tres tarjetas, que son también las barras de un gráfico que sube. La de cada persona
- * en su color y, la más alta, en el de lo que es de los dos. Los números son los de `herramientas/diseno/icono_app.py`, que
- * genera el icono de la app, en su rejilla de 108.
+ * El logo: dos anillos enlazados, uno por persona y cada uno de su color. Los trazados y los números son los que dice
+ * `herramientas/diseno/icono_app.py`, que genera el icono de la app, en su rejilla de 108.
  */
 
-private class Tarjeta(val x: Float, val arriba: Float, val claro: Color, val fuerte: Color)
+/** Un anillo: su [trazado], dónde está su centro y [corte], el ángulo por el que pasa por debajo del otro. */
+private class Anillo(val trazado: String, val x: Float, val corte: Float, val claro: Color, val fuerte: Color)
 
-private val TARJETAS = listOf(
-    Tarjeta(31.2f, 46.5f, Color(0xFFD3ECFF), Color(0xFF5FB2FF)),
-    Tarjeta(47f, 36.5f, Color(0xFFFFD2BA), Color(0xFFFF8453)),
-    Tarjeta(62.8f, 26f, Color(0xFFFFF3AE), Color(0xFFF9C22E)),
+private val ANILLOS = listOf(
+    Anillo(
+        "M52.51,72.87A21.6,21.6 0 1,1 60.72,64.78" +
+            "A12,12 0 0,1 54.85,58.44A13.6,13.6 0 1,0 46.64,66.78A23.2,23.2 0 0,0 52.51,72.87z",
+        42f, 48f, Color(0xFFBFE3FF), Color(0xFF4AA6FF),
+    ),
+    Anillo(
+        "M55.49,35.13A21.6,21.6 0 1,1 47.28,43.22" +
+            "A12,12 0 0,1 53.15,49.56A13.6,13.6 0 1,0 61.36,41.22A23.2,23.2 0 0,0 55.49,35.13z",
+        66f, 228f, Color(0xFFFFD0B5), Color(0xFFFF7A45),
+    ),
 )
-private const val ANCHO = 14f
-private const val RADIO = 5.2f
+private const val GIRO = -38f
+private const val MEDIO = 54f
 
-/** Hasta donde bajan por detrás de la cartera; escondidas del todo, su borde de arriba está aquí. */
-private const val PIE = 74f
-private const val ESCONDIDA = 66f
-private const val CARTERA =
-    "M26.5,65.4C26.5,62.8 28.3,60.9 30.9,60.7C46.5,59.6 60,57.2 75.4,51.6C78.6,50.4 81.5,52.4 81.5,55.8V71" +
-        "C81.5,77.6 77.6,81.5 71,81.5H37C30.4,81.5 26.5,77.6 26.5,71z"
-private const val CIERRE = "M81.5,61.3H71.6a6,6 0,0 0,0 12h9.9z"
-private val VIOLETA_CLARO = Color(0xFFA070FF)
-private val VIOLETA = Color(0xFF4E1CD6)
+/** Hasta dónde va la luz de cada anillo desde su centro. */
+private const val LUZ = 15.12f
+private val VIOLETA_CLARO = Color(0xFF9A68FF)
+private val VIOLETA = Color(0xFF4A18D0)
 
 /** De la rejilla de 108 se ve el centro, como en el icono del móvil. */
 private const val VISIBLE = 72f
 private const val MARGEN = 18f
 
 /**
- * El icono de la app en grande, de [lado] por [lado]. Con [animado], las tarjetas salen de la cartera una detrás de otra: es
- * el único momento de la app que se mueve sin que nadie toque nada. Con las animaciones del móvil quitadas ya están fuera.
+ * El icono de la app en grande, de [lado] por [lado]. Con [animado], se dibuja un anillo y después el otro, que se enlaza con
+ * él: es el único momento de la app que se mueve sin que nadie toque nada. Con las animaciones del móvil quitadas ya están.
  */
 @Composable
 fun LogoConjunta(lado: Dp, modifier: Modifier = Modifier, animado: Boolean = false) {
     val quieto = !animado || animacionesReducidas()
-    val fuera = remember { TARJETAS.map { Animatable(if (quieto) 1f else 0f) } }
-    fuera.forEachIndexed { i, tarjeta ->
-        LaunchedEffect(Unit) { tarjeta.animateTo(1f, tween(Movimiento.LARGO, delayMillis = 160 + i * 110, easing = Movimiento.Llegada)) }
+    val vueltas = remember { ANILLOS.map { Animatable(if (quieto) 1f else 0f) } }
+    vueltas.forEachIndexed { i, vuelta ->
+        LaunchedEffect(Unit) { vuelta.animateTo(1f, tween(2 * Movimiento.LARGO, delayMillis = 140 + i * 260, easing = Movimiento.Llegada)) }
     }
-    val cartera = remember { PathParser().parsePathString(CARTERA).toPath() }
-    val cierre = remember { PathParser().parsePathString(CIERRE).toPath() }
+    val trazados = remember { ANILLOS.map { PathParser().parsePathString(it.trazado).toPath() } }
     Canvas(modifier.size(lado).clip(RoundedCornerShape(percent = 26)).background(Brush.linearGradient(listOf(VIOLETA_CLARO, VIOLETA)))) {
         scale(size.width / VISIBLE, pivot = Offset.Zero) {
             translate(-MARGEN, -MARGEN) {
-                TARJETAS.forEachIndexed { i, t ->
-                    val arriba = ESCONDIDA + (t.arriba - ESCONDIDA) * fuera[i].value
-                    drawRoundRect(
-                        Brush.verticalGradient(listOf(t.claro, t.fuerte), startY = arriba, endY = PIE),
-                        Offset(t.x, arriba),
-                        Size(ANCHO, PIE - arriba),
-                        CornerRadius(RADIO),
-                    )
+                rotate(GIRO, Offset(MEDIO, MEDIO)) {
+                    ANILLOS.forEachIndexed { i, a ->
+                        val luz = Brush.linearGradient(listOf(a.claro, a.fuerte), Offset(a.x - LUZ, MEDIO - LUZ), Offset(a.x + LUZ, MEDIO + LUZ))
+                        val vuelta = vueltas[i].value
+                        if (vuelta >= 1f) {
+                            drawPath(trazados[i], luz)
+                        } else if (vuelta > 0f) {
+                            // Lo ya dibujado es lo que cae dentro de una porción que se va abriendo desde el corte.
+                            val porcion = Path().apply {
+                                moveTo(a.x, MEDIO)
+                                arcTo(Rect(Offset(a.x, MEDIO), MEDIO), a.corte, 360f * vuelta.coerceAtMost(0.999f), forceMoveTo = false)
+                                close()
+                            }
+                            clipPath(porcion) { drawPath(trazados[i], luz) }
+                        }
+                    }
                 }
-                drawPath(cartera, Brush.verticalGradient(listOf(Color.White, Color(0xFFDCCEFF)), startY = 51f, endY = 81.5f))
-                drawPath(cierre, VIOLETA)
-                drawCircle(Color.White, 2.4f, Offset(72f, 67.3f))
             }
         }
     }

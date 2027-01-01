@@ -293,7 +293,7 @@ class PantallaCarteraTest {
         pantalla.onNodeWithText("1 activo · 50,00\u00A0€ a la semana").assertExists()
         pantalla.onNodeWithText("2 posiciones de partida").assertExists()
         pantalla.onNodeWithText("Ninguna todavía").assertExists()
-        pantalla.onNodeWithText("Pone nombre a los pagos y deja exactos los ETF").assertExists()
+        pantalla.onNodeWithText("El PDF o el CSV: pone nombre a los pagos").assertExists()
         assertEquals(0, pantalla.onAllNodesWithText("Añadir plan").fetchSemanticsNodes().size)
 
         pantalla.onNodeWithText("Planes semanales").performScrollTo().performClick()
@@ -305,8 +305,8 @@ class PantallaCarteraTest {
         pantalla.onNodeWithText("Importar partida y planes").assertExists()
         pantalla.onNodeWithText("Benito · MSCI World inventado").assertExists()
 
-        pantalla.onNodeWithText("CSV de Trade Republic").performScrollTo().performClick()
-        esperar("Importar CSV")
+        pantalla.onNodeWithText("Extracto de Trade Republic").performScrollTo().performClick()
+        esperar("Importar PDF o CSV")
 
         pantalla.onNodeWithText("Precios").performScrollTo().performClick()
         esperar("110,50\u00A0€ · cierre del ${fecha(hoy.minusDays(1))}")

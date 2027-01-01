@@ -28,7 +28,7 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import java.io.File
 
-/** Importar el CSV compartido desde Trade Republic: de quién es, qué cambia y cómo ha ido. Con datos inventados. */
+/** Importar el extracto o el CSV compartidos desde Trade Republic: de quién es, qué cambia y cómo ha ido. Con datos inventados. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "es-rES-w411dp-h1600dp")
 class ImportarCsvTest {
@@ -58,6 +58,11 @@ class ImportarCsvTest {
         )
     }
 
+    private fun recibido(vararg archivos: Pair<String, ByteArray?>) = PeticionCsv.Recibido(archivos.map { ArchivoElegido(it.first, it.second) })
+
+    /** Los extractos inventados de las pruebas de `core` (`herramientas/extracto-de-prueba.py`). */
+    private fun pdf(nombre: String) = File("../core/src/test/resources/extracto/$nombre.pdf").readBytes()
+
     private fun abrir() = pantalla.setContent { TemaConjunta { ImportarCsv(app) } }
 
     private fun esperar(texto: String) = pantalla.esperarTexto(texto)
@@ -66,9 +71,9 @@ class ImportarCsvTest {
 
     @Test
     fun loCompartidoPreguntaDeQuienEsYEnsenaLoQueCambia() {
-        app.importacionCsv.peticion.value = PeticionCsv.Recibido("transacciones.csv", csv)
+        app.importacionCsv.peticion.value = recibido("transacciones.csv" to csv.toByteArray())
         abrir()
-        esperar("¿De quién es el CSV?")
+        esperar("¿De quién es el extracto?")
         // Mientras no se conteste no se ha tocado nada.
         assertEquals("", concepto().description)
         pantalla.onNode(hasText("Ana") and hasClickAction()).performClick()
@@ -87,9 +92,9 @@ class ImportarCsvTest {
 
     @Test
     fun siNoSeContestaNoSeImportaNada() {
-        app.importacionCsv.peticion.value = PeticionCsv.Recibido("transacciones.csv", csv)
+        app.importacionCsv.peticion.value = recibido("transacciones.csv" to csv.toByteArray())
         abrir()
-        esperar("¿De quién es el CSV?")
+        esperar("¿De quién es el extracto?")
         pantalla.onNodeWithText("Cancelar").performClick()
         pantalla.waitUntil(10_000) { app.importacionCsv.peticion.value == null }
         assertEquals("", concepto().description)
@@ -98,11 +103,40 @@ class ImportarCsvTest {
 
     @Test
     fun unArchivoQueNoSePuedeLeerLoDice() {
-        app.importacionCsv.peticion.value = PeticionCsv.Recibido("foto.bin", null)
+        app.importacionCsv.peticion.value = recibido("foto.bin" to null)
         abrir()
-        esperar("¿De quién es el CSV?")
+        esperar("¿De quién es el extracto?")
         pantalla.onNode(hasText("Ana") and hasClickAction()).performClick()
-        esperar("No se puede leer el archivo o es demasiado grande para ser un CSV de Trade Republic.")
+        esperar("No se puede leer el archivo o es demasiado grande para ser un extracto de Trade Republic.")
+    }
+
+    @Test
+    fun elExtractoEnPdfPoneLosConceptosSinPreguntarPorLosEtf() {
+        app.db.openHelper.writableDatabase.execSQL("UPDATE movements SET date = '2026-10-02' WHERE id = 'm1'")
+        app.importacionCsv.peticion.value = recibido("extracto.pdf" to pdf("chromium-comprimido"))
+        abrir()
+        esperar("¿De quién es el extracto?")
+        pantalla.onNode(hasText("Ana") and hasClickAction()).performClick()
+        pantalla.esperarTexto("1 movimiento ya dice de qué es.", subcadena = true)
+        pantalla.esperarTexto("Cuadra al céntimo con su saldo", subcadena = true)
+        assertEquals("Pago con tarjeta · PANADERIA INVENTADA", concepto().description)
+        assertTrue(runBlocking { app.db.cartera().participaciones() }.isEmpty())
+    }
+
+    /** Uno bueno, uno con contraseña, uno que no es un extracto y un CSV: cada uno dice lo suyo, en un solo aviso. */
+    @Test
+    fun conVariosArchivosSaleUnSoloResumen() {
+        val vacio = "%PDF-1.4\n%%EOF".toByteArray()
+        app.importacionCsv.peticion.value =
+            recibido("transacciones.csv" to csv.toByteArray(), "octubre.pdf" to pdf("rc4"), "noviembre.pdf" to pdf("contrasena"), "foto.pdf" to vacio)
+        abrir()
+        esperar("¿De quién es el extracto?")
+        pantalla.onNode(hasText("Ana") and hasClickAction()).performClick()
+        // El CSV cambia un ETF: pregunta antes de seguir, y al cancelar se queda lo de los PDF.
+        esperar("¿Importar el CSV de Ana?")
+        pantalla.onNodeWithText("Cancelar").performClick()
+        listOf("Extracto importado", "noviembre.pdf: pide una contraseña", "foto.pdf: no tiene texto que se pueda leer").forEach { pantalla.esperarTexto(it, subcadena = true) }
+        assertEquals(33, runBlocking { app.db.cartera().operacionesCsv("p1") }.size)
     }
 
     /** Lo que otra app comparte: se lee, espera a la respuesta y se abre la app, que pide el desbloqueo. */
@@ -124,18 +158,30 @@ class ImportarCsvTest {
     fun compartirDesdeTradeRepublicLeeElArchivo() {
         val uri = Uri.parse("content://de.traderepublic.app.archivos/transacciones.csv")
         shadowOf(app.contentResolver).registerInputStream(uri, csv.byteInputStream())
-        assertEquals(csv, compartir(Intent(Intent.ACTION_SEND).setType("text/csv").putExtra(Intent.EXTRA_STREAM, uri)).texto)
+        assertEquals(csv, compartir(Intent(Intent.ACTION_SEND).setType("text/csv").putExtra(Intent.EXTRA_STREAM, uri)).archivos.single().texto)
         shadowOf(app.contentResolver).registerInputStream(uri, csv.byteInputStream())
-        assertEquals(csv, compartir(Intent(Intent.ACTION_VIEW).setDataAndType(uri, "text/csv")).texto)
+        assertEquals(csv, compartir(Intent(Intent.ACTION_VIEW).setDataAndType(uri, "text/csv")).archivos.single().texto)
+    }
+
+    @Test
+    fun sePuedenCompartirVariosPdfALaVez() {
+        val uris = listOf("octubre", "noviembre").map { Uri.parse("content://archivos.del.movil/$it.pdf") }
+        uris.forEach { shadowOf(app.contentResolver).registerInputStream(it, pdf("chromium-comprimido").inputStream()) }
+        val intent = Intent(Intent.ACTION_SEND_MULTIPLE).setType("application/pdf").putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(uris))
+        assertEquals(listOf(true, true), compartir(intent).archivos.map { it.esPdf })
+        // Y la app sale al compartir un PDF, uno o varios, y al abrirlo.
+        listOf(Intent(Intent.ACTION_SEND).setType("application/pdf"), intent.setPackage(null), Intent(Intent.ACTION_VIEW).setDataAndType(uris[0], "application/pdf")).forEach { i ->
+            assertTrue(app.packageManager.queryIntentActivities(i, 0).any { it.activityInfo.name == CompartirCsvActivity::class.java.name })
+        }
     }
 
     @Test
     fun nadaPropioNiUnaRutaDelMovilSeLee() {
         val propio = File(app.filesDir, "secreto.csv").apply { writeText(csv) }
-        assertNull(compartir(Intent(Intent.ACTION_SEND).setType("text/csv").putExtra(Intent.EXTRA_STREAM, Uri.fromFile(propio))).texto)
+        assertNull(compartir(Intent(Intent.ACTION_SEND).setType("text/csv").putExtra(Intent.EXTRA_STREAM, Uri.fromFile(propio))).archivos.single().datos)
         val deLaApp = Uri.parse("content://${app.packageName}.algo/secreto.csv")
         shadowOf(app.contentResolver).registerInputStream(deLaApp, csv.byteInputStream())
-        assertNull(compartir(Intent(Intent.ACTION_SEND).setType("text/csv").putExtra(Intent.EXTRA_STREAM, deLaApp)).texto)
-        assertNull(compartir(Intent(Intent.ACTION_SEND).setType("text/csv")).texto)
+        assertNull(compartir(Intent(Intent.ACTION_SEND).setType("text/csv").putExtra(Intent.EXTRA_STREAM, deLaApp)).archivos.single().datos)
+        assertNull(compartir(Intent(Intent.ACTION_SEND).setType("text/csv")).archivos.single().datos)
     }
 }

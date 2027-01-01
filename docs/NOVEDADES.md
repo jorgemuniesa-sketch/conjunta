@@ -1,5 +1,16 @@
 # Novedades
 
+## Versión 5.5
+
+Los datos son los mismos (base de datos 10).
+
+- **El extracto de Trade Republic en PDF también vale.** Se guarda en el móvil (perfil, *Extractos de cuenta*) y se elige en
+  *Cartera → Gestión → Extracto de Trade Republic* o en *Por revisar*, o se comparte con la app. Cada pago pasa a decir su
+  comercio y cada transferencia, a quién va. Se pueden elegir varios a la vez y da igual que se pisen: nada se repite. Los ETF no
+  cambian. Al acabar dice si cuadra al céntimo con el saldo del extracto.
+- **Icono nuevo:** dos anillos enlazados, uno por persona. Está en la pantalla del móvil, en el arranque, en el bloqueo (donde se
+  dibujan uno detrás de otro) y en los avisos, y tiene versión de un solo color.
+
 ## Versión 5.4
 
 Los datos son los mismos (base de datos 10).

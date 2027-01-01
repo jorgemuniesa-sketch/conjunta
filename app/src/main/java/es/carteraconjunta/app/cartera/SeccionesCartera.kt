@@ -318,26 +318,31 @@ internal fun DialogoConfirmarCsv(
 internal fun participacionesExactas(participaciones: BigDecimal): String =
     Decimales.formatear(participaciones.setScale(6, RoundingMode.HALF_UP))
 
-/** Lee el archivo elegido sin pasar de [ImportadorCsv.TAMANO_MAXIMO]. null si no se puede leer o es mayor. */
-internal fun leerArchivo(context: Context, uri: Uri): Pair<String, String>? = runCatching {
-    val nombre = context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
-        if (c.moveToFirst()) c.getString(0) else null
-    } ?: "trade_republic.csv"
-    val bytes = context.contentResolver.openInputStream(uri)?.use { entrada ->
-        val salida = java.io.ByteArrayOutputStream()
-        val bloque = ByteArray(BLOQUE)
-        while (true) {
-            val leidos = entrada.read(bloque)
-            if (leidos < 0) break
-            salida.write(bloque, 0, leidos)
-            if (salida.size() > ImportadorCsv.TAMANO_MAXIMO) return@runCatching null
+/** Lee el archivo elegido sin pasar de [ImportadorCsv.TAMANO_MAXIMO]. Sin datos si no se puede leer o es mayor. */
+internal fun leerArchivo(context: Context, uri: Uri): ArchivoElegido {
+    val nombre = runCatching {
+        context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c -> if (c.moveToFirst()) c.getString(0) else null }
+    }.getOrNull() ?: "trade_republic"
+    val datos = runCatching {
+        context.contentResolver.openInputStream(uri)?.use { entrada ->
+            val salida = java.io.ByteArrayOutputStream()
+            val bloque = ByteArray(BLOQUE)
+            while (true) {
+                val leidos = entrada.read(bloque)
+                if (leidos < 0) break
+                salida.write(bloque, 0, leidos)
+                if (salida.size() > ImportadorCsv.TAMANO_MAXIMO) return@runCatching null
+            }
+            salida.toByteArray()
         }
-        salida.toByteArray()
-    } ?: return@runCatching null
-    nombre to bytes.toString(Charsets.UTF_8)
-}.getOrNull()
+    }.getOrNull()
+    return ArchivoElegido(nombre, datos)
+}
 
 private const val BLOQUE = 64 * 1024
 
 /** Tipos que ofrece el selector de archivos: los CSV llegan con tipos distintos según la app que los guardó. */
 internal val TIPOS_CSV = arrayOf("text/csv", "text/comma-separated-values", "text/plain", "application/vnd.ms-excel", "application/octet-stream")
+
+/** Los de un extracto de Trade Republic: el PDF y los del CSV. */
+internal val TIPOS_EXTRACTO = arrayOf("application/pdf") + TIPOS_CSV

@@ -262,7 +262,7 @@
     <string name="movimientos_por_revisar_sin_concepto_ayuda">Trade Republic no dice qué son, y un Bizum enviado no deja notificación. Tocad uno para elegir su categoría.</string>
     <string name="movimientos_por_revisar_sin_concepto_mas">Aquí van los %1$d más recientes de %2$d.</string>
     <string name="movimientos_por_revisar_csv_titulo">Ponedles nombre a todos de una vez</string>
-    <string name="movimientos_por_revisar_csv">En la app de Trade Republic: vuestro perfil, Extractos de cuenta, Exportación de transacciones, Crear. Después, compartid el archivo con esta app: pone el comercio de cada pago y su categoría.</string>
+    <string name="movimientos_por_revisar_csv">En la app de Trade Republic: vuestro perfil, Extractos de cuenta. Elegid las fechas y guardad el PDF en el móvil, o compartidlo con esta app: pone el comercio de cada pago y su categoría.</string>
     <string name="movimientos_por_revisar_csv_elegir">Ya tengo el archivo</string>
     <string name="movimientos_por_revisar_es_bizum">Es un Bizum</string>
     <string name="movimientos_por_revisar_puesto_bizum">%1$s puesto en Bizum</string>

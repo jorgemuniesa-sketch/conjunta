@@ -121,13 +121,13 @@ class CapturasCarteraTest : CapturasBase() {
         }
         escena {
             irAGestion()
-            pulsar("CSV de Trade Republic")
+            pulsar("Extracto de Trade Republic")
             pulsar("Precios")
             esperar("Última lectura:", subcadena = true)
-            arriba("CSV de Trade Republic")
+            arriba("Extracto de Trade Republic")
             foto("cartera-gestion-csv-y-precios")
-            pulsar("Importar CSV")
-            esperar("¿De quién es el CSV?")
+            pulsar("Importar PDF o CSV")
+            esperar("¿De quién es el extracto?")
             foto("cartera-importar-csv")
         }
     }

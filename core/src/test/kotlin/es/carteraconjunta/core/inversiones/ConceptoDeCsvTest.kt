@@ -62,6 +62,12 @@ class ConceptoDeCsvTest {
         assertEquals("ES91 2100 0418 4502 0005 1332", entra.cuentaOtraParte)
 
         assertEquals("Bizum enviado · Marta Inventada", concepto(fila("TRANSFER_OUT", "-12.00", descripcion = "Bizum", contraparte = "Marta Inventada")))
+        assertEquals("Bizum enviado · Marta Inventada", concepto(fila("TRANSFER_OUT", "-12.00", descripcion = "Bizum to Marta Inventada")))
+        // Como lo escribe el extracto en PDF: la cuenta delante del nombre, o sola.
+        val delante = leida(fila("TRANSFER_OUT", "-53.00", descripcion = "Outgoing transfer for ES9121000418450200051332 Marta Inventada"))
+        assertEquals("Transferencia enviada · Marta Inventada" to "ES91 2100 0418 4502 0005 1332", delante.descripcion to delante.cuentaOtraParte)
+        val sola = leida(fila("TRANSFER_IN", "53.00", descripcion = "Incoming transfer from ES9121000418450200051332"))
+        assertEquals("Transferencia recibida" to "ES91 2100 0418 4502 0005 1332", sola.descripcion to sola.cuentaOtraParte)
         // Sin nombre se deja lo que dice el CSV.
         assertEquals("Card Top up with ****1234", concepto(fila("CUSTOMER_INPAYMENT", "10.10", descripcion = "Card Top up with ****1234", comision = "-0.10")))
     }

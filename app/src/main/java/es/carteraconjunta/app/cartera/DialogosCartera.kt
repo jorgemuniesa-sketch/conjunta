@@ -241,7 +241,7 @@ fun DialogoDatosDePartida(
     val selector = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
         alcance.launch {
-            val leido = withContext(Dispatchers.IO) { leerArchivo(contexto, uri) }?.second
+            val leido = withContext(Dispatchers.IO) { leerArchivo(contexto, uri) }.texto
             ilegible = leido == null
             if (leido != null) texto = leido.take(MAXIMO_TEXTO_PARTIDA)
         }

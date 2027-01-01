@@ -267,13 +267,14 @@ Los de `res/drawable/ic_*.xml`: rejilla de 24, trazo de 2 dp, extremos redondos,
 `herramientas/diseno/iconos.py`. Van en una ficha de color (`FichaIcono`): la de una categoría, una cuenta o una entrada de menú.
 Sobre un bloque, la ficha es `Noche` al 12 %.
 
-El icono de la app (`mipmap-anydpi/ic_launcher.xml`) es una cartera de la que salen tres tarjetas, que son también las barras de un
-gráfico que sube: la primera, del color de una persona; la segunda, del de la otra; y la más alta, del de lo que es de los dos.
-Sobre violeta vivo, para que se encuentre entre los demás. Lo genera `herramientas/diseno/icono_app.py`, con su versión de un solo
-color para los iconos temáticos, la del arranque (`arranque_marca`, en un círculo violeta) y la marca de la barra de estado
-(`ic_marca`). En la app es `LogoConjunta` (`componentes/Logo.kt`, con los mismos números): solo en el bloqueo y en la bienvenida,
-donde las tarjetas salen de la cartera una detrás de otra. Los dos círculos siguen siendo el signo de lo que es de los dos
-(portadas, emparejar, `ic_conjunta`). Se ven todos juntos en `CapturasIconoTest`.
+El icono de la app (`mipmap-anydpi/ic_launcher.xml`) son **dos anillos enlazados, uno por persona**, cada uno de su color: el azul y
+el melocotón. Cada uno pasa por encima del otro en un cruce y por debajo en el otro, con un hueco que deja ver lo de detrás. Van
+en diagonal, con el de la derecha más arriba, sobre violeta vivo para que se encuentre entre los demás. Lo genera
+`herramientas/diseno/icono_app.py`, con su versión de un solo color para los iconos temáticos, la del arranque (`arranque_marca`,
+en un círculo violeta) y la marca de la barra de estado (`ic_marca`, con los anillos más finos y más aire en los cruces). En la app
+es `LogoConjunta` (`componentes/Logo.kt`, con los mismos trazados): solo en el bloqueo y en la bienvenida, donde se dibuja un anillo
+y después el otro, que se enlaza con él. Es el mismo signo que los dos círculos de lo que es de los dos (portadas, emparejar,
+`ic_conjunta`). Se ven todos juntos en `CapturasIconoTest`.
 
 ## Widgets
 

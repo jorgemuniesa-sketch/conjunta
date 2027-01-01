@@ -98,7 +98,7 @@ class MercadoPantallaTest {
         )
 
     private fun enCartera(cartera: CarteraDeVista, nombreVista: String = "Ana") =
-        pantalla.setContent { TemaConjunta { ComoVaLaBolsa(cartera, nombreVista) } }
+        pantalla.setContent { TemaConjunta { ComoVaLaBolsa(cartera, nombreVista, hoy = hasta) } }
 
     private fun hay(texto: String, subcadena: Boolean = false) =
         pantalla.onAllNodesWithText(texto, substring = subcadena).fetchSemanticsNodes().size
@@ -273,7 +273,7 @@ class MercadoPantallaTest {
     // ---- La sección de Inicio ----
 
     private fun enInicio(mercado: Map<PeriodoMercado, MercadoDePeriodo>, alAbrir: (() -> Unit)? = null) =
-        pantalla.setContent { TemaConjunta { TarjetaMercado(mercado, "Total", alAbrir = alAbrir) } }
+        pantalla.setContent { TemaConjunta { TarjetaMercado(mercado, "Total", alAbrir = alAbrir, hoy = hasta) } }
 
     @Test
     fun inicioEnsenaElUltimoDiaElMesYElAno() {
